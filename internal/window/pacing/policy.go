@@ -32,13 +32,21 @@ const idleBurst = 2
 // Policy defaults. The keep-alive is the idle tick rate: page ticks
 // still run there and can detect changes.
 const (
-	paceGrace     = 250 * time.Millisecond
+	// InputGrace is how long after input the window stays in the fast loop.
+	// Idle mode already wakes at once on input, so the grace only bridges the
+	// gap to the next frame of one interaction. Every fast frame is a buffer
+	// swap, and a swap of an unchanged picture costs as much as a useful one
+	// (about 14 ms of CPU through Mesa D3D12 on WSL2). A grace longer than the
+	// gap between wheel events (about 125 ms) never expires during a scroll,
+	// so every clean frame in between is presented: 87 presents a second
+	// measured for input that changed nothing.
+	InputGrace    = 50 * time.Millisecond
 	paceKeepAlive = 125 * time.Millisecond
 )
 
 // Policy decides when a window may leave the active drawing loop. It is pure
 // state: callers pass the time, so tests need no window. In fast mode it
-// idles after cleanFrames clean frames and paceGrace without input; idle
+// idles after cleanFrames clean frames and InputGrace without input; idle
 // mode returns to uncapped drawing at once on input, on an immediate page request, and
 // after idleBurst dirty frames that came without a declared deadline. A page
 // deadline still ahead schedules the next idle wake; with no deadline the
@@ -99,7 +107,7 @@ func (p *Policy) Step(now time.Time, dirty, input bool, want time.Time) Action {
 			return Hold
 		}
 
-		if p.cleanRun < cleanFrames || now.Sub(p.lastInput) < paceGrace {
+		if p.cleanRun < cleanFrames || now.Sub(p.lastInput) < InputGrace {
 			return Hold
 		}
 
