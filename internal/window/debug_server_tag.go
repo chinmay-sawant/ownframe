@@ -203,6 +203,13 @@ type debugOp struct {
 	H     float64     `json:"h"`
 	Clip  *[4]float64 `json:"clip,omitempty"`
 	Fixed bool        `json:"fixed,omitempty"`
+	// Owner is the id of the element box that owns the op ("#<n>" for an
+	// unnamed box, empty when the display has no owner entry for the op). Font
+	// reports, for a text op, whether it carries its font. A text field's caret
+	// finds the field's text through ownership and font, so a missing owner or
+	// font explains a caret drawn in the wrong place.
+	Owner string `json:"owner,omitempty"`
+	Font  *bool  `json:"font,omitempty"`
 }
 
 const debugOpsMax = 200
@@ -212,20 +219,30 @@ const debugPtToPx = 96.0 / 72.0
 
 // newDebugOp describes op, the i-th entry of the full display list: its box in
 // CSS pixels, its text if it paints any, and its recorded overflow clip.
-func newDebugOp(i int, op *layout.DisplayOp) debugOp {
+func newDebugOp(display *layout.Display, i int, op *layout.DisplayOp) debugOp {
 	y := op.Y
 	isText := op.Kind == layout.DisplayOpText || op.Kind == layout.DisplayOpBullet
 	if isText {
 		y = op.Y + op.InkDescent - op.H
 	}
-	d := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
+	out := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
 	if isText {
-		d.Text = op.Text
+		out.Text = op.Text
+		hasFont := op.Font != nil
+		out.Font = &hasFont
 	}
 	if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
-		d.Clip = &[4]float64{cx * debugPtToPx, cy * debugPtToPx, cw * debugPtToPx, ch * debugPtToPx}
+		out.Clip = &[4]float64{cx * debugPtToPx, cy * debugPtToPx, cw * debugPtToPx, ch * debugPtToPx}
 	}
-	return d
+	if i < len(display.OpOwners) {
+		if o := display.OpOwners[i]; o >= 0 && o < len(display.Boxes) {
+			out.Owner = display.Boxes[o].ID
+			if out.Owner == "" {
+				out.Owner = fmt.Sprintf("#%d", o)
+			}
+		}
+	}
+	return out
 }
 
 // serveWindowDebugOpsAll answers GET /debug/ops/all with every op of the last
@@ -257,7 +274,7 @@ func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request)
 			truncated = true
 			break
 		}
-		out = append(out, newDebugOp(i, op))
+		out = append(out, newDebugOp(snap.display, i, op))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -266,7 +283,14 @@ func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request)
 		Truncated bool           `json:"truncated"`
 		Total     int            `json:"total_ops"`
 		Counts    map[string]int `json:"counts"`
-	}{out, truncated, len(snap.display.Ops), debugOpCountsMap(snap.display)}); err != nil {
+		// OwnersLen is len(Display.OpOwners). A value below total_ops means
+		// some ops have no owner entry. PointsPerPixel and PixelPerPoint are
+		// the display's scale; text-field caret math needs both above zero.
+		OwnersLen      int     `json:"op_owners_len"`
+		PointsPerPixel float64 `json:"points_per_pixel"`
+		PixelPerPoint  float64 `json:"pixel_per_point"`
+	}{out, truncated, len(snap.display.Ops), debugOpCountsMap(snap.display),
+		len(snap.display.OpOwners), snap.display.PointsPerPixel, snap.display.PixelPerPoint}); err != nil {
 		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
 	}
 }
@@ -292,7 +316,7 @@ func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
 		if op.Kind == layout.DisplayOpNoop {
 			continue
 		}
-		d := newDebugOp(i, op)
+		d := newDebugOp(snap.display, i, op)
 		if contains != "" && !strings.Contains(op.Text, contains) {
 			continue
 		}

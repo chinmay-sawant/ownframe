@@ -369,3 +369,55 @@ func TestDebugServerServesAllOps(t *testing.T) {
 		t.Fatalf("?noop=1 returned %d ops, want %d", len(ops), len(display.Ops))
 	}
 }
+
+// TestDebugOpsReportOwnerFontAndScale checks the fields that explain a caret
+// drawn in the wrong place: each op's owner box, a text op's font flag, and the
+// display's owner-table length and scale.
+func TestDebugOpsReportOwnerFontAndScale(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	display := pinDisplay()
+	display.Boxes = []layout.Box{{ID: "outer", X: 0, Y: 0, W: 100, H: 400}, {ID: "field", X: 10, Y: 80, W: 80, H: 40}}
+	display.PixelPerPoint = 4.0 / 3
+	display.Ops = append(display.Ops, layout.DisplayOp{Kind: layout.DisplayOpText, Text: "typed", X: 12, Y: 90, W: 30, H: 12, Alpha: 1})
+	display.Order = append(display.Order, 4)
+	// Ops 0..3 belong to the outer box, the text op to the field; one entry is left out on purpose.
+	display.OpOwners = []int{0, 0, 0, 1}
+	game := debugTestShell(display)
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	game.maybePublishDebug()
+	client := &http.Client{Timeout: 5 * time.Second}
+	all, err := fetchDebugJSON(client, "http://"+bound+"/debug/ops/all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := all["op_owners_len"].(float64); int(n) != 4 {
+		t.Fatalf("op_owners_len = %v, want 4 (one op has no owner entry)", all["op_owners_len"])
+	}
+	if ppp, _ := all["pixel_per_point"].(float64); ppp < 1.3 || ppp > 1.4 {
+		t.Fatalf("pixel_per_point = %v, want 4/3", all["pixel_per_point"])
+	}
+	ops, _ := all["ops"].([]any)
+	byIndex := map[int]map[string]any{}
+	for _, o := range ops {
+		m, _ := o.(map[string]any)
+		idx, _ := m["index"].(float64)
+		byIndex[int(idx)] = m
+	}
+	if byIndex[0]["owner"] != "outer" {
+		t.Fatalf("op 0 owner = %v, want outer", byIndex[0]["owner"])
+	}
+	if byIndex[3]["owner"] != "field" {
+		t.Fatalf("op 3 owner = %v, want field", byIndex[3]["owner"])
+	}
+	if owner, has := byIndex[4]["owner"]; has && owner != "" {
+		t.Fatalf("op 4 has no owner entry, got %v", owner)
+	}
+	if font, ok := byIndex[4]["font"].(bool); !ok || font {
+		t.Fatalf("text op without a font: font = %v, want false", byIndex[4]["font"])
+	}
+}

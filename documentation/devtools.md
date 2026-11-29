@@ -233,7 +233,9 @@ serves `GET /debug/state` with the page counters plus the native frame ring
 capture; `X-Sample-Age-Ms` gives its age), and the display-list routes
 `GET /debug/ops/all` (every op, optional `?limit=N` and `?noop=1`) and
 `GET /debug/ops` (filtered by `?contains=` and `?y0=&y1=`, capped at 200). Each
-op carries its box and its recorded overflow clip. See
+op carries its box, its recorded overflow clip, the id of the box that owns it
+and, for text, whether it has its font; `/debug/ops/all` also reports the owner-table
+length and the display scale. See
 [ui-rendering-and-debugging.md](ui-rendering-and-debugging.md). The address defaults to
 empty, which serves nothing and costs one bool check per frame. Sampling
 still follows the Perf opt-in: without `-perf` or an open dock the state
