@@ -307,3 +307,51 @@ func TestDebugServerServesOps(t *testing.T) {
 		t.Fatalf("y-range filter returned %d ops, want the top-of-page ops only", len(ops))
 	}
 }
+
+// TestDebugServerServesAllOps checks the unfiltered listing returns every op,
+// including more than the filtered route's cap, with indexes into the full list.
+func TestDebugServerServesAllOps(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	display := pinDisplay()
+	for range debugOpsMax + 50 {
+		display.Ops = append(display.Ops, pinOp(0, 0, 10, 10, 0, 0, 0, 0))
+		display.Order = append(display.Order, len(display.Ops)-1)
+	}
+	display.Ops = append(display.Ops, layout.DisplayOp{Kind: layout.DisplayOpNoop})
+	game := debugTestShell(display)
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	client := &http.Client{Timeout: 5 * time.Second}
+	base := "http://" + bound + "/debug/ops/all"
+	if status := fetchDebugStatus(client, base); status != http.StatusServiceUnavailable {
+		t.Fatalf("before any snapshot = %d, want 503", status)
+	}
+	game.maybePublishDebug()
+	want := len(display.Ops) - 1 // the trailing noop is left out
+	all, err := fetchDebugJSON(client, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops, _ := all["ops"].([]any)
+	if len(ops) != want || len(ops) <= debugOpsMax {
+		t.Fatalf("/debug/ops/all returned %d ops, want all %d (more than the %d cap)", len(ops), want, debugOpsMax)
+	}
+	if total, _ := all["total_ops"].(float64); int(total) != len(display.Ops) {
+		t.Fatalf("total_ops = %v, want %d", all["total_ops"], len(display.Ops))
+	}
+	last, _ := ops[len(ops)-1].(map[string]any)
+	if idx, _ := last["index"].(float64); int(idx) != len(display.Ops)-2 {
+		t.Fatalf("last index = %v, want %d: the index must address the full list", last["index"], len(display.Ops)-2)
+	}
+	withNoop, err := fetchDebugJSON(client, base+"?noop=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops, _ := withNoop["ops"].([]any); len(ops) != len(display.Ops) {
+		t.Fatalf("?noop=1 returned %d ops, want %d", len(ops), len(display.Ops))
+	}
+}

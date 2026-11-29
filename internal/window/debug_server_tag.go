@@ -64,6 +64,9 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	mux.HandleFunc("GET /debug/ops", withDebugWriteDeadline(func(w http.ResponseWriter, r *http.Request) {
 		serveWindowDebugOps(game, w, r)
 	}))
+	mux.HandleFunc("GET /debug/ops/all", withDebugWriteDeadline(func(w http.ResponseWriter, r *http.Request) {
+		serveWindowDebugOpsAll(game, w, r)
+	}))
 	mux.HandleFunc("GET /debug/pprof/", withDebugWriteDeadline(pprof.Index))
 	mux.HandleFunc("GET /debug/pprof/cmdline", withDebugWriteDeadline(pprof.Cmdline))
 	mux.HandleFunc("GET /debug/pprof/profile", withDebugWriteDeadline(pprof.Profile))
@@ -204,6 +207,56 @@ type debugOp struct {
 
 const debugOpsMax = 200
 
+// debugPtToPx converts the display list's points to CSS pixels.
+const debugPtToPx = 96.0 / 72.0
+
+// newDebugOp describes op, the i-th entry of the full display list: its box in
+// CSS pixels, its text if it paints any, and its recorded overflow clip.
+func newDebugOp(i int, op *layout.DisplayOp) debugOp {
+	y := op.Y
+	isText := op.Kind == layout.DisplayOpText || op.Kind == layout.DisplayOpBullet
+	if isText {
+		y = op.Y + op.InkDescent - op.H
+	}
+	d := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
+	if isText {
+		d.Text = op.Text
+	}
+	if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
+		d.Clip = &[4]float64{cx * debugPtToPx, cy * debugPtToPx, cw * debugPtToPx, ch * debugPtToPx}
+	}
+	return d
+}
+
+// serveWindowDebugOpsAll answers GET /debug/ops/all with every op of the last
+// snapshot's display list, unfiltered and uncapped: the same list the developer
+// dock's Ops tab shows, each op keeping its index in the full list. Deactivated
+// ops are left out unless ?noop=1. Use /debug/ops to filter or to stay small.
+func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request) {
+	snap := game.debugSnapshot.Load()
+	if snap == nil || snap.display == nil {
+		http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+		return
+	}
+	withNoop := r.URL.Query().Get("noop") == "1"
+	out := make([]debugOp, 0, len(snap.display.Ops))
+	for i := range snap.display.Ops {
+		op := &snap.display.Ops[i]
+		if op.Kind == layout.DisplayOpNoop && !withNoop {
+			continue
+		}
+		out = append(out, newDebugOp(i, op))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(struct {
+		Ops   []debugOp `json:"ops"`
+		Total int       `json:"total_ops"`
+	}{out, len(snap.display.Ops)}); err != nil {
+		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
+	}
+}
+
 // serveWindowDebugOps lists display-list ops from the last snapshot, filtered
 // by ?contains=<text substring> and/or ?y0=&y1= (CSS pixels, an op is kept when
 // its box overlaps the range). It exists to answer why an op paints where a
@@ -218,7 +271,6 @@ func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
 	contains := q.Get("contains")
 	y0, errLo := strconv.ParseFloat(q.Get("y0"), 64)
 	y1, errHi := strconv.ParseFloat(q.Get("y1"), 64)
-	const ptToPx = 96.0 / 72.0
 	out := make([]debugOp, 0, 32)
 	truncated := false
 	for i := range snap.display.Ops {
@@ -226,23 +278,12 @@ func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
 		if op.Kind == layout.DisplayOpNoop {
 			continue
 		}
-		y := op.Y
-		isText := op.Kind == layout.DisplayOpText || op.Kind == layout.DisplayOpBullet
-		if isText {
-			y = op.Y + op.InkDescent - op.H
-		}
-		d := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * ptToPx, Y: y * ptToPx, W: op.W * ptToPx, H: op.H * ptToPx, Fixed: op.Fixed}
-		if isText {
-			d.Text = op.Text
-		}
+		d := newDebugOp(i, op)
 		if contains != "" && !strings.Contains(op.Text, contains) {
 			continue
 		}
 		if errLo == nil && errHi == nil && (d.Y+d.H < y0 || d.Y > y1) {
 			continue
-		}
-		if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
-			d.Clip = &[4]float64{cx * ptToPx, cy * ptToPx, cw * ptToPx, ch * ptToPx}
 		}
 		if len(out) == debugOpsMax {
 			truncated = true
