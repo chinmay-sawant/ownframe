@@ -71,6 +71,11 @@ type fieldText struct {
 	box     layout.Box
 	ops     []int // indexes into Display.Ops
 	content rect  // bounds of all the text, unscrolled
+	// transformed is set when any of the text is painted through a CSS
+	// transform. The field's box is in layout space but such text is moved by
+	// its matrix, so a clip taken from the box would not line up with it; the
+	// field is left as laid out.
+	transformed bool
 }
 
 // textFields groups the text ops of every editable field by the field that owns
@@ -115,6 +120,10 @@ func textFields(d *layout.Display, controls map[string]Control) []fieldText {
 			if ft, ok := byBox[owner]; ok {
 				ft.ops = append(ft.ops, i)
 				ft.grow(op)
+
+				if op.XformSet && !op.Transform().IsIdentity() {
+					ft.transformed = true
+				}
 
 				break
 			}
@@ -255,6 +264,12 @@ func PaintFields(d *layout.Display, st *State, v FocusView, editable, file, blin
 	caretScroll := Scroll{}
 
 	for _, ft := range fields {
+		if ft.transformed {
+			delete(st.Scroll, ft.id)
+
+			continue
+		}
+
 		sc := st.Scroll[ft.id]
 		view := viewOf(ft.box, pt)
 
@@ -304,7 +319,17 @@ func PaintFields(d *layout.Display, st *State, v FocusView, editable, file, blin
 		return
 	}
 
-	appendCaret(d, caretOp, caretScroll, box, blinkOn)
+	appendCaret(d, caretOp, caretScroll, box, blinkOn, !fieldIsTransformed(fields, focus))
+}
+
+func fieldIsTransformed(fields []fieldText, id string) bool {
+	for _, ft := range fields {
+		if ft.id == id {
+			return ft.transformed
+		}
+	}
+
+	return false
 }
 
 // caretSample locates the caret in v's field at its unscrolled position. The
@@ -339,7 +364,7 @@ func caretSample(d *layout.Display, v FocusView) (layout.DisplayOp, bool) {
 }
 
 // appendCaret adds the caret rect, moved by sc and clipped to the box.
-func appendCaret(d *layout.Display, sample layout.DisplayOp, sc Scroll, box layout.Box, blinkOn bool) {
+func appendCaret(d *layout.Display, sample layout.DisplayOp, sc Scroll, box layout.Box, blinkOn, clip bool) {
 	if sample.Size <= 0 {
 		sample.Size = CaretFontSize
 	}
@@ -353,8 +378,10 @@ func appendCaret(d *layout.Display, sample layout.DisplayOp, sc Scroll, box layo
 	sample.W, sample.H = d.PointsPerPixel, sample.Size
 	sample.Text, sample.Font = "", nil
 
-	clip := boxRect(box, d.PointsPerPixel)
-	sample.SetOverflowClip(clip.left, clip.top, clip.w(), clip.h())
+	if clip {
+		r := boxRect(box, d.PointsPerPixel)
+		sample.SetOverflowClip(r.left, r.top, r.w(), r.h())
+	}
 
 	d.Ops = append(d.Ops, sample)
 	d.Order = append(d.Order, len(d.Ops)-1)
