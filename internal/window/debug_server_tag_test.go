@@ -347,6 +347,20 @@ func TestDebugServerServesAllOps(t *testing.T) {
 	if idx, _ := last["index"].(float64); int(idx) != len(display.Ops)-2 {
 		t.Fatalf("last index = %v, want %d: the index must address the full list", last["index"], len(display.Ops)-2)
 	}
+	if all["truncated"] != false {
+		t.Fatalf("unlimited call reported truncated = %v", all["truncated"])
+	}
+	counts, _ := all["counts"].(map[string]any)
+	if fill, _ := counts["fill"].(float64); int(fill) != want {
+		t.Fatalf("counts = %v, want fill = %d (the dock's tally)", counts, want)
+	}
+	limited, err := fetchDebugJSON(client, base+"?limit=7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops, _ := limited["ops"].([]any); len(ops) != 7 || limited["truncated"] != true {
+		t.Fatalf("limit=7 returned %d ops (truncated=%v), want 7 and truncated", len(ops), limited["truncated"])
+	}
 	withNoop, err := fetchDebugJSON(client, base+"?noop=1")
 	if err != nil {
 		t.Fatal(err)

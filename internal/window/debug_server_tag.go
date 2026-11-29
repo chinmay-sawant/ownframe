@@ -231,28 +231,42 @@ func newDebugOp(i int, op *layout.DisplayOp) debugOp {
 // serveWindowDebugOpsAll answers GET /debug/ops/all with every op of the last
 // snapshot's display list, unfiltered and uncapped: the same list the developer
 // dock's Ops tab shows, each op keeping its index in the full list. Deactivated
-// ops are left out unless ?noop=1. Use /debug/ops to filter or to stay small.
+// ops are left out unless ?noop=1, and ?limit=N stops after the first N ops
+// (truncated says so). counts is the per-kind tally the dock's DISPLAY panel
+// shows, so its total matches the dock's; the listing can be longer because it
+// also includes ops that paint nothing, such as links. The list follows the
+// current screen, refreshed about twice a second. Use /debug/ops to filter.
 func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request) {
 	snap := game.debugSnapshot.Load()
 	if snap == nil || snap.display == nil {
 		http.Error(w, "no frame yet", http.StatusServiceUnavailable)
 		return
 	}
-	withNoop := r.URL.Query().Get("noop") == "1"
+	q := r.URL.Query()
+	withNoop := q.Get("noop") == "1"
+	limit, errLimit := strconv.Atoi(q.Get("limit"))
+	hasLimit := errLimit == nil && limit > 0
 	out := make([]debugOp, 0, len(snap.display.Ops))
+	truncated := false
 	for i := range snap.display.Ops {
 		op := &snap.display.Ops[i]
 		if op.Kind == layout.DisplayOpNoop && !withNoop {
 			continue
+		}
+		if hasLimit && len(out) == limit {
+			truncated = true
+			break
 		}
 		out = append(out, newDebugOp(i, op))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	if err := json.NewEncoder(w).Encode(struct {
-		Ops   []debugOp `json:"ops"`
-		Total int       `json:"total_ops"`
-	}{out, len(snap.display.Ops)}); err != nil {
+		Ops       []debugOp      `json:"ops"`
+		Truncated bool           `json:"truncated"`
+		Total     int            `json:"total_ops"`
+		Counts    map[string]int `json:"counts"`
+	}{out, truncated, len(snap.display.Ops), debugOpCountsMap(snap.display)}); err != nil {
 		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
 	}
 }
