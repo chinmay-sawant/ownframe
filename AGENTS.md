@@ -90,7 +90,7 @@ For anything that changes components, CSS, layout, clipping, scrolling or what i
 `.claude/skills/ownframe-ui/SKILL.md`). It covers:
 
 - which CSS is supported (the blinkless compatibility matrix) and how to keep a current copy in
-  `~/.own-code/docs/` (ask the user before downloading),
+  `~/.ownframe/docs/` (ask the user before downloading),
 - building HTML/CSS from supported styles only,
 - debugging a running window in dev mode (`-tags ownframe_debug`): `/debug/frame.png` screenshots
   and the `/debug/ops/all` display-list dump.

@@ -21,9 +21,9 @@ clips descendant ops to its padding box. Rectangles, lines, images and paths are
 clip or removed. **Text cannot shrink**, so a line that crosses the clip edge needs a recorded
 clip that the renderer applies as a pixel scissor.
 
-## The transcript scroll
+## Example: scrolling in own-code's chat transcript
 
-The OpenCode chat transcript is scrolled by the app, not by CSS: the engine has no input path
+own-code's OpenCode chat transcript is scrolled by the app, not by CSS: the engine has no input path
 that moves an inner overflow box. `#opencode-transcript` is the clipped viewport,
 `#opencode-transcript-inner` is shifted with `position:relative; top:-offset`
 (`internal/app/opencode_transcript_scroll.go`). Geometry (`viewH`, `contentH`) is measured from
@@ -32,8 +32,8 @@ the laid-out boxes. The thumb size and position matched the measured geometry wh
 ## Debug server (ownframe, `ownframe_debug` builds)
 
 `ownframe/internal/window/debug_server_tag.go`. Compiled out without the tag, loopback only, no
-remote opt-in. Started by own-code when `-dev` and `-perf` are set (`cmd/own-code/main.go`,
-`options.DebugAddr = *addr`).
+remote opt-in. An app turns it on by setting `WindowOptions.DebugAddr` (examples take
+`-debug-addr`; own-code sets it from `-dev` plus `-perf` in `cmd/own-code/main.go`).
 
 | Route | Purpose |
 |---|---|
@@ -59,7 +59,7 @@ longer; its `counts` field is the dock's tally.
 
 ## Case study: a text line painted outside its clip
 
-Symptom: in the chat transcript the last visible line of a long tool result painted over the
+Found in own-code. Symptom: in the chat transcript the last visible line of a long tool result painted over the
 "Ask the agent" box. Scroll maths were correct (thumb ratio 0.34 = 725/2072).
 
 How it was found:
@@ -85,15 +85,16 @@ Fix (branch `fix/miscellaneous` in blinkless and ownframe):
 
 ## Dependency state
 
-own-code `go.mod` pins the `fix/miscellaneous` pseudo-versions of ownframe and blinkless and keeps
-`replace` lines to `../ownframe` and `../blinkless` for local development. ownframe's `go.mod`
-does the same for blinkless. Nothing is merged to `master` in blinkless or ownframe. Remove the
-`replace` lines (then `go mod tidy`) only after the fixes are released and the pins are bumped.
+The text-clip fix and the debug routes live on branch `fix/miscellaneous` in blinkless and
+ownframe until they are released. An app picks them up by pinning the branch's pseudo-versions
+in `go.mod` (the root and `examples/` modules must pin the same blinkless version; `make
+docs-check` enforces it), and may keep `replace` lines to local checkouts while developing.
+Remove the `replace` lines (then `go mod tidy`) once the fixes are released and the pins are
+bumped.
 
 ## Known gaps
 
 - The GPU window itself is not captured by any route; `/debug/frame.png` is the CPU painter's view.
 - `/debug/frame.png` draws at 1x, ignoring page zoom, and returns 503 in image-fallback mode.
-- `z-index` on the chat panel regions blanked the panel (see the skill). The cause in the
+- `z-index` on the chat panel regions blanked own-code's panel (see the skill). The cause in the
   engine or host was not investigated.
-- `TestSettingsThemesAndSelection` fails on this branch independently of this work.
