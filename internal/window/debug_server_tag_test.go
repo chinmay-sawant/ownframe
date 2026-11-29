@@ -3,9 +3,13 @@
 package window
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image/png"
 	"io"
+
+	"github.com/chinmay-sawant/blinkless/layout"
 	"net/http"
 	"testing"
 	"time"
@@ -175,5 +179,131 @@ func TestDebugServerShutdownBoundedByOpenRequest(t *testing.T) {
 	stop()
 	if elapsed := time.Since(start); elapsed > debugShutdownTimeout+2*time.Second {
 		t.Fatalf("stop took %v with an open request", elapsed)
+	}
+}
+
+// TestDebugServerServesFramePNG fetches GET /debug/frame.png from the real
+// listener and checks it is a PNG of the window's current page.
+func TestDebugServerServesFramePNG(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	screen := &dirtyScreen{fakeScreen: &fakeScreen{width: 100, height: 200}, display: pinDisplay(), gen: 1}
+	game := &shell{app: screen, ctx: context.Background(), screenW: 100, screenH: 200, dev: devState{watch: newKeyWatch()}}
+	game.debugEnabled = true
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	client := &http.Client{Timeout: 5 * time.Second}
+	url := "http://" + bound + "/debug/frame.png"
+	if status := fetchDebugStatus(client, url); status != http.StatusServiceUnavailable {
+		t.Fatalf("before any snapshot = %d, want 503", status)
+	}
+	game.maybePublishDebug()
+	resp, err := client.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("frame = %d %q body %q, want 200 image/png", resp.StatusCode, resp.Header.Get("Content-Type"), body)
+	}
+	if _, err := png.Decode(bytes.NewReader(body)); err != nil {
+		t.Fatalf("not a decodable PNG: %v", err)
+	}
+}
+
+func debugTestShell(display *layout.Display) *shell {
+	screen := &dirtyScreen{fakeScreen: &fakeScreen{width: 100, height: 200}, display: display, gen: 1}
+	game := &shell{app: screen, ctx: context.Background(), screenW: 100, screenH: 200, dev: devState{watch: newKeyWatch()}}
+	game.debugEnabled = true
+	return game
+}
+
+// TestDebugServerFramePNGHonorsOverflowClip guards the capture path: a rect
+// whose recorded overflow clip covers only its top strip must not paint below
+// the clip, exactly as the GPU renderer scissors it.
+func TestDebugServerFramePNGHonorsOverflowClip(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	display := pinDisplay()
+	// Op 1 is a green rect at points (10,80) 80x40. Clip it to its top 10pt.
+	display.Ops[1].SetOverflowClip(10, 80, 80, 10)
+	game := debugTestShell(display)
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	game.maybePublishDebug()
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Get("http://" + bound + "/debug/frame.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	img, err := png.Decode(resp.Body)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	isGreen := func(x, y int) bool {
+		r, g, b, _ := img.At(x, y).RGBA()
+		return g > 0xC000 && r < 0x4000 && b < 0x4000
+	}
+	// 82.5pt is inside the clip, 105pt is inside the rect but below the clip.
+	if !isGreen(50, 110) {
+		t.Fatal("pixel inside the clip is not green")
+	}
+	if isGreen(50, 140) {
+		t.Fatal("pixel below the overflow clip is green: the clip was ignored")
+	}
+}
+
+// TestDebugServerServesOps reads the op listing, filtered by text and by
+// vertical range, and checks the recorded overflow clip is reported.
+func TestDebugServerServesOps(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	display := pinDisplay()
+	display.Ops = append(display.Ops, layout.DisplayOp{Kind: layout.DisplayOpText, Text: "needle line", X: 6, Y: 60, W: 40, H: 12, Alpha: 1})
+	display.Ops[4].SetOverflowClip(0, 0, 100, 30)
+	display.Order = append(display.Order, 4)
+	game := debugTestShell(display)
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	client := &http.Client{Timeout: 5 * time.Second}
+	base := "http://" + bound + "/debug/ops"
+	if status := fetchDebugStatus(client, base); status != http.StatusServiceUnavailable {
+		t.Fatalf("before any snapshot = %d, want 503", status)
+	}
+	game.maybePublishDebug()
+	got, err := fetchDebugJSON(client, base+"?contains=needle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops, _ := got["ops"].([]any)
+	if len(ops) != 1 {
+		t.Fatalf("contains filter returned %d ops, want 1: %v", len(ops), got)
+	}
+	op, _ := ops[0].(map[string]any)
+	if op["text"] != "needle line" || op["kind"] != "text" {
+		t.Fatalf("op = %v, want the needle text op", op)
+	}
+	if clip, ok := op["clip"].([]any); !ok || len(clip) != 4 || clip[3].(float64) < 39 || clip[3].(float64) > 41 {
+		t.Fatalf("clip = %v, want a 4-number box 40px tall (30pt)", op["clip"])
+	}
+	if total, _ := got["total_ops"].(float64); total != 5 {
+		t.Fatalf("total_ops = %v, want 5", got["total_ops"])
+	}
+	all, err := fetchDebugJSON(client, base+"?y0=0&y1=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops, _ := all["ops"].([]any); len(ops) == 0 || len(ops) > 4 {
+		t.Fatalf("y-range filter returned %d ops, want the top-of-page ops only", len(ops))
 	}
 }

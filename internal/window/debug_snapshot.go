@@ -34,6 +34,13 @@ type windowDebugState struct {
 	Runtime      map[string]any `json:"runtime,omitempty"`
 	Frame        map[string]any `json:"frame,omitempty"`
 	SampledAt    time.Time      `json:"sampled_at"`
+
+	// display and view are what GET /debug/frame.png paints: the window's
+	// current display list and scroll viewport. The list is replaced, never
+	// edited in place, and bitmap.Viewport only reads it, so the HTTP thread
+	// may paint it. Not serialised.
+	display *layout.Display
+	view    image.Rectangle
 }
 
 // maybePublishDebug copies one profiling snapshot for the debug listener.
@@ -62,6 +69,8 @@ func (s *shell) publishDebug() {
 	snap.Height = front.Height
 	snap.WindowWidth, snap.WindowHeight = s.screenW, s.screenH
 	snap.ScrollX, snap.ScrollY = s.scrollX, s.scrollY
+	snap.display = front.Display
+	snap.view = image.Rect(s.scrollX, s.scrollY, s.scrollX+s.screenW, s.scrollY+s.screenH)
 	snap.Cursor = image.Pt(s.cursorX, s.cursorY)
 	snap.Generation = front.Generation
 	snap.Fallback = front.Fallback
