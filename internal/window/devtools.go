@@ -58,8 +58,11 @@ type devState struct {
 	watch          keyWatch
 	eaten          [len(devKeys)]bool
 	panel          devRect
-	hits           []devHit
-	forward        bool
+	// focused is true after a press landed in the dock and false after a press
+	// in the app, so dock-only keys such as "o" leave the app's typing alone.
+	focused bool
+	hits    []devHit
+	forward bool
 	// panelTrack holds dock fingers: lifts tap, drags scroll.
 	panelTrack panelTrack
 	// stroke is the outline hook. Nil strokes with vector.StrokeRect; tests
@@ -214,6 +217,11 @@ func (s *shell) devGeneration() uint64 {
 	return s.app.Generation()
 }
 
+// devHasKeyboard reports whether the dock, not the app, has the keyboard.
+func (s *shell) devHasKeyboard() bool {
+	return s.dev.focused || devInRect(s.dev.panel, float64(s.cursorX), float64(s.cursorY))
+}
+
 // devOwns reports whether the overlay owns one key under these modifiers.
 func (s *shell) devOwns(key ebiten.Key, mods modifiers) bool {
 	insp := s.devInspector()
@@ -235,7 +243,10 @@ func (s *shell) devOwns(key ebiten.Key, mods modifiers) bool {
 	case ebiten.KeyI:
 		return mods.Control && mods.Shift
 	case ebiten.KeyO:
-		return s.dev.on && !mods.command()
+		// "o" toggles the outlines only while the keyboard belongs to the
+		// dock: it was clicked last, or the pointer is over it. Otherwise the
+		// key is the app's (typing an "o" must not flip the overlay).
+		return s.dev.on && !mods.command() && s.devHasKeyboard()
 	}
 
 	return false
