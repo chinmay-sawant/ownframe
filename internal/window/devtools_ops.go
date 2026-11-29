@@ -354,6 +354,10 @@ func (s *shell) devPointer(x, y int, px, py float64) error {
 	released := inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft)
 	pressed := pressEdge(down, released, s.mouseDown)
 	s.mouseDown = down
+	if pressed {
+		// A press decides where the keyboard belongs: the dock, or the app.
+		s.dev.focused = devInRect(s.dev.panel, float64(x), float64(y)) || devOnEdge(s.dev.panel, x, y)
+	}
 
 	if s.dev.resizing {
 		if down {
