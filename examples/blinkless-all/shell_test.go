@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/chinmay-sawant/ownframe"
 )
 
 // handCounts is how many properties each hand-built tab covers. They sum to
@@ -179,11 +177,6 @@ func TestClickingATabLoadsThatTab(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			// A button below the fold of the pinned tab list is clipped out of
-			// view and takes no click, as in a browser. Wheel the list until the
-			// button is inside it, the way a person reaches a far tab.
-			scrollTabIntoView(t, ctx, page, "tab-btn-"+target.ID)
-
 			var x, y float64
 
 			found := false
@@ -264,41 +257,4 @@ func TestGenTabsComputeLazily(t *testing.T) {
 	if computed != 1 || len(set.res) != 1 {
 		t.Fatalf("genSet did not compute once lazily: computed=%d res=%v", computed, set.res)
 	}
-}
-
-// scrollTabIntoView wheels the pinned side list until the box with id lies
-// wholly inside it, failing if it never does.
-func scrollTabIntoView(t *testing.T, ctx context.Context, page *ownframe.Page, id string) {
-	t.Helper()
-
-	boxOf := func(want string) (ownframe.Box, bool) {
-		for _, b := range page.Boxes() {
-			if b.ID == want {
-				return b, true
-			}
-		}
-
-		return ownframe.Box{}, false
-	}
-
-	const maxWheels = 400
-
-	for range maxWheels {
-		side, ok := boxOf("side")
-		btn, found := boxOf(id)
-
-		if !ok || !found {
-			t.Fatalf("missing side list or button %s", id)
-		}
-
-		if btn.Y >= side.Y && btn.Y+btn.H <= side.Y+side.H {
-			return
-		}
-
-		if _, err := sideWheel(page)(ctx, side.X+side.W/2, side.Y+side.H/2, 0, -1); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	t.Fatalf("could not scroll %s into view", id)
 }
