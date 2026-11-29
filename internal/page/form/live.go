@@ -26,6 +26,8 @@ type State struct {
 	Preedit      string
 	PreeditStart int
 	PreeditEnd   int
+	// Scroll is each overflowing text field's offset, see scroll.go.
+	Scroll map[string]Scroll
 }
 
 // NewDoc is an empty document for doc, with the caret shown.

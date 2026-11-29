@@ -419,7 +419,7 @@ func paintCaret(p *Page, d *layout.Display) {
 		v.Control = c
 	}
 
-	form.PaintCaret(d, v, ok, form.IsFileInput(c), fs.BlinkOn)
+	form.PaintFields(d, fs, v, ok, form.IsFileInput(c), fs.BlinkOn)
 }
 
 // markFormDirty forces the next Redraw to re-sync form controls even when

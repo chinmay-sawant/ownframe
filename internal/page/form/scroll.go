@@ -1,0 +1,357 @@
+package form
+
+import (
+	"math"
+
+	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/textrun"
+)
+
+// Text fields scroll their text instead of letting it spill. The engine has no
+// scrolling for an overflow box, so the form layer does it when it paints: the
+// field's text ops are moved by a per-field offset that keeps the caret inside
+// the box, and each op is clipped to the box so nothing is drawn outside it,
+// whether the field is focused or not. A textarea scrolls vertically, a
+// one-line input horizontally; both use the same rule.
+
+const (
+	// scrollInsetPx keeps the caret this far inside the box edge, so it does not
+	// sit under the border.
+	scrollInsetPx = 4.0
+	// caretDescentRatio is the part of a line below the baseline that the caret
+	// must also keep in view.
+	caretDescentRatio = 0.25
+)
+
+// Scroll is one field's text offset in display points. The text is drawn that
+// far up and to the left of where layout put it.
+type Scroll struct{ X, Y float64 }
+
+// rect is an axis-aligned region in display points.
+type rect struct{ left, top, right, bottom float64 }
+
+func (r rect) w() float64 { return r.right - r.left }
+func (r rect) h() float64 { return r.bottom - r.top }
+
+// FollowCaret returns sc adjusted by the least amount that brings caret inside
+// view, then clamped to [0, max] where max is how far content reaches past
+// view. caret and content are in the coordinates layout gave them (unscrolled).
+func FollowCaret(sc Scroll, view, caret, content rect) Scroll {
+	sc.X = followAxis(sc.X, view.left, view.right, caret.left, caret.right, content.right)
+	sc.Y = followAxis(sc.Y, view.top, view.bottom, caret.top, caret.bottom, content.bottom)
+
+	return sc
+}
+
+func followAxis(off, viewLo, viewHi, caretLo, caretHi, contentHi float64) float64 {
+	if caretLo-off < viewLo {
+		off = caretLo - viewLo
+	}
+
+	if caretHi-off > viewHi {
+		off = caretHi - viewHi
+	}
+
+	return clampOffset(off, viewHi, contentHi)
+}
+
+// clampOffset keeps off in [0, contentHi-viewHi]: never scrolled before the
+// start, and never far enough to leave empty space after the content.
+func clampOffset(off, viewHi, contentHi float64) float64 {
+	limit := math.Max(0, contentHi-viewHi)
+
+	return math.Max(0, math.Min(off, limit))
+}
+
+// fieldText is the text of one field, as laid out.
+type fieldText struct {
+	id      string
+	box     layout.Box
+	ops     []int // indexes into Display.Ops
+	content rect  // bounds of all the text, unscrolled
+}
+
+// textFields groups the text ops of every editable field by the field that owns
+// them, in one pass over the display.
+func textFields(d *layout.Display, controls map[string]Control) []fieldText {
+	if d == nil || len(d.OpOwners) == 0 || len(controls) == 0 {
+		return nil
+	}
+
+	byBox := map[int]*fieldText{}
+
+	var order []*fieldText
+
+	for i := range d.Boxes {
+		id := d.Boxes[i].ID
+		if id == "" {
+			continue
+		}
+
+		c, ok := controls[id]
+		if !ok || !CanEdit(c) || IsFileInput(c) {
+			continue
+		}
+
+		ft := &fieldText{id: id, box: d.Boxes[i]}
+		byBox[i] = ft
+		order = append(order, ft)
+	}
+
+	if len(order) == 0 {
+		return nil
+	}
+
+	for i := range d.Ops {
+		op := &d.Ops[i]
+		if op.Kind != layout.DisplayOpText || op.Text == "" || i >= len(d.OpOwners) {
+			continue
+		}
+
+		owner := d.OpOwners[i]
+		for steps := 0; owner >= 0 && owner < len(d.Boxes) && steps < len(d.Boxes); steps++ {
+			if ft, ok := byBox[owner]; ok {
+				ft.ops = append(ft.ops, i)
+				ft.grow(op)
+
+				break
+			}
+
+			owner = d.Boxes[owner].ParentIndex
+		}
+	}
+
+	out := make([]fieldText, 0, len(order))
+
+	for _, ft := range order {
+		if len(ft.ops) > 0 {
+			out = append(out, *ft)
+		}
+	}
+
+	return out
+}
+
+// opBounds is the ink box of a text op in display points.
+func opBounds(op *layout.DisplayOp) rect {
+	bottom := op.Y + op.InkDescent
+	h := op.H
+
+	if h <= 0 {
+		h = op.Size
+	}
+
+	return rect{left: op.X, top: bottom - h, right: op.X + op.W, bottom: bottom}
+}
+
+func (ft *fieldText) grow(op *layout.DisplayOp) {
+	b := opBounds(op)
+	if len(ft.ops) == 1 {
+		ft.content = b
+
+		return
+	}
+
+	ft.content.left = math.Min(ft.content.left, b.left)
+	ft.content.top = math.Min(ft.content.top, b.top)
+	ft.content.right = math.Max(ft.content.right, b.right)
+	ft.content.bottom = math.Max(ft.content.bottom, b.bottom)
+}
+
+// boxRect is a layout box in display points.
+func boxRect(box layout.Box, pt float64) rect {
+	return rect{left: box.X * pt, top: box.Y * pt, right: (box.X + box.W) * pt, bottom: (box.Y + box.H) * pt}
+}
+
+// viewOf is where the caret may sit: the box without a small inset.
+func viewOf(box layout.Box, pt float64) rect {
+	r := boxRect(box, pt)
+	in := scrollInsetPx * pt
+
+	r.left, r.right = r.left+in, r.right-in
+	r.top, r.bottom = r.top+in, r.bottom-in
+
+	if r.right < r.left {
+		r.left, r.right = (r.left+r.right)/2, (r.left+r.right)/2
+	}
+
+	if r.bottom < r.top {
+		r.top, r.bottom = (r.top+r.bottom)/2, (r.top+r.bottom)/2
+	}
+
+	return r
+}
+
+// shiftAndClip moves the field's text by sc and clips every op that is not
+// wholly inside the box to the box. It reports nothing: ops fully outside the
+// clip simply paint nothing in the renderers.
+func shiftAndClip(d *layout.Display, ft fieldText, sc Scroll) {
+	pt := d.PointsPerPixel
+	clip := boxRect(ft.box, pt)
+
+	for _, i := range ft.ops {
+		op := &d.Ops[i]
+		op.X -= sc.X
+		op.Y -= sc.Y
+
+		b := opBounds(op)
+		if b.left >= clip.left && b.right <= clip.right && b.top >= clip.top && b.bottom <= clip.bottom {
+			continue
+		}
+
+		setClip(op, clip)
+	}
+}
+
+// setClip records r as op's overflow clip, intersected with any clip already
+// recorded by an overflow ancestor.
+func setClip(op *layout.DisplayOp, r rect) {
+	if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
+		r.left, r.top = math.Max(r.left, cx), math.Max(r.top, cy)
+		r.right, r.bottom = math.Min(r.right, cx+cw), math.Min(r.bottom, cy+ch)
+
+		if r.right < r.left {
+			r.right = r.left
+		}
+
+		if r.bottom < r.top {
+			r.bottom = r.top
+		}
+	}
+
+	op.SetOverflowClip(r.left, r.top, r.w(), r.h())
+}
+
+// PaintFields keeps every text field's text inside its box and paints the
+// focused field's caret. It runs on a freshly laid-out display. For the focused
+// field it scrolls the text just far enough to keep the caret in view and
+// remembers the offset in st; the other fields keep the offset they last had,
+// clamped so a field whose value shrank never shows empty space.
+func PaintFields(d *layout.Display, st *State, v FocusView, editable, file, blinkOn bool) {
+	if d == nil || st == nil {
+		return
+	}
+
+	fields := textFields(d, st.ByID)
+
+	var caretOp layout.DisplayOp
+
+	caretOK := false
+	focus := ""
+
+	if v.FocusID != "" && editable && !file && !v.All {
+		focus = v.FocusID
+
+		if op, ok := caretSample(d, v); ok {
+			caretOp, caretOK = op, true
+		}
+	}
+
+	pt := d.PointsPerPixel
+	caretScroll := Scroll{}
+
+	for _, ft := range fields {
+		sc := st.Scroll[ft.id]
+		view := viewOf(ft.box, pt)
+
+		if ft.id == focus && caretOK {
+			size := caretOp.Size
+			if size <= 0 {
+				size = CaretFontSize
+			}
+
+			caret := rect{left: caretOp.X, right: caretOp.X + pt, top: caretOp.Y - size, bottom: caretOp.Y + size*caretDescentRatio}
+			sc = FollowCaret(sc, view, caret, ft.content)
+		} else {
+			sc.X = clampOffset(sc.X, view.right, ft.content.right)
+			sc.Y = clampOffset(sc.Y, view.bottom, ft.content.bottom)
+		}
+
+		if sc == (Scroll{}) {
+			delete(st.Scroll, ft.id)
+		} else {
+			if st.Scroll == nil {
+				st.Scroll = map[string]Scroll{}
+			}
+
+			st.Scroll[ft.id] = sc
+		}
+
+		shiftAndClip(d, ft, sc)
+
+		if ft.id == focus {
+			caretScroll = sc
+		}
+	}
+
+	// A field that is gone, or no longer overflows, drops its remembered offset.
+	for id := range st.Scroll {
+		if _, ok := st.ByID[id]; !ok {
+			delete(st.Scroll, id)
+		}
+	}
+
+	if !caretOK {
+		return
+	}
+
+	box, ok := CaretBox(d, focus)
+	if !ok {
+		return
+	}
+
+	appendCaret(d, caretOp, caretScroll, box, blinkOn)
+}
+
+// caretSample locates the caret in v's field at its unscrolled position. The
+// returned op is a text-style sample whose X is the caret's x and whose Y is the
+// baseline, in display points.
+func caretSample(d *layout.Display, v FocusView) (layout.DisplayOp, bool) {
+	n := RuneLen(v.Control.Value)
+
+	start, end := RangeOf(v.Anchor, v.Caret, n)
+	if start != end {
+		return layout.DisplayOp{}, false
+	}
+
+	text, offset, ok := CaretText(v)
+	if !ok {
+		return layout.DisplayOp{}, false
+	}
+
+	box, ok := CaretBox(d, v.Control.ID)
+	if !ok {
+		return layout.DisplayOp{}, false
+	}
+
+	sample, x, ok := textrun.Caret(d, box, text, offset)
+	if !ok {
+		sample, x = EmptyCaret(d, box)
+	}
+
+	sample.X = x
+
+	return sample, true
+}
+
+// appendCaret adds the caret rect, moved by sc and clipped to the box.
+func appendCaret(d *layout.Display, sample layout.DisplayOp, sc Scroll, box layout.Box, blinkOn bool) {
+	if sample.Size <= 0 {
+		sample.Size = CaretFontSize
+	}
+
+	sample.Kind = layout.DisplayOpNoop
+	if blinkOn {
+		sample.Kind = layout.DisplayOpFillRect
+	}
+
+	sample.X, sample.Y = sample.X-sc.X, sample.Y-sample.Size-sc.Y
+	sample.W, sample.H = d.PointsPerPixel, sample.Size
+	sample.Text, sample.Font = "", nil
+
+	clip := boxRect(box, d.PointsPerPixel)
+	sample.SetOverflowClip(clip.left, clip.top, clip.w(), clip.h())
+
+	d.Ops = append(d.Ops, sample)
+	d.Order = append(d.Order, len(d.Ops)-1)
+}
