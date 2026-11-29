@@ -3,10 +3,12 @@
 package window
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/png"
 	"log"
 	"net"
 	"net/http"
@@ -14,6 +16,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/bitmap"
 )
 
 const (
@@ -52,6 +57,15 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /debug/state", withDebugWriteDeadline(func(w http.ResponseWriter, _ *http.Request) {
 		serveWindowDebugState(game, w)
+	}))
+	mux.HandleFunc("GET /debug/frame.png", withDebugWriteDeadline(func(w http.ResponseWriter, _ *http.Request) {
+		serveWindowDebugFrame(game, w)
+	}))
+	mux.HandleFunc("GET /debug/ops", withDebugWriteDeadline(func(w http.ResponseWriter, r *http.Request) {
+		serveWindowDebugOps(game, w, r)
+	}))
+	mux.HandleFunc("GET /debug/ops/all", withDebugWriteDeadline(func(w http.ResponseWriter, r *http.Request) {
+		serveWindowDebugOpsAll(game, w, r)
 	}))
 	mux.HandleFunc("GET /debug/pprof/", withDebugWriteDeadline(pprof.Index))
 	mux.HandleFunc("GET /debug/pprof/cmdline", withDebugWriteDeadline(pprof.Cmdline))
@@ -143,6 +157,186 @@ func serveWindowDebugState(game *shell, w http.ResponseWriter) {
 	}{snap, time.Since(snap.SampledAt).Milliseconds()}
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Printf("window: write debug state: %s", sanitizeDebugLine(err.Error()))
+	}
+}
+
+// serveWindowDebugFrame answers GET /debug/frame.png with the window's current
+// page as a PNG: the display list at the current scroll, window-sized, at 1x.
+// It is the page as ownframe draws it, not an OS screen capture, so window
+// chrome and the GPU's final pixels are not included. The picture is at most
+// one publish gap (about 500 ms) old; X-Sample-Age-Ms says how old.
+func serveWindowDebugFrame(game *shell, w http.ResponseWriter) {
+	snap := game.debugSnapshot.Load()
+	if snap == nil || snap.display == nil || snap.view.Empty() {
+		http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+		return
+	}
+	img, err := bitmap.Viewport(snap.display, snap.view, 1)
+	if err != nil {
+		http.Error(w, "render failed", http.StatusInternalServerError)
+		return
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		http.Error(w, "encode failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Sample-Age-Ms", strconv.FormatInt(time.Since(snap.SampledAt).Milliseconds(), 10))
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		log.Printf("window: write debug frame: %s", sanitizeDebugLine(err.Error()))
+	}
+}
+
+// debugOp is one display-list operation as GET /debug/ops reports it. X, Y, W
+// and H are CSS pixels of the op's nominal box (a text op's Y is its baseline
+// less the line height); Clip is the recorded overflow box in the same unit,
+// absent when the op carries none.
+type debugOp struct {
+	Index int         `json:"index"`
+	Kind  string      `json:"kind"`
+	Text  string      `json:"text,omitempty"`
+	X     float64     `json:"x"`
+	Y     float64     `json:"y"`
+	W     float64     `json:"w"`
+	H     float64     `json:"h"`
+	Clip  *[4]float64 `json:"clip,omitempty"`
+	Fixed bool        `json:"fixed,omitempty"`
+	// Owner is the id of the element box that owns the op ("#<n>" for an
+	// unnamed box, empty when the display has no owner entry for the op). Font
+	// reports, for a text op, whether it carries its font. A text field's caret
+	// finds the field's text through ownership and font, so a missing owner or
+	// font explains a caret drawn in the wrong place.
+	Owner string `json:"owner,omitempty"`
+	Font  *bool  `json:"font,omitempty"`
+}
+
+const debugOpsMax = 200
+
+// debugPtToPx converts the display list's points to CSS pixels.
+const debugPtToPx = 96.0 / 72.0
+
+// newDebugOp describes op, the i-th entry of the full display list: its box in
+// CSS pixels, its text if it paints any, and its recorded overflow clip.
+func newDebugOp(display *layout.Display, i int, op *layout.DisplayOp) debugOp {
+	y := op.Y
+	isText := op.Kind == layout.DisplayOpText || op.Kind == layout.DisplayOpBullet
+	if isText {
+		y = op.Y + op.InkDescent - op.H
+	}
+	out := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
+	if isText {
+		out.Text = op.Text
+		hasFont := op.Font != nil
+		out.Font = &hasFont
+	}
+	if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
+		out.Clip = &[4]float64{cx * debugPtToPx, cy * debugPtToPx, cw * debugPtToPx, ch * debugPtToPx}
+	}
+	if i < len(display.OpOwners) {
+		if o := display.OpOwners[i]; o >= 0 && o < len(display.Boxes) {
+			out.Owner = display.Boxes[o].ID
+			if out.Owner == "" {
+				out.Owner = fmt.Sprintf("#%d", o)
+			}
+		}
+	}
+	return out
+}
+
+// serveWindowDebugOpsAll answers GET /debug/ops/all with every op of the last
+// snapshot's display list, unfiltered and uncapped: the same list the developer
+// dock's Ops tab shows, each op keeping its index in the full list. Deactivated
+// ops are left out unless ?noop=1, and ?limit=N stops after the first N ops
+// (truncated says so). counts is the per-kind tally the dock's DISPLAY panel
+// shows, so its total matches the dock's; the listing can be longer because it
+// also includes ops that paint nothing, such as links. The list follows the
+// current screen, refreshed about twice a second. Use /debug/ops to filter.
+func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request) {
+	snap := game.debugSnapshot.Load()
+	if snap == nil || snap.display == nil {
+		http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+		return
+	}
+	q := r.URL.Query()
+	withNoop := q.Get("noop") == "1"
+	limit, errLimit := strconv.Atoi(q.Get("limit"))
+	hasLimit := errLimit == nil && limit > 0
+	out := make([]debugOp, 0, len(snap.display.Ops))
+	truncated := false
+	for i := range snap.display.Ops {
+		op := &snap.display.Ops[i]
+		if op.Kind == layout.DisplayOpNoop && !withNoop {
+			continue
+		}
+		if hasLimit && len(out) == limit {
+			truncated = true
+			break
+		}
+		out = append(out, newDebugOp(snap.display, i, op))
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(struct {
+		Ops       []debugOp      `json:"ops"`
+		Truncated bool           `json:"truncated"`
+		Total     int            `json:"total_ops"`
+		Counts    map[string]int `json:"counts"`
+		// OwnersLen is len(Display.OpOwners). A value below total_ops means
+		// some ops have no owner entry. PointsPerPixel and PixelPerPoint are
+		// the display's scale; text-field caret math needs both above zero.
+		OwnersLen      int     `json:"op_owners_len"`
+		PointsPerPixel float64 `json:"points_per_pixel"`
+		PixelPerPoint  float64 `json:"pixel_per_point"`
+	}{out, truncated, len(snap.display.Ops), debugOpCountsMap(snap.display),
+		len(snap.display.OpOwners), snap.display.PointsPerPixel, snap.display.PixelPerPoint}); err != nil {
+		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
+	}
+}
+
+// serveWindowDebugOps lists display-list ops from the last snapshot, filtered
+// by ?contains=<text substring> and/or ?y0=&y1= (CSS pixels, an op is kept when
+// its box overlaps the range). It exists to answer why an op paints where a
+// clip says it should not: the recorded clip is shown next to the op's box.
+func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
+	snap := game.debugSnapshot.Load()
+	if snap == nil || snap.display == nil {
+		http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+		return
+	}
+	q := r.URL.Query()
+	contains := q.Get("contains")
+	y0, errLo := strconv.ParseFloat(q.Get("y0"), 64)
+	y1, errHi := strconv.ParseFloat(q.Get("y1"), 64)
+	out := make([]debugOp, 0, 32)
+	truncated := false
+	for i := range snap.display.Ops {
+		op := &snap.display.Ops[i]
+		if op.Kind == layout.DisplayOpNoop {
+			continue
+		}
+		d := newDebugOp(snap.display, i, op)
+		if contains != "" && !strings.Contains(op.Text, contains) {
+			continue
+		}
+		if errLo == nil && errHi == nil && (d.Y+d.H < y0 || d.Y > y1) {
+			continue
+		}
+		if len(out) == debugOpsMax {
+			truncated = true
+			break
+		}
+		out = append(out, d)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(struct {
+		Ops       []debugOp `json:"ops"`
+		Truncated bool      `json:"truncated"`
+		Total     int       `json:"total_ops"`
+	}{out, truncated, len(snap.display.Ops)}); err != nil {
+		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
 	}
 }
 

@@ -303,7 +303,11 @@ func (renderer *Renderer) drawOpAt(dst *ebiten.Image, op *layout.DisplayOp, dx, 
 	case layout.DisplayOpGridRun:
 		drawGrid(dst, op, dx, dy)
 	case layout.DisplayOpText, layout.DisplayOpBullet:
-		renderer.drawText(dst, op, dx, dy)
+		// Layout records the overflow box on a line that only partly overlaps
+		// it; text cannot shrink to fit, so the glyphs are scissored here.
+		if clipped, paint := scissorOverflow(dst, op, dx, dy); paint {
+			renderer.drawText(clipped, op, dx, dy)
+		}
 	}
 }
 

@@ -26,6 +26,13 @@ func Viewport(d *layout.Display, rect image.Rectangle, zoom float64) (image.Imag
 			m.F -= float64(rect.Min.Y) / pxPerPt
 		}
 		op.SetXform(m)
+		if cx, cy, cw, ch, ok := op.OverflowClip(); ok {
+			if !op.Fixed {
+				cx -= float64(rect.Min.X) / pxPerPt
+				cy -= float64(rect.Min.Y) / pxPerPt
+			}
+			op.SetOverflowClip(cx*zoom, cy*zoom, cw*zoom, ch*zoom)
+		}
 	}
 	return Paint(&view)
 }

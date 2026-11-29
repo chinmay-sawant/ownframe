@@ -31,11 +31,18 @@ func collect(d *layout.Display, box layout.Box) []line {
 		if op.Kind != layout.DisplayOpText || op.Text == "" || op.Font == nil {
 			continue
 		}
-		if op.Y < top-1 || op.Y > bottom+1 {
-			continue
-		}
-		if op.X+op.W < left-1 || op.X > right+1 {
-			continue
+		// An op the field owns is the field's text wherever it was laid out:
+		// a line wrapped below the box, or a run that starts past its right
+		// edge, still belongs to the value and must be found, or the caret
+		// would clamp to the last line that happens to fit. Geometry only
+		// decides when no owner is known.
+		if owner < 0 {
+			if op.Y < top-1 || op.Y > bottom+1 {
+				continue
+			}
+			if op.X+op.W < left-1 || op.X > right+1 {
+				continue
+			}
 		}
 
 		lines = addRun(lines, op)

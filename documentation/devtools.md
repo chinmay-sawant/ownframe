@@ -227,8 +227,16 @@ A desktop window can serve the same data without `-web`. Set
 `WindowOptions.DebugAddr` to a loopback address, or pass `-debug-addr` to an
 example that takes it, and build with `-tags ownframe_debug`. The window
 serves `GET /debug/state` with the page counters plus the native frame ring
-(`frame` with average, p95, p99, and long-frame count), and
-`GET /debug/pprof/*` with the live process profiles. The address defaults to
+(`frame` with average, p95, p99, and long-frame count),
+`GET /debug/pprof/*` with the live process profiles,
+`GET /debug/frame.png` with the page the window is showing as a PNG (not an OS
+capture; `X-Sample-Age-Ms` gives its age), and the display-list routes
+`GET /debug/ops/all` (every op, optional `?limit=N` and `?noop=1`) and
+`GET /debug/ops` (filtered by `?contains=` and `?y0=&y1=`, capped at 200). Each
+op carries its box, its recorded overflow clip, the id of the box that owns it
+and, for text, whether it has its font; `/debug/ops/all` also reports the owner-table
+length and the display scale. See
+[ui-rendering-and-debugging.md](ui-rendering-and-debugging.md). The address defaults to
 empty, which serves nothing and costs one bool check per frame. Sampling
 still follows the Perf opt-in: without `-perf` or an open dock the state
 carries boxes, stats, and op counts but no runtime or frame numbers.

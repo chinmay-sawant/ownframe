@@ -104,7 +104,8 @@ for every release binary because they all share the same flags in
 Release binaries must not contain the network-reachable debug code.
 The `ownframe_debug` build tag controls it:
 
-- Without the tag, `GET /debug/state` and `GET /debug/pprof/*` are not
+- Without the tag, `GET /debug/state`, `GET /debug/pprof/*` and the window's
+  `/debug/frame.png` and `/debug/ops*` routes are not
   registered even when `ServeOptions` opts in, and `net/http/pprof`
   is not linked. Requesting them logs one startup line pointing at
   the tag.
