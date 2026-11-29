@@ -34,9 +34,11 @@ type Host struct {
 
 	rootObj *comObj
 
-	mu     sync.Mutex
-	elems  map[host.AccessibilityNodeID]*comObj
-	closed bool
+	mu         sync.Mutex
+	elems      map[host.AccessibilityNodeID]*comObj
+	closed     bool
+	onClient   func()
+	seenClient atomic.Bool
 
 	evMu      sync.Mutex
 	pending   Change
@@ -116,6 +118,32 @@ var gwlpWndProcValue = int64(gwlpWndProc)
 
 // Provider returns the provider the host serves.
 func (h *Host) Provider() *Provider { return h.prov }
+
+// HasClient reports whether a UI Automation or MSAA client has queried this
+// window via WM_GETOBJECT. Callers can skip rebuilding the accessibility tree
+// on every redraw until a client actually attaches.
+func (h *Host) HasClient() bool { return h.seenClient.Load() }
+
+// SetOnClient installs a callback invoked once when the first accessibility
+// client queries the window, so the host can wake its loop and publish a fresh
+// tree.
+func (h *Host) SetOnClient(fn func()) {
+	h.mu.Lock()
+	h.onClient = fn
+	h.mu.Unlock()
+}
+
+func (h *Host) noteClient() {
+	if !h.seenClient.CompareAndSwap(false, true) {
+		return
+	}
+	h.mu.Lock()
+	fn := h.onClient
+	h.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
+}
 
 // Publish installs tree and raises the matching UIA events asynchronously.
 // Call it on the page's owning loop, right after reading the tree.
@@ -392,6 +420,7 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) (ret uintptr) {
 		return 0
 	}
 	if msg == wmGetObject && answersObject(int32(lparam)) && !h.isClosed() {
+		h.noteClient()
 		defer func() {
 			if recover() != nil {
 				ret = 0

@@ -99,7 +99,7 @@ func (s *shell) drawViewport(dst *ebiten.Image, d *layout.Display, taker dirtyTa
 	// every retained layer one overscan band low once the page scrolled.
 	if clip := s.pinClip(dst); clip != nil {
 		s.renderer.DrawLayers(clip, d, -float64(s.scrollX), -float64(s.scrollY))
-		s.renderer.DrawFixed(clip, d)
+		s.drawFixedCached(clip, d)
 		s.renderer.DrawPinnedZ(clip, d, s.viewportPinZ(), -float64(s.redrawX), -float64(s.redrawY))
 	}
 	if s.prewarmViewport(d, bounds) {

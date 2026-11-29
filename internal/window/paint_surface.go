@@ -76,6 +76,9 @@ func (s *shell) usePaintSurface(next paintSurface) bool {
 	if next != surfaceViewport {
 		s.disposeViewport()
 	}
+	if next != surfaceViewport && next != surfaceTiles {
+		s.disposeFixedCache()
+	}
 	if next != surfaceBackdrop || previous != surfaceBackdrop {
 		s.dropScaleBuf()
 	}

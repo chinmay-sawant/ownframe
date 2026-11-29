@@ -99,25 +99,26 @@ type shell struct {
 	viewportSticky bool
 	// drawSyncErr is a sync failure from Draw. Update reports it, because
 	// Draw cannot return an error.
-	drawSyncErr  error
-	fallback     bool
-	bitmapView   bitmapView
+	drawSyncErr     error
+	fallback        bool
+	bitmapView      bitmapView
 	orderCache      orderCache
+	fixedCache      fixedCacheState
 	seq             uint64
 	displayLayerGen uint64
-	contentW     int
-	contentH     int
-	contentGen   uint64
-	chars        []rune
-	chords       chordWatch
-	watched      keyWatch
-	pendingW     int
-	pendingH     int
-	screenW      int
-	screenH      int
-	scrollX      int
-	scrollY      int
-	scrollMotion touchScrollMotion
+	contentW        int
+	contentH        int
+	contentGen      uint64
+	chars           []rune
+	chords          chordWatch
+	watched         keyWatch
+	pendingW        int
+	pendingH        int
+	screenW         int
+	screenH         int
+	scrollX         int
+	scrollY         int
+	scrollMotion    touchScrollMotion
 	// redrawX/Y are offsets the display was built with.
 	redrawX  int
 	redrawY  int
@@ -293,6 +294,7 @@ func (s *shell) disposeSurfaces() {
 	}
 	s.dropTiles()
 	s.disposeViewport()
+	s.disposeFixedCache()
 	s.dropScaleBuf()
 	s.disposeImage()
 	if s.bitmapView.img != nil {

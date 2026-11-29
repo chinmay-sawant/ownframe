@@ -94,13 +94,21 @@ func (s *shell) syncA11y() {
 			a.skip = uiaRetryFrames
 			return
 		}
-	} else if !a.published || a.gen != gen {
-		tree, err := acc.AccessibilityTree()
-		if err != nil {
+		if !a.host.HasClient() {
 			return
 		}
-		a.host.Publish(tree)
-		a.gen, a.published = gen, true
+	} else {
+		if !a.host.HasClient() {
+			return
+		}
+		if !a.published || a.gen != gen {
+			tree, err := acc.AccessibilityTree()
+			if err != nil {
+				return
+			}
+			a.host.Publish(tree)
+			a.gen, a.published = gen, true
+		}
 	}
 	s.placeUIA()
 }
@@ -117,6 +125,10 @@ func (s *shell) attachUIA(acc host.Accessible, gen uint64) bool {
 	if err != nil {
 		return false
 	}
+	h.SetOnClient(func() {
+		//nolint:staticcheck // reason: concurrent-safe wake for the first UIA client query.
+		ebiten.ScheduleFrame()
+	})
 	a.mu.Lock()
 	if a.closed {
 		a.mu.Unlock()
