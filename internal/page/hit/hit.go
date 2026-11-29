@@ -20,16 +20,6 @@ func contains(b layout.Box, x, y float64) bool {
 		return false
 	}
 
-	// A box scrolled out of an overflow ancestor is clipped from view, so it
-	// must not take the pointer either: a transcript scrolled to its end has
-	// boxes above its top edge that would otherwise cover the header buttons.
-	if b.HasOverflowClip {
-		c := b.OverflowClip
-		if x < c[0] || y < c[1] || x > c[0]+c[2] || y > c[1]+c[3] {
-			return false
-		}
-	}
-
 	return true
 }
 
