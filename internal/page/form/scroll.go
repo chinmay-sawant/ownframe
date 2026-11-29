@@ -21,6 +21,8 @@ const (
 	// caretDescentRatio is the part of a line below the baseline that the caret
 	// must also keep in view.
 	caretDescentRatio = 0.25
+	// half is the midpoint ratio, used to collapse an inverted span to a point.
+	half = 0.5
 )
 
 // Scroll is one field's text offset in display points. The text is drawn that
@@ -172,11 +174,13 @@ func viewOf(box layout.Box, pt float64) rect {
 	r.top, r.bottom = r.top+in, r.bottom-in
 
 	if r.right < r.left {
-		r.left, r.right = (r.left+r.right)/2, (r.left+r.right)/2
+		mid := (r.left + r.right) * half
+		r.left, r.right = mid, mid
 	}
 
 	if r.bottom < r.top {
-		r.top, r.bottom = (r.top+r.bottom)/2, (r.top+r.bottom)/2
+		mid := (r.top + r.bottom) * half
+		r.top, r.bottom = mid, mid
 	}
 
 	return r
