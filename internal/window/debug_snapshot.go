@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
 )
@@ -33,7 +34,13 @@ type windowDebugState struct {
 	Ops          map[string]int `json:"ops,omitempty"`
 	Runtime      map[string]any `json:"runtime,omitempty"`
 	Frame        map[string]any `json:"frame,omitempty"`
-	SampledAt    time.Time      `json:"sampled_at"`
+	// Window, Rendering, Pacing and Devtools mirror the dock's Frame, Elements
+	// and Ops tabs. They are published whether or not Perf is on.
+	Window    map[string]any       `json:"window_info"`
+	Rendering map[string]any       `json:"rendering"`
+	Pacing    map[string]any       `json:"pacing"`
+	Devtools  *windowDebugDevtools `json:"devtools"`
+	SampledAt time.Time            `json:"sampled_at"`
 
 	// display and view are what GET /debug/frame.png paints: the window's
 	// current display list and scroll viewport. The list is replaced, never
@@ -108,7 +115,73 @@ func (s *shell) publishDebug() {
 			"repaints_per_sec": s.dev.sampler.repaintsPerSec,
 		}
 	}
+	snap.Window = map[string]any{
+		"stretched": s.stretched(), "sequence": s.seq,
+		"relayouts": s.commits, "skipped": s.skipped,
+	}
+	snap.Window["page_width"], snap.Window["page_height"] = s.app.Size()
+	snap.Rendering = map[string]any{
+		"fps": ebiten.ActualFPS(), "tps": ebiten.ActualTPS(),
+		"frame_gap_ns": int64(s.dev.frame), "draw_ns": int64(s.dev.draw),
+		"work_ns": int64(s.dev.stages.work),
+	}
+	snap.Pacing = map[string]any{
+		"idle": s.pace.idle, "event_driven": s.pace.eventDriven,
+		"max_fps": s.pace.maxFPS, "present_fps": s.pace.presentFPS,
+		"presents": s.pace.presents, "pace_skipped": s.pace.skipped,
+		"next_ms":          paceNextMS(s.pace.next),
+		"repaints_per_sec": s.dev.sampler.repaintsPerSec,
+		"alloc_per_sec":    s.dev.sampler.allocPerSec,
+	}
+	snap.Devtools = s.debugDevtools()
 	s.debugSnapshot.Store(snap)
+}
+
+// paceNextMS is the time to the next scheduled idle wake, or -1 when none.
+func paceNextMS(next time.Time) int64 {
+	if next.IsZero() {
+		return -1
+	}
+	return max(time.Until(next).Milliseconds(), 0)
+}
+
+// windowDebugDevtools is the dock's own state: tab, picks, and the element.
+type windowDebugDevtools struct {
+	On         bool            `json:"on"`
+	Tab        string          `json:"tab"`
+	Picker     bool            `json:"picker"`
+	Paused     bool            `json:"paused"`
+	OutlineOps bool            `json:"outline_ops"`
+	DockWidth  float64         `json:"dock_width"`
+	Scroll     float64         `json:"scroll"`
+	RefreshGap string          `json:"refresh_gap"`
+	Mobile     bool            `json:"mobile"`
+	OpPick     *int            `json:"op_pick,omitempty"`
+	Target     string          `json:"target,omitempty"`
+	Element    *devElementJSON `json:"element,omitempty"`
+	Pinned     bool            `json:"pinned"`
+}
+
+func (s *shell) debugDevtools() *windowDebugDevtools {
+	d := &windowDebugDevtools{
+		On: s.dev.on, Picker: s.dev.picker, Paused: s.dev.paused,
+		OutlineOps: s.dev.ops, DockWidth: s.dev.panel.W, Scroll: s.dev.scroll,
+		RefreshGap: s.dev.refreshGap.String(), Mobile: s.dev.mobile,
+		Pinned: s.dev.havePin,
+	}
+	if int(s.dev.tab) < len(devTabNames) {
+		d.Tab = devTabNames[s.dev.tab]
+	}
+	if s.dev.haveOp {
+		n := s.dev.opPick
+		d.OpPick = &n
+	}
+	if box, ok := s.devBox(); ok {
+		d.Target = devBoxName(box)
+		el := s.devElementPayload(box)
+		d.Element = &el
+	}
+	return d
 }
 
 func (s *shell) debugGeometryUnchanged(previous *windowDebugState, front host.Front) bool {

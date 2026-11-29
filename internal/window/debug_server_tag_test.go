@@ -84,6 +84,18 @@ func TestDebugServerServesState(t *testing.T) {
 	if _, ok := state["frame"].(map[string]any); !ok {
 		t.Fatalf("state = %v, want a frame object", state)
 	}
+	for _, key := range []string{"window_info", "rendering", "pacing", "devtools"} {
+		if _, ok := state[key].(map[string]any); !ok {
+			t.Fatalf("state = %v, want a %s object", state, key)
+		}
+	}
+	dev, err := fetchDebugJSON(client, "http://"+bound+"/debug/devtools")
+	if err != nil {
+		t.Fatalf("devtools: %v", err)
+	}
+	if d, ok := dev["devtools"].(map[string]any); !ok || d["tab"] != "Frame" {
+		t.Fatalf("devtools = %v, want tab Frame", dev)
+	}
 	if status := fetchDebugStatus(client, "http://"+bound+"/debug/pprof/"); status != http.StatusOK {
 		t.Fatalf("pprof index = %d, want 200", status)
 	}
