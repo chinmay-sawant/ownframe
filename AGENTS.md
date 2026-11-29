@@ -82,3 +82,17 @@ Follow `documentation/testing.md` ("Testing an app by driving it"):
 ## Blocked work
 
 If a task cannot be done right as stated, update the user and stop. Name the blocked part, the needed input or decision, and what can proceed once answered. Never fill gaps with guesses, stubs, or silent defaults, and never report blocked work as done.
+
+## UI work and display debugging
+
+For anything that changes components, CSS, layout, clipping, scrolling or what is drawn, follow
+**`.agents/skills/ownframe-ui/SKILL.md`** (Claude Code reads the identical copy at
+`.claude/skills/ownframe-ui/SKILL.md`). It covers:
+
+- which CSS is supported (the blinkless compatibility matrix) and how to keep a current copy in
+  `~/.own-code/docs/` (ask the user before downloading),
+- building HTML/CSS from supported styles only,
+- debugging a running window in dev mode (`-tags ownframe_debug`): `/debug/frame.png` screenshots
+  and the `/debug/ops/all` display-list dump.
+
+Implementation notes: `documentation/ui-rendering-and-debugging.md`.
