@@ -393,17 +393,16 @@ func paintFallback(p *Page, display *Display, drawStart time.Time, track bool, s
 }
 
 // updateMotionIndex updates the cached *cssmotion.Index for display.
-// If display.Keyframes matches the previous display's keyframes (pointer equality
-// or length == 0), it reuses the previous *cssmotion.Index instead of calling
-// NewIndex on every commit.
+// If display.Keyframes matches the previous display's keyframes and the
+// operation IDs and owners are unchanged, it reuses the previous
+// *cssmotion.Index instead of calling NewIndex on every commit.
 func updateMotionIndex(p *Page, previous, display *Display) *motion.Index {
 	if display == nil || len(display.Keyframes) == 0 {
 		p.motionIndex = motion.EmptyIndex()
 		return p.motionIndex
 	}
 	if previous != nil && sameKeyframes(display.Keyframes, previous.Keyframes) && p.motionIndex != nil && p.motionIndex != motion.EmptyIndex() {
-		if p.motionIndex.Display() == display || len(display.Ops) == p.motionIndex.NumOps() {
-			p.motionIndex.Repoint(display)
+		if p.motionIndex.Repoint(display) {
 			return p.motionIndex
 		}
 	}

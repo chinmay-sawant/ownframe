@@ -64,6 +64,100 @@ func TestIndexSelectNilDisplayMatchesDirect(t *testing.T) {
 	}
 }
 
+func TestRuntimeIndexRebuildsWhenOperationTopologyChanges(t *testing.T) {
+	largeIDs := make([]uint64, 334)
+	for i := range largeIDs {
+		largeIDs[i] = uint64(i + 1)
+	}
+	smallIDs := largeIDs[:329]
+	largeOwners := make([]int, 333)
+	smallOwners := make([]int, 328)
+
+	tests := []struct {
+		name     string
+		indexed  *layout.Display
+		next     *layout.Display
+		boxIndex int
+		box      layout.Box
+		kind     Kind
+		want     []int
+	}{
+		{
+			name:     "shrinking operations with incomplete owners",
+			indexed:  indexTestDisplay(largeIDs, largeOwners, []layout.Box{{ID: "target"}}),
+			next:     indexTestDisplay(smallIDs, smallOwners, []layout.Box{{ID: "target", OperationIDs: []uint64{334}}}),
+			boxIndex: 0,
+			kind:     KindFill,
+			want:     nil,
+		},
+		{
+			name:     "same-count reordered operation IDs",
+			indexed:  indexTestDisplay([]uint64{11, 22}, nil, nil),
+			next:     indexTestDisplay([]uint64{22, 11}, nil, nil),
+			boxIndex: -1,
+			box:      layout.Box{OperationIDs: []uint64{11}},
+			kind:     KindSubtree,
+			want:     []int{1},
+		},
+		{
+			name:    "same-count changed owner mapping",
+			indexed: indexTestDisplay([]uint64{11, 22}, []int{0, 1}, []layout.Box{{ID: "a"}, {ID: "b"}}),
+			next:    indexTestDisplay([]uint64{11, 22}, []int{1, 0}, []layout.Box{{ID: "a"}, {ID: "b"}}),
+			box:     layout.Box{ID: "a"},
+			kind:    KindFill,
+			want:    []int{1},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cached := NewIndex(tt.indexed)
+			runtime := &Runtime{display: tt.next, index: cached}
+			idx := runtime.indexFor(tt.next)
+			if idx == cached {
+				t.Fatal("runtime reused an index with changed operation topology")
+			}
+			if idx.Display() != tt.next {
+				t.Fatal("rebuilt index does not point at the new display")
+			}
+			box := tt.box
+			if tt.boxIndex >= 0 {
+				box = tt.next.Boxes[tt.boxIndex]
+			}
+			if got := idx.Select(box, tt.boxIndex, tt.kind); !slices.Equal(got, tt.want) {
+				t.Fatalf("selection = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIndexRepointRejectsInPlaceTopologyChanges(t *testing.T) {
+	display := indexTestDisplay([]uint64{11, 22}, []int{0, 1}, []layout.Box{{ID: "a"}, {ID: "b"}})
+	idx := NewIndex(display)
+	display.Ops[0].ID, display.Ops[1].ID = display.Ops[1].ID, display.Ops[0].ID
+	display.OpOwners[0], display.OpOwners[1] = display.OpOwners[1], display.OpOwners[0]
+
+	if idx.Repoint(display) {
+		t.Fatal("repoint accepted in-place operation ID and owner changes")
+	}
+	runtime := &Runtime{display: display, index: idx}
+	rebuilt := runtime.indexFor(display)
+	if rebuilt == idx {
+		t.Fatal("runtime reused the index after in-place topology changes")
+	}
+	if got := rebuilt.Select(display.Boxes[0], 0, KindFill); !slices.Equal(got, []int{1}) {
+		t.Fatalf("selection after rebuild = %v, want [1]", got)
+	}
+}
+
+func indexTestDisplay(ids []uint64, owners []int, boxes []layout.Box) *layout.Display {
+	ops := make([]layout.DisplayOp, len(ids))
+	for i, id := range ids {
+		ops[i] = layout.DisplayOp{ID: id, Kind: layout.DisplayOpFillRect}
+	}
+	return &layout.Display{Ops: ops, OpOwners: owners, Boxes: boxes}
+}
+
 // imageDisplay is one SVG root with a background fill before its raster plus
 // an unrelated trailing image, so the tests can check the last-image rule.
 func imageDisplay(owners []int) *layout.Display {

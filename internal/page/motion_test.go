@@ -2011,6 +2011,26 @@ func TestPageMotionIndexCaching(t *testing.T) {
 	}
 }
 
+func TestPageMotionIndexRebuildsAfterInPlaceTopologyChange(t *testing.T) {
+	display := &Display{
+		Ops: []layout.DisplayOp{
+			{ID: 11, Kind: layout.DisplayOpFillRect},
+			{ID: 22, Kind: layout.DisplayOpFillRect},
+		},
+		OpOwners:  []int{0, 1},
+		Boxes:     []layout.Box{{ID: "a"}, {ID: "b"}},
+		Keyframes: []layout.KeyframesRule{{Name: "fade"}},
+	}
+	p := &Page{motionIndex: motion.NewIndex(display)}
+	cached := p.motionIndex
+	display.Ops[0].ID, display.Ops[1].ID = display.Ops[1].ID, display.Ops[0].ID
+	display.OpOwners[0], display.OpOwners[1] = display.OpOwners[1], display.OpOwners[0]
+
+	if got := updateMotionIndex(p, display, display); got == cached {
+		t.Fatal("page reused an index after in-place operation topology changes")
+	}
+}
+
 // TestTickAnimatedBoxesDoNotAllocatePerBox pins the steady-state tick cost of
 // a CSS transform animation across many boxes. A tick used to blend and
 // allocate a function list per animated box that only the 3D restamp pass
