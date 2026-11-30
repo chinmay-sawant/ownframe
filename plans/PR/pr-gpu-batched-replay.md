@@ -122,7 +122,7 @@ Windows DirectX 11, visible window, -maxfps -1 (examples/gpu-bench -auto)
 ## Follow-ups (out of scope)
 
 - Straight borders that sit on fractional pixels show one-pixel jogs where they meet the corner arcs (the legacy painters have a milder version). Seen on a Pixel 7; anti-aliasing fractional straight edges would remove it.
-- `P3-6`: flush counts and visual comparison on `examples/animations` and `examples/motion-conformance`.
+- Text ops flush the batch, so on the example pages Phase 3 (transforms, per-corner radii, masked borders) saves no flushes: 6.5 vs 6.5 per frame on `animations`, 23.3 vs 23.7 on `motion-conformance`. Batching text would be the next lever.
 - `box-shadow`, gradients and `clip-path` on the batched path, and per-corner borders.
 
 ---

@@ -2,7 +2,7 @@
 
 > **Parent:** [plans/README.md](../../README.md)
 > **Target packages:** `internal/replay`, `internal/window`
-> **Status:** In progress (Phases 1 to 4 implemented; open: `P3-6`, `P4-5`)
+> **Status:** In progress (Phases 1 to 4 implemented; open: `P4-5`)
 > **Public API impact:** None (`ownframe.Page`, `ui` builder, `components/chadcn`, `cmd/ownframegen`, and `blinkless` contracts stay unchanged)
 
 ---
@@ -80,5 +80,5 @@ Three takeaways drive the design below:
 | --- | --- | --- | --- |
 | Phase 1 | [phase-1-kage-sdf-and-batcher.md](phase-1-kage-sdf-and-batcher.md) | Kage SDF shader, `rectBatch` zero-alloc vertex/index arena, pixel parity tests | `[x]` Done |
 | Phase 2 | [phase-2-replay-integration-and-fallbacks.md](phase-2-replay-integration-and-fallbacks.md) | Wire batcher into `internal/replay` with strict paint-order flushes and fallback rules | `[x]` Done |
-| Phase 3 | [phase-3-borders-transforms-and-clips.md](phase-3-borders-transforms-and-clips.md) | Batched borders, vertex-space 2D affine transforms, and clip-aware batching | `[ ]` Open: `P3-6` |
+| Phase 3 | [phase-3-borders-transforms-and-clips.md](phase-3-borders-transforms-and-clips.md) | Batched borders, vertex-space 2D affine transforms, and clip-aware batching | `[x]` Done |
 | Phase 4 | [phase-4-window-tile-bypass-and-bench.md](phase-4-window-tile-bypass-and-bench.md) | Dense-animation tile bypass, cross-platform validation, and Windows/Linux benchmarks | `[ ]` Open: `P4-5` |

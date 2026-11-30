@@ -108,6 +108,14 @@ func loadSDFCornersShader() (*ebiten.Shader, error) {
 //nolint:gochecknoglobals // reason: process-wide switch read once from the environment.
 var gpuBatchDefault = os.Getenv("OWNFRAME_GPU_BATCH") != "0"
 
+// gpuBatchPhase3 is read once: OWNFRAME_GPU_BATCH_PHASE3=0 keeps the batcher
+// to plain rects, uniform rounded fills, uniform borders and lines. It turns
+// off per-corner radii, masked borders, 2D transforms and clip containment,
+// so a run can show how many flushes those features save.
+//
+//nolint:gochecknoglobals // reason: process-wide diagnostic switch read once from the environment.
+var gpuBatchPhase3 = os.Getenv("OWNFRAME_GPU_BATCH_PHASE3") != "0"
+
 // BatchStats counts what the rect batcher did since the last reset.
 type BatchStats struct {
 	// BatchedQuads is the quads drawn through the batcher.
@@ -209,7 +217,7 @@ func (b *rectBatch) ensureIndices(quads int) {
 // a quad that lies fully inside rect can join the parent's batch instead of
 // forcing a flush at every clip change.
 func (b *rectBatch) registerClip(clip, parent *ebiten.Image, rect image.Rectangle) {
-	if clip == nil || parent == nil {
+	if clip == nil || parent == nil || !gpuBatchPhase3 {
 		return
 	}
 	if b.clips == nil || len(b.clips) >= maxClipEntries {

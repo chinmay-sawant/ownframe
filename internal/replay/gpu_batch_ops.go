@@ -38,6 +38,9 @@ func classifyBatch(op *layout.DisplayOp) (batchClass, [4]float64) {
 	}
 
 	transformed := op.XformSet && !op.Transform().IsIdentity()
+	if transformed && !gpuBatchPhase3 {
+		return classNone, [4]float64{}
+	}
 	if transformed {
 		if _, projective := op.ProjectiveTransformValue(); projective {
 			return classNone, [4]float64{}
@@ -85,6 +88,8 @@ func classifyFill(op *layout.DisplayOp, transformed bool) (batchClass, [4]float6
 		return classFillSharp, radii
 	case uniform:
 		return classFillRound, radii
+	case !gpuBatchPhase3:
+		return classNone, radii
 	}
 
 	return classFillCorners, radii
@@ -101,7 +106,7 @@ func classifyStroke(op *layout.DisplayOp, transformed bool) (batchClass, [4]floa
 	}
 
 	switch {
-	case op.StrokeMask != 0 && rx[0] == 0 && !transformed:
+	case op.StrokeMask != 0 && rx[0] == 0 && !transformed && gpuBatchPhase3:
 		return classStrokeMasked, rx
 	case op.StrokeMask != 0:
 		return classNone, rx

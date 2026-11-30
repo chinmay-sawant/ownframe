@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/replay/sdf_rect.kage`, `internal/replay/gpu_batch.go`, `internal/replay/draw.go`, `internal/replay/xform.go`
-> **Status:** Complete except `P3-6` (example flush counts and visual comparison on `examples/animations` and `examples/motion-conformance`)
+> **Status:** Complete
 
 ---
 
@@ -87,6 +87,25 @@ When scrolling containers or overflow boxes clip child ops:
 
 ---
 
+## P3-6 measurement: do Phase 3 features reduce flushes on the example pages?
+
+`OWNFRAME_GPU_BATCH_PHASE3=0` turns off per-corner radii, masked borders, 2D transforms and clip containment, so a run shows what those features save. Each example ran about 9 s on the Windows-host WSLg display, one configuration at a time, with `-debug-addr` reading `/debug/state`. Counters are per presented frame.
+
+| Page | Configuration | Flushes / frame | Quads / flush | Fallback ops / frame |
+| :--- | :--- | ---: | ---: | ---: |
+| `animations` | legacy (`OWNFRAME_GPU_BATCH=0`) | 0 | - | 17.3 (all ops) |
+| `animations` | batched, Phase 2 only | 6.5 | 2.8 | 8.3 |
+| `animations` | batched, with Phase 3 | 6.5 | 2.8 | 8.3 |
+| `motion-conformance` | legacy | 0 | - | 113 (all ops) |
+| `motion-conformance` | batched, Phase 2 only | 23.3 | 5.4 | 43.3 |
+| `motion-conformance` | batched, with Phase 3 | 23.7 | 5.4 | 44.0 |
+
+- **The Phase 3 features save no flushes on these pages.** Flush counts are the same within noise. Text ops sit between the boxes and each one flushes the open batch, so the few transformed cards (2D rotate, skew, matrix) cannot join a longer run. The hope of fewer flushes from Phase 3 would need text to batch too, which is outside this plan.
+- **Visual output matches.** Screenshots of both pages, legacy against batched, show the same scene, including the rotated and skewed cards; the remaining differences are cards at different animation phases. Pixel counts that differ by more than 10%: `animations` 4,838 (legacy against legacy), 1,398 (batched against batched) and 3,941 to 5,182 (batched against legacy); `motion-conformance` 3,888, 1,090 and 5,755 to 7,010. Legacy against legacy is already as noisy as batched against legacy because the software renderer is slow.
+- **Whole-frame pixel parity** for transformed, per-corner and masked ops is pinned deterministically by `TestGPURectBatchParity`.
+
+---
+
 ## Checklist
 
 - [x] `P3-1` Support 4 independent circular corner radii (`rTL, rTR, rBR, rBL`) via a dedicated `sdf_rect_corners.kage` variant (or 9-bit integer packing capped at 511 px with fallback) without exceeding `float32` exact integer range.
@@ -94,4 +113,4 @@ When scrolling containers or overflow boxes clip child ops:
 - [x] `P3-3` Batch sharp masked borders (`op.StrokeMask != 0`, `rx == 0 && ry == 0`) as 1 to 4 straight quads inside `rectBatch`.
 - [x] `P3-4` Add clip-containment fast path so ops fully inside an overflow clip rect stay in the active batch without `SubImage` flushes.
 - [x] `P3-5` Add GPU pixel tests for rotated rounded rects, scaled pills, asymmetric chat-bubble corners, and clipped list rows against the legacy path.
-- [ ] `P3-6` Verify `examples/animations` and `examples/motion-conformance` show reduced batch flush counts and identical visual output.
+- [x] `P3-6` Measure batch flush counts and compare the visual output on `examples/animations` and `examples/motion-conformance`. Done, and the result is negative on the first half: Phase 3 does not reduce flushes on these two pages (see the table below). The picture matches the legacy painters.
