@@ -69,8 +69,8 @@ None.
 
 ## PR metadata checklist (author)
 
-- [ ] Self-assigned (`--assignee @me`)
-- [ ] Labels applied
+- [x] Self-assigned (`--assignee @me`)
+- [x] Labels applied
 - [x] Related issues filled (none)
 - [x] Filled body committed under `plans/PR/pr-window-pacing-viewport-input.md`
 
