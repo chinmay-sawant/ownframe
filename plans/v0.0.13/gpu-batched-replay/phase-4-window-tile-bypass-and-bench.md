@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/window/replay.go`, `internal/window/replay_tile.go`, `internal/replay/bench_test.go`, `BENCHMARKS.md`
-> **Status:** Complete except `P4-4` (Windows DirectX 11 run) and `P4-5` (full test, race, lint and graphics gates)
+> **Status:** Complete except `P4-5` (full test, race, lint and graphics gates)
 
 ---
 
@@ -55,6 +55,12 @@ func (s *shell) preferDirectViewport(dirty image.Rectangle, viewW, viewH int) bo
 
 ---
 
+## Windows DirectX 11 result
+
+The in-repo benchmark ran on Windows DX11 (`P4-4`); the table and the Linux comparison are in `BENCHMARKS.md` section 3. Batched replay holds about 4.3 to 4.8 ms per frame (210 to 230 FPS) from 240 to 2,400 elements, where legacy replay goes from 80.5 to 1,789.6 ms. Both FPS bars pass on frame time. The Draw CPU and bytes-per-frame bars are not isolated, because every frame ends with a read-back. Bytes per frame are far under the bars (under 1 KB). A visible, presented GUI benchmark is still to do.
+
+---
+
 ## Verification gates and benchmarks
 
 Before marking this plan complete, every gate below must pass:
@@ -95,6 +101,6 @@ Before marking this plan complete, every gate below must pass:
 - [x] `P4-1b` Implement `preferDirectViewport` heuristic in `internal/window/replay.go` so dense animated frames bypass 256 px tile-grid baking while idle park and static scroll caching remain intact.
 - [x] `P4-2` Add `internal/window/replay_test.go` cases proving tile bypass activates only when animating above `directViewportDirtyRatio` and returns cleanly to tiles on idle.
 - [x] `P4-3` Run the in-repo Go benchmarks (added in `P1-6`) comparing `OWNFRAME_GPU_BATCH=0` vs `OWNFRAME_GPU_BATCH=1` for 240 and 1,200 animated rects, borders, and transformed cards.
-- [ ] `P4-4` Run the Windows DX11 benchmark before and after, appending results to section 3 (`GPU Vector & Shader Replay Benchmarks`) of `BENCHMARKS.md` using its existing table columns (`Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics`).
+- [x] `P4-4` Run the Windows DX11 benchmark before and after, appending results to section 3 (`GPU Vector & Shader Replay Benchmarks`) of `BENCHMARKS.md` using its existing table columns (`Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics`).
 - [ ] `P4-5` Run `make test`, `make test-race`, `make lint`, and `make graphics-check`.
 - [x] `P4-6` Smoke-test `examples/login`, `examples/codegen`, `examples/animations`, `examples/perf-stress`, and `examples/builder/ui-builder` to verify zero regressions in `ownframegen`, `ui` builder, or Ebiten portability.

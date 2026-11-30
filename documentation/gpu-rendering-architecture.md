@@ -76,6 +76,6 @@ Putting the GPU batcher inside `internal/replay` (instead of bypassing Blinkless
 
 ## 5. Status
 
-The batcher is implemented in `internal/replay` (`sdf_rect.kage`, `sdf_rect_corners.kage`, `gpu_batch.go`, `gpu_batch_ops.go`) and the tile bypass in `internal/window/replay.go`. `OWNFRAME_GPU_BATCH=0` turns the batcher off for A/B comparison, and the DevTools Frame tab shows `GPU batch quads`, `GPU batch flushes` and `GPU fallback ops`. First measurements on Linux software OpenGL are in `BENCHMARKS.md` (section 3). Open items are tracked in the plan.
+The batcher is implemented in `internal/replay` (`sdf_rect.kage`, `sdf_rect_corners.kage`, `gpu_batch.go`, `gpu_batch_ops.go`) and the tile bypass in `internal/window/replay.go`. `OWNFRAME_GPU_BATCH=0` turns the batcher off for A/B comparison, and the DevTools Frame tab shows `GPU batch quads`, `GPU batch flushes` and `GPU fallback ops`. Measurements are in `BENCHMARKS.md` (section 3): on Windows DirectX 11 the batched path holds 4.3 to 4.8 ms per frame from 240 to 2,400 elements, 18.6x to 375x faster than the legacy painters, with Linux software OpenGL alongside. Open items are tracked in the plan.
 
 For the full phase-wise implementation checklist, shader design, and verification gates, see [plans/v0.0.13/gpu-batched-replay/README.md](../plans/v0.0.13/gpu-batched-replay/README.md).

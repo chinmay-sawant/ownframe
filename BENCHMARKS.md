@@ -62,6 +62,34 @@ This document records the empirical performance metrics, memory allocation reduc
 | **240 with rotating cards, legacy** | `1,080.3 ms/frame` | `5.98 MB/frame` | `54,575/frame` | Each transformed card is an offscreen raster blit. |
 | **240 with rotating cards, batched SDF** | **`3.32 ms/frame`** | **`1.2 KB/frame`** | `28/frame` | 1 flush, no fallbacks. **326x faster.** |
 
+#### Windows DirectX 11 (`13th Gen i7-13700HX`, 24 CPUs, `1280x720`, 2026-12-01)
+
+*The same benchmark, built with `GOOS=windows` and run on the GPU, 5x the frames per scene. Every frame ends with a one-pixel read-back, so each figure includes the wait for the GPU to finish (about 4 ms at this size). The batched rows are therefore a floor set by the read-back, not the cost of drawing. The window is a small one and nothing is presented, so this is an offscreen measurement; a visible GUI benchmark is still to do.*
+
+| Replay Benchmark Target | Measured Latency | Equivalent FPS | Measured Memory | Measured Allocs | Pipeline Characteristics |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **240 retained, legacy per-op painters** | `80.51 ms/frame` | `12.4` | `5.16 MB/frame` | `28,639/frame` | Per-op corner and raster caches. |
+| **240 retained, batched SDF** | **`4.34 ms/frame`** | **`230`** | **`431 B/frame`** | `7/frame` | 1 flush, 257 quads. **18.6x faster.** |
+| **1,200 retained, legacy per-op painters** | `502.17 ms/frame` | `2.0` | `24.05 MB/frame` | `124,033/frame` | Cost grows with elements. |
+| **1,200 retained, batched SDF** | **`4.35 ms/frame`** | **`230`** | **`443 B/frame`** | `7/frame` | 1 flush, 1,153 quads. **115x faster.** |
+| **2,400 retained, legacy per-op painters** | `1,789.56 ms/frame` | `0.56` | `38.32 MB/frame` | `242,712/frame` | Heap and GC pressure dominate. |
+| **2,400 retained, batched SDF** | **`4.77 ms/frame`** | **`210`** | **`590 B/frame`** | `8/frame` | 1 flush, 2,273 quads. **375x faster.** |
+| **240 with rotating cards, legacy** | `174.24 ms/frame` | `5.7` | `5.85 MB/frame` | `28,638/frame` | Each transformed card is a raster blit. |
+| **240 with rotating cards, batched SDF** | **`4.72 ms/frame`** | **`212`** | **`375 B/frame`** | `7/frame` | 1 flush, no fallbacks. **36.9x faster.** |
+
+#### Linux software OpenGL against Windows DirectX 11
+
+| Scene | Linux legacy | Linux batched | Linux ratio | Windows legacy | Windows batched | Windows ratio |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 240 retained | 1,097.3 ms | 2.97 ms | 370x | 80.5 ms | 4.34 ms | **18.6x** |
+| 1,200 retained | 4,453.2 ms | 3.82 ms | 1,166x | 502.2 ms | 4.35 ms | **115x** |
+| 240 rotating cards | 1,080.3 ms | 3.32 ms | 326x | 174.2 ms | 4.72 ms | **36.9x** |
+| 2,400 retained | not run | not run | - | 1,789.6 ms | 4.77 ms | **375x** |
+
+- **Software GL overstates the win.** llvmpipe makes every legacy draw call 10x to 14x slower than on the GPU, so its ratios are 10x to 20x too high. Quote the Windows column.
+- **The batched time is flat.** From 240 to 2,400 elements it moves from 4.34 to 4.77 ms, while legacy grows from 80.5 to 1,789.6 ms. On Windows the batched figure is mostly the read-back; on Linux, where there is no GPU wait, it is 3 to 4 ms of CPU raster work.
+- **Against the Windows baseline in `plans/v0.0.13`** (retained `SetTick`, 37.8 FPS at 240 elements and 1.3 FPS at 1,200): this harness reads pixels back each frame, so it is not directly comparable, and its legacy rows (12.4 and 2.0 FPS) are slower for that reason. The batched path reaches 230 FPS at both sizes, above the Phase 4 bars of 180 FPS (240 elements) and 120 FPS (1,200 elements). Those bars also give a Draw CPU limit (under 1.5 ms and 3.0 ms) that this harness cannot isolate, because the read-back is inside every frame.
+
 Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
 
 ---
