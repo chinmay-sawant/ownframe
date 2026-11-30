@@ -23,6 +23,7 @@ import (
 	"os/signal"
 
 	"github.com/chinmay-sawant/ownframe"
+	"github.com/chinmay-sawant/ownframe/examples/gpu-bench/bench"
 )
 
 const defaultSeconds = 6
@@ -34,7 +35,7 @@ func main() {
 }
 
 func run() error {
-	elements := flag.Int("elements", baseElements, "animated elements: 240, 1200 or 2400")
+	elements := flag.Int("elements", bench.BaseElements, "animated elements: 240, 1200 or 2400")
 	auto := flag.Bool("auto", false, "alternate batched and legacy painters and print the average frame rate of each")
 	seconds := flag.Int("seconds", defaultSeconds, "seconds per mode with -auto")
 	maxFPS := flag.Int("maxfps", 0, "present cap: 0 paces to the monitor refresh rate (the default), -1 is uncapped, 30 to 1000 is an explicit cap")
@@ -44,13 +45,13 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	app, err := newApp(*elements, *auto, *seconds, !*legacy)
+	app, err := bench.New(*elements, *auto, *seconds, !*legacy)
 	if err != nil {
 		return err
 	}
 
-	err = ownframe.RunWithOptions(ctx, app.page, ownframe.WindowOptions{Perf: true, NoIdlePace: true, MaxFPS: *maxFPS})
-	app.report()
+	err = ownframe.RunWithOptions(ctx, app.Page(), ownframe.WindowOptions{Perf: true, NoIdlePace: true, MaxFPS: *maxFPS})
+	app.Report()
 	if err != nil && ctx.Err() == nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"fmt"
@@ -11,7 +11,8 @@ const (
 	sceneHeight = 720
 	headerH     = 96
 
-	baseElements = 240
+	// BaseElements is the smallest scene, in animated elements.
+	BaseElements = 240
 	cardCount    = 16
 	barsPerScale = 64
 	orbsPerScale = 160

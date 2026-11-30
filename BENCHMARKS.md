@@ -105,6 +105,14 @@ This document records the empirical performance metrics, memory allocation reduc
 - **At `-maxfps 0` the batched painter sits on the monitor's cap,** so the 2.5x at 240 elements understates it. The uncapped rows show the real headroom.
 - **An earlier run was discarded.** Pressing `B` during `-auto` left it with lopsided samples (legacy 4 and 5 against batched 60 and 35) and a blended rolling average. `-auto` now ignores the key.
 
+#### Android OpenGL ES, Pixel 7 (`examples/gpu-bench/android`, 2026-12-01)
+
+*The `gpu-bench` scene bundled as an Android app, `-auto` mode, 8 s per painter, 240 elements, portrait window, present pace left at the default. The Kage shaders compile and draw on the phone's GPU, and the picture matches the legacy painters by eye.*
+
+| Elements | Legacy | Batched | Multiplier |
+| ---: | ---: | ---: | ---: |
+| 240 | `9.8 FPS` (23 samples) | **`88.3 FPS`** (26) | **9.0x** |
+
 Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
 
 ---

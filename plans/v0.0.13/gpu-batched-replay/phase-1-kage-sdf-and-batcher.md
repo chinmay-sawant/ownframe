@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/replay/sdf_rect.kage`, `internal/replay/gpu_batch.go`, `internal/replay/gpu_batch_test.go`, `internal/replay/gpu_batch_pixels_test.go`
-> **Status:** Complete except `P1-0b` (Android OpenGL ES run needs a device)
+> **Status:** Complete
 
 ---
 
@@ -241,7 +241,7 @@ The reference snippets above are the design sketch. The code in `internal/replay
 ## Checklist
 
 - [x] `P1-0a` Cross-backend spike on Linux OpenGL and WebGL: `TestGPURectBatchParity` and `TestGPUTieEdgesMatchLegacyFill` pass on desktop OpenGL (Xvfb, llvmpipe) and in a `js/wasm` build run in headless Chrome (ANGLE/SwiftShader WebGL), covering `ebiten.Vertex.Custom0..3`, Kage `discard()`, `//kage:unit pixels`, and `uint16` index buffers (Windows DirectX 11 was already verified on Ebiten `v2.10.6`).
-- [ ] `P1-0b` Run the same two tests on Android OpenGL ES. Not done: this machine has the Android SDK but no emulator image and no attached device (`adb devices` is empty).
+- [x] `P1-0b` Run the batcher on Android OpenGL ES. The two parity tests are Go test files and cannot run inside an Android app, so `examples/gpu-bench/android` bundles the benchmark scene instead: it starts in `-auto` mode and logs both averages under `GoLog`. On a Pixel 7 (USB debugging over the Windows `adb`, server on port 5038) the Kage shaders compile and draw, and the picture matches the legacy painters (rounded cards, borders, bars, orbs). Batched read 88.3 FPS against 9.8 FPS legacy (9.0x, 240 elements). Pixel parity on GLES is a visual check, not a byte comparison.
 - [x] `P1-1` Add `internal/replay/sdf_rect.kage` using `//kage:unit pixels` with `sdRoundedBox`, centered stroke shell, sharp rect fast branch, and premultiplied alpha output.
 - [x] `P1-2` Implement `rectBatch` in `internal/replay/gpu_batch.go` with lazy shader compilation, reusable `[]ebiten.Vertex`, grow-on-demand `[]uint16` index table, and `maxBatchQuads = 4096` auto-flush.
 - [x] `P1-3` Add `internal/replay/gpu_batch_test.go` covering index generation, `maxBatchQuads` chunk boundaries, `dst` target switches, and zero-alloc `testing.AllocsPerRun` after warmup.

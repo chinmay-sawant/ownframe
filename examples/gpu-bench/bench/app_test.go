@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 // display list: a card has a fill and a border, a bar and an orb a fill.
 func TestBindFindsEveryAnimatedOp(t *testing.T) {
 	for _, elements := range []int{240, 1200} {
-		app, err := newApp(elements, false, 6, true)
+		app, err := New(elements, false, 6, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,7 +40,7 @@ func TestBindFindsEveryAnimatedOp(t *testing.T) {
 
 // TestTickMovesShapesInPlace checks the tick changes geometry without a redraw.
 func TestTickMovesShapesInPlace(t *testing.T) {
-	app, err := newApp(240, false, 6, true)
+	app, err := New(240, false, 6, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestTickMovesShapesInPlace(t *testing.T) {
 }
 
 func TestToggleSwitchesTheWindowPainter(t *testing.T) {
-	app, err := newApp(240, false, 6, true)
+	app, err := New(240, false, 6, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestToggleSwitchesTheWindowPainter(t *testing.T) {
 		t.Fatal("second toggle should switch back")
 	}
 
-	legacy, err := newApp(240, false, 6, false)
+	legacy, err := New(240, false, 6, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestToggleSwitchesTheWindowPainter(t *testing.T) {
 // TestAutoIgnoresManualSwitching checks that -auto keeps the mode to itself,
 // so a key press cannot mix the two painters into one average.
 func TestAutoIgnoresManualSwitching(t *testing.T) {
-	app, err := newApp(240, true, 6, true)
+	app, err := New(240, true, 6, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestAutoIgnoresManualSwitching(t *testing.T) {
 		t.Fatal("a key or click changed the mode during -auto")
 	}
 
-	manual, err := newApp(240, false, 6, true)
+	manual, err := New(240, false, 6, true)
 	if err != nil {
 		t.Fatal(err)
 	}

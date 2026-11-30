@@ -45,7 +45,8 @@
 
 | Area | Impact |
 |------|--------|
-| **Performance** | Windows DirectX 11, 1280x720, offscreen frames completed: 240 elements 80.5 to 4.34 ms (18.6x), 1,200 502.2 to 4.35 ms (115x), 2,400 1,789.6 to 4.77 ms (375x), 240 rotating cards 174.2 to 4.72 ms (36.9x). Visible window, uncapped: 240 elements 58.7 to 147.4 FPS at the monitor cap and 66.8 to 809.7 FPS uncapped; 1,136 elements 2.4 to 751.4 FPS uncapped. Full tables in `BENCHMARKS.md`. |
+| **Performance** | Android OpenGL ES (Pixel 7, 240 elements): 9.8 to 88.3 FPS (9.0x). |
+| **Performance (desktop)** | Windows DirectX 11, 1280x720, offscreen frames completed: 240 elements 80.5 to 4.34 ms (18.6x), 1,200 502.2 to 4.35 ms (115x), 2,400 1,789.6 to 4.77 ms (375x), 240 rotating cards 174.2 to 4.72 ms (36.9x). Visible window, uncapped: 240 elements 58.7 to 147.4 FPS at the monitor cap and 66.8 to 809.7 FPS uncapped; 1,136 elements 2.4 to 751.4 FPS uncapped. Full tables in `BENCHMARKS.md`. |
 | **Memory** | Heap per frame drops from 5 to 38 MB to under 1 KB on the benchmark scene. |
 | **Behavior / correctness** | Rounded edges and rotated shapes are anti-aliased analytically instead of from cached masks, so they differ from the legacy painters by a few colour levels at edges. Straight borders and sharp fills match pixel for pixel. Elliptical corners, dashed borders, diagonal lines, paths, text, images, grids, skewed or projective transforms, `box-shadow`, gradients and `clip-path` still use the legacy painters. |
 | **API / CLI** | New `Window.SetGPUBatching` and `Window.GPUBatching`; new example `gpu-bench`. |
@@ -80,6 +81,7 @@
 - [ ] `make test-race` (CI)
 - [ ] `make graphics-check` (CI where a display is available). Run locally: `TestGPUVisibleParity`, `TestLayerPixels`, `TestGPURectBatchParity` and `TestGPUTieEdgesMatchLegacyFill`, each in its own Xvfb process, all pass; the last two also pass in a `js/wasm` build in headless Chrome.
 - [x] `go vet` for `windows/amd64`, `windows/arm64`, `js/wasm` and `darwin/arm64` on the touched packages
+- [x] Android OpenGL ES: the scene runs on a Pixel 7 (`examples/gpu-bench/android`); the shaders compile and draw and the picture matches.
 - [x] Example smoke runs: `login`, `codegen`, `ui-builder` and `loglens` ran 8 s each with the batcher on and off, one at a time; page pixels match.
 
 ### Commands
@@ -119,7 +121,7 @@ Windows DirectX 11, visible window, -maxfps -1 (examples/gpu-bench -auto)
 
 ## Follow-ups (out of scope)
 
-- `P1-0b`: run the two GPU tests on Android OpenGL ES (needs a device or emulator).
+- Straight borders that sit on fractional pixels show one-pixel jogs where they meet the corner arcs (the legacy painters have a milder version). Seen on a Pixel 7; anti-aliasing fractional straight edges would remove it.
 - `P3-6`: flush counts and visual comparison on `examples/animations` and `examples/motion-conformance`.
 - `box-shadow`, gradients and `clip-path` on the batched path, and per-corner borders.
 

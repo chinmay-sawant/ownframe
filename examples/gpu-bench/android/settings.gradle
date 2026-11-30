@@ -1,0 +1,4 @@
+rootProject.name = 'gpubench'
+include ':app', ':gpubench'
+include ':android-host'
+project(':android-host').projectDir = file('../../android-host')

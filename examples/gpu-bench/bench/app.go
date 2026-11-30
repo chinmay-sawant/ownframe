@@ -1,4 +1,4 @@
-package main
+package bench
 
 import (
 	"context"
@@ -65,6 +65,7 @@ func (m modeStats) average() float64 {
 // App is the benchmark window.
 type App struct {
 	page     *ownframe.Page
+	reported bool
 	scale    int
 	elements int
 	start    time.Time
@@ -88,7 +89,9 @@ type App struct {
 	readout time.Time
 }
 
-func newApp(elements int, auto bool, seconds int, batched bool) (*App, error) {
+// New builds the benchmark page. elements is 240, 1200 or 2400; auto runs both
+// painters in turn and reports the averages.
+func New(elements int, auto bool, seconds int, batched bool) (*App, error) {
 	scale := scaleFor(elements)
 	page, err := ownframe.NewWithOptions(ownframe.Config{
 		Title: "GPU batch benchmark", HTML: buildHTML(scale),
@@ -300,6 +303,7 @@ func (a *App) showResult() {
 // autoStep switches mode, and closes the window after both modes ran.
 func (a *App) autoStep() {
 	if a.stats[0].samples > 0 && a.stats[1].samples > 0 {
+		a.Report()
 		a.page.Window().Close()
 
 		return
@@ -307,12 +311,19 @@ func (a *App) autoStep() {
 	a.toggle()
 }
 
-// report prints the averages the window collected.
-func (a *App) report() {
+// Page is the page to run in a window or bind to a phone.
+func (a *App) Page() *ownframe.Page { return a.page }
+
+// Report logs the averages the window collected, once.
+func (a *App) Report() {
+	if a.reported {
+		return
+	}
 	legacy, batched := a.stats[0], a.stats[1]
 	if legacy.samples == 0 && batched.samples == 0 {
 		return
 	}
+	a.reported = true
 	log.Printf("elements=%d legacy=%.1f FPS (%d samples) batched=%.1f FPS (%d samples)",
 		a.elements, legacy.average(), legacy.samples, batched.average(), batched.samples)
 	if legacy.samples > 0 && batched.samples > 0 {
