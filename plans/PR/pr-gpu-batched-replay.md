@@ -147,6 +147,6 @@ Windows DirectX 11, visible window, -maxfps -1 (examples/gpu-bench -auto)
 | `.go` | 36 | 2827 | 79 |
 | `.json` | 1 | 1 | 0 |
 | `.kage` | 2 | 100 | 0 |
-| `.md` | 10 | 823 | 0 |
+| `.md` | 11 | 975 | 0 |
 | `.sh` | 1 | 2 | 0 |
-| **Total** | **50** | **3753** | **79** |
+| **Total** | **51** | **3905** | **79** |
