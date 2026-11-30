@@ -1,6 +1,6 @@
-# v0.0.14 - GPU batch coverage: text, grids, images, paths, groups and fallback shapes
+# v0.0.13 - GPU batch coverage: text, grids, images, paths, groups and fallback shapes
 
-> **Parent:** [plans/v0.0.13/gpu-batched-replay/README.md](../../v0.0.13/gpu-batched-replay/README.md) and [documentation/gpu-rendering-architecture.md](../../../documentation/gpu-rendering-architecture.md)
+> **Parent:** [plans/v0.0.13/gpu-batched-replay/README.md](../gpu-batched-replay/README.md) and [documentation/gpu-rendering-architecture.md](../../../documentation/gpu-rendering-architecture.md)
 > **Target packages:** `internal/replay`, `internal/window`, `internal/page` (counters only)
 > **Status:** Open (0 of 7 phases started)
 > **Estimated effort:** about 8 to 10 weeks for phases 1 to 6; phase 7 is open-ended, and each slice stands alone

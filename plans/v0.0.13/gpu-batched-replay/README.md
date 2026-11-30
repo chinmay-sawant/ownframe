@@ -74,6 +74,12 @@ Three takeaways drive the design below:
 
 ---
 
+## Follow-on plan
+
+What the batcher still does not take (text, grid lines, images and paths, groups, fallback shapes, and box-shadow, gradients and clip-path) is planned in [../gpu-batched-coverage/README.md](../gpu-batched-coverage/README.md).
+
+---
+
 ## Phase index
 
 | Phase | File | Goal | Status |

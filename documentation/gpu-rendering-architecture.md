@@ -84,7 +84,7 @@ Why porting 600 CSS properties one by one is unnecessary:
 2. **Text, images, blend modes, and backdrop blur already run on the GPU,** but not through the batcher. `internal/replay/text.go` uses Ebiten's glyph atlas, `images.go` uses GPU textures, and `group_blend.kage` / `backdrop_blur.kage` already compile to Kage shaders. They cost one or more draw calls per op.
 3. **Upgrading the rect, border and line cases in `internal/replay` speeds up every property that produces a box, card, pill, border or divider,** so those enter the batched stream automatically. Pages dominated by text, images or layers gain less: on `examples/motion-conformance`, text between boxes still leaves about 22 flushes and 41 legacy-painted ops per frame (Windows, 144 Hz).
 
-The next steps are tracked in [plans/v0.0.14/gpu-batched-coverage/README.md](../plans/v0.0.14/gpu-batched-coverage/README.md).
+The next steps are tracked in [plans/v0.0.13/gpu-batched-coverage/README.md](../plans/v0.0.13/gpu-batched-coverage/README.md).
 
 ## 4. Architectural boundary and portability
 
