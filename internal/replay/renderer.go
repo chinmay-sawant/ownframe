@@ -41,6 +41,9 @@ func (renderer *Renderer) BatchStats() BatchStats { return renderer.batch.stats 
 // ResetBatchStats zeroes the rect batcher counters.
 func (renderer *Renderer) ResetBatchStats() { renderer.batch.stats = BatchStats{} }
 
+// Batching reports whether the GPU rect batcher takes ops on this renderer.
+func (renderer *Renderer) Batching() bool { return renderer.batch.enabled() }
+
 // SetBatching turns the GPU rect batcher on or off for this renderer. It
 // exists for A/B comparison and benchmarks; OWNFRAME_GPU_BATCH=0 turns it
 // off for the process.

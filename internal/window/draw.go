@@ -28,6 +28,7 @@ func (s *shell) Draw(screen *ebiten.Image) {
 		}
 	}
 
+	s.syncBatching()
 	s.devFrameTime()
 	defer s.perfFrameSample()
 	s.frameBegin()

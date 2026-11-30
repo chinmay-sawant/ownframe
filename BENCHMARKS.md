@@ -64,7 +64,7 @@ This document records the empirical performance metrics, memory allocation reduc
 
 #### Windows DirectX 11 (`13th Gen i7-13700HX`, 24 CPUs, `1280x720`, 2026-12-01)
 
-*The same benchmark, built with `GOOS=windows` and run on the GPU, 5x the frames per scene. Every frame ends with a one-pixel read-back, so each figure includes the wait for the GPU to finish (about 4 ms at this size). The batched rows are therefore a floor set by the read-back, not the cost of drawing. The window is a small one and nothing is presented, so this is an offscreen measurement; a visible GUI benchmark is still to do.*
+*The same benchmark, built with `GOOS=windows` and run on the GPU, 5x the frames per scene. Every frame ends with a one-pixel read-back, so each figure includes the wait for the GPU to finish (about 4 ms at this size). The batched rows are therefore a floor set by the read-back, not the cost of drawing. The window is a small one and nothing is presented, so this is an offscreen measurement. The visible, presented version is `examples/gpu-bench`.*
 
 | Replay Benchmark Target | Measured Latency | Equivalent FPS | Measured Memory | Measured Allocs | Pipeline Characteristics |
 | :--- | :---: | :---: | :---: | :---: | :--- |

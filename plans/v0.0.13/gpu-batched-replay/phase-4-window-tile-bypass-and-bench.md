@@ -57,7 +57,7 @@ func (s *shell) preferDirectViewport(dirty image.Rectangle, viewW, viewH int) bo
 
 ## Windows DirectX 11 result
 
-The in-repo benchmark ran on Windows DX11 (`P4-4`); the table and the Linux comparison are in `BENCHMARKS.md` section 3. Batched replay holds about 4.3 to 4.8 ms per frame (210 to 230 FPS) from 240 to 2,400 elements, where legacy replay goes from 80.5 to 1,789.6 ms. Both FPS bars pass on frame time. The Draw CPU and bytes-per-frame bars are not isolated, because every frame ends with a read-back. Bytes per frame are far under the bars (under 1 KB). A visible, presented GUI benchmark is still to do.
+The in-repo benchmark ran on Windows DX11 (`P4-4`); the table and the Linux comparison are in `BENCHMARKS.md` section 3. Batched replay holds about 4.3 to 4.8 ms per frame (210 to 230 FPS) from 240 to 2,400 elements, where legacy replay goes from 80.5 to 1,789.6 ms. Both FPS bars pass on frame time. The Draw CPU and bytes-per-frame bars are not isolated, because every frame ends with a read-back. Bytes per frame are far under the bars (under 1 KB). The visible GUI benchmark is `examples/gpu-bench`: a window with the animated scene and a live FPS readout, where `B` switches painters live (public `Window.SetGPUBatching`) and `-auto` prints both averages. `-maxfps 0`, the default, paces to the monitor refresh rate; `-maxfps -1` is uncapped.
 
 ---
 
