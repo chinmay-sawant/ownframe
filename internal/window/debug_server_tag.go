@@ -58,6 +58,9 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	mux.HandleFunc("GET /debug/state", withDebugWriteDeadline(func(w http.ResponseWriter, _ *http.Request) {
 		serveWindowDebugState(game, w)
 	}))
+	mux.HandleFunc("GET /debug/devtools", withDebugWriteDeadline(func(w http.ResponseWriter, _ *http.Request) {
+		serveWindowDebugDevtools(game, w)
+	}))
 	mux.HandleFunc("GET /debug/frame.png", withDebugWriteDeadline(func(w http.ResponseWriter, _ *http.Request) {
 		serveWindowDebugFrame(game, w)
 	}))
@@ -157,6 +160,30 @@ func serveWindowDebugState(game *shell, w http.ResponseWriter) {
 	}{snap, time.Since(snap.SampledAt).Milliseconds()}
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Printf("window: write debug state: %s", sanitizeDebugLine(err.Error()))
+	}
+}
+
+// serveWindowDebugDevtools answers GET /debug/devtools with the dock's state
+// (tab, picks, picked element) and the frame, pacing and window numbers its
+// Frame tab shows, from the same snapshot as /debug/state.
+func serveWindowDebugDevtools(game *shell, w http.ResponseWriter) {
+	snap := game.debugSnapshot.Load()
+	if snap == nil {
+		http.Error(w, "no snapshot yet", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(struct {
+		Devtools    *windowDebugDevtools `json:"devtools"`
+		Window      map[string]any       `json:"window_info"`
+		Rendering   map[string]any       `json:"rendering"`
+		Pacing      map[string]any       `json:"pacing"`
+		Stats       any                  `json:"stats,omitempty"`
+		SampleAgeMS int64                `json:"sample_age_ms"`
+	}{snap.Devtools, snap.Window, snap.Rendering, snap.Pacing, snap.Stats,
+		time.Since(snap.SampledAt).Milliseconds()}); err != nil {
+		log.Printf("window: write debug devtools: %s", sanitizeDebugLine(err.Error()))
 	}
 }
 

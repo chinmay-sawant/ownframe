@@ -43,12 +43,9 @@ development. Tag them in order so published module zips never carry a local
 4. **Update `examples/go.mod` for the published library tag:**
    - Bump `require github.com/chinmay-sawant/ownframe` in `examples/go.mod` to
      `vX.Y.Z`.
-   - Remove `replace github.com/chinmay-sawant/ownframe => ../` from
-     `examples/go.mod` and run `GOWORK=off go -C examples mod tidy`.
+   - Keep local path replacements out of module manifests and run
+     `GOWORK=off go -C examples mod tidy`.
    - Validate the candidate examples module without the workspace:
      `GOWORK=off go -C scripts run ./cmd/module-check -root .. -examples-tag examples/vX.Y.Z`.
 5. **Tag the examples module:** Commit `examples/go.mod` and `examples/go.sum`,
    then tag `examples/vX.Y.Z`.
-6. **Restore development workspace replacement:** Re-add
-   `replace github.com/chinmay-sawant/ownframe => ../` in `examples/go.mod` on
-   the development branch after tagging `examples/vX.Y.Z`.

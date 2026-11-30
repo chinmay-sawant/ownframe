@@ -4,6 +4,7 @@ package window
 
 import (
 	"sync"
+	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/a11yqueue"
 	"github.com/chinmay-sawant/ownframe/internal/host"
@@ -13,7 +14,10 @@ import (
 
 // uiaRetryFrames spaces attach attempts while the native window or the first
 // tree is not ready, so a failing attach never costs a frame.
-const uiaRetryFrames = 30
+const (
+	uiaRetryFrames     = 30
+	uiaPublishInterval = 250 * time.Millisecond
+)
 
 // a11yHost serves the page to Windows UI Automation. Every method except
 // runA11yActions runs on the render loop; UIA clients call into
@@ -24,11 +28,12 @@ type a11yHost struct {
 	prov    *uia.Provider
 	host    *uia.Host
 
-	gen       uint64
-	published bool
-	skip      int
-	place     geometryThrottle
-	closeOnce sync.Once
+	gen         uint64
+	published   bool
+	lastPublish time.Time
+	skip        int
+	place       geometryThrottle
+	closeOnce   sync.Once
 
 	// mu guards host assignment and closed: the context watcher closes the
 	// host from its own goroutine while the render loop may be attaching.
@@ -94,13 +99,21 @@ func (s *shell) syncA11y() {
 			a.skip = uiaRetryFrames
 			return
 		}
-	} else if !a.published || a.gen != gen {
-		tree, err := acc.AccessibilityTree()
-		if err != nil {
+		if !a.host.HasClient() {
 			return
 		}
-		a.host.Publish(tree)
-		a.gen, a.published = gen, true
+	} else {
+		if !a.host.HasClient() {
+			return
+		}
+		if !a.published || (a.gen != gen && (a.lastPublish.IsZero() || time.Since(a.lastPublish) >= uiaPublishInterval)) {
+			tree, err := acc.AccessibilityTree()
+			if err != nil {
+				return
+			}
+			a.host.Publish(tree)
+			a.gen, a.published, a.lastPublish = gen, true, time.Now()
+		}
 	}
 	s.placeUIA()
 }
@@ -117,6 +130,10 @@ func (s *shell) attachUIA(acc host.Accessible, gen uint64) bool {
 	if err != nil {
 		return false
 	}
+	h.SetOnClient(func() {
+		//nolint:staticcheck // reason: concurrent-safe wake for the first UIA client query.
+		ebiten.ScheduleFrame()
+	})
 	a.mu.Lock()
 	if a.closed {
 		a.mu.Unlock()

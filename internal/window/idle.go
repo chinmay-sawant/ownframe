@@ -292,6 +292,7 @@ type paceGame struct {
 	stop chan struct{}
 	// timerDone closes when the timer goroutine returns, so close can join it.
 	timerDone chan struct{}
+	endTimer  func()
 	once      sync.Once
 }
 
@@ -324,6 +325,7 @@ func paceWindow(ctx context.Context, game *shell, options Options) (ebiten.Game,
 		noIdle:        options.NoIdlePace,
 		stop:          make(chan struct{}),
 		timerDone:     make(chan struct{}),
+		endTimer:      beginPaceTimer(),
 	}
 	// Capped active path ticks at the loop rate (present cap + headroom) so
 	// the app runs hotter than the FE presents. Uncapped updates follow each rendered frame.
@@ -345,7 +347,12 @@ func paceWindow(ctx context.Context, game *shell, options Options) (ebiten.Game,
 // close stops the timer goroutine and waits for it to return, so no wake
 // races the GPU teardown that follows the run loop.
 func (g *paceGame) close() {
-	g.once.Do(func() { close(g.stop) })
+	g.once.Do(func() {
+		close(g.stop)
+		if g.endTimer != nil {
+			g.endTimer()
+		}
+	})
 	if g.timerDone != nil {
 		<-g.timerDone
 	}
@@ -408,7 +415,7 @@ func (g *paceGame) Draw(screen *ebiten.Image) {
 	// TPS headroom, so the FE shows MaxFPS while the app ticks at
 	// MaxFPS+20. TPS/ActualTPS carries the hotter rate, FPS the cap.
 	if wait := loopWait(g.maxFPS, g.lastLoop, now); wait > 0 {
-		time.Sleep(wait)
+		paceSleep(wait)
 		now = time.Now()
 	}
 	g.lastLoop = nextLoopBase(g.maxFPS, g.lastLoop, now)

@@ -24,7 +24,10 @@ func EmptyIndex() *Index {
 // paint but never adds, removes, renumbers, or reassigns operations, so one
 // index serves every selection the bind makes against its display.
 type Index struct {
-	display *layout.Display
+	display  *layout.Display
+	opIDs    []uint64
+	opOwners []int
+	boxCount int
 	// owners lists operation positions per owning box index, in operation
 	// order. It is only consulted when ownersValid holds, the same condition
 	// Select requires.
@@ -43,15 +46,19 @@ func NewIndex(d *layout.Display) *Index {
 		return emptyIndex
 	}
 	x := &Index{display: d}
+	x.opIDs = make([]uint64, len(d.Ops))
 	x.byID = make(map[uint64][]int, len(d.Ops))
 	for i := range d.Ops {
 		id := d.Ops[i].ID
+		x.opIDs[i] = id
 		x.byID[id] = append(x.byID[id], i)
 	}
 	if len(d.OpOwners) != len(d.Ops) {
 		return x
 	}
 	x.ownersValid = true
+	x.opOwners = append([]int(nil), d.OpOwners...)
+	x.boxCount = len(d.Boxes)
 	x.owners = make([][]int, len(d.Boxes))
 	for i := range d.Ops {
 		owner := d.OpOwners[i]
@@ -82,18 +89,44 @@ func (x *Index) Display() *layout.Display {
 
 // NumOps returns the number of operations in the indexed display.
 func (x *Index) NumOps() int {
-	if x == nil || x.display == nil {
+	if x == nil || x == emptyIndex {
 		return 0
 	}
-	return len(x.display.Ops)
+	return len(x.opIDs)
 }
 
-// Repoint updates the underlying display pointer when a new display with
-// identical operation topology is committed.
-func (x *Index) Repoint(d *layout.Display) {
-	if x != nil && x != emptyIndex {
-		x.display = d
+// Repoint updates the underlying display pointer when d has the indexed
+// operation IDs and owner mapping. It returns false when the index must be
+// rebuilt, including when the indexed display was mutated in place.
+func (x *Index) Repoint(d *layout.Display) bool {
+	if !x.sameTopology(d) {
+		return false
 	}
+	x.display = d
+	return true
+}
+
+func (x *Index) sameTopology(d *layout.Display) bool {
+	if x == nil || x == emptyIndex || d == nil || len(d.Ops) != len(x.opIDs) {
+		return false
+	}
+	for i := range d.Ops {
+		if d.Ops[i].ID != x.opIDs[i] {
+			return false
+		}
+	}
+	if !x.ownersValid {
+		return len(d.OpOwners) != len(d.Ops)
+	}
+	if len(d.OpOwners) != len(d.Ops) || len(d.Boxes) != x.boxCount || len(d.OpOwners) != len(x.opOwners) {
+		return false
+	}
+	for i, owner := range d.OpOwners {
+		if owner != x.opOwners[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // Select returns the operation indices a property of one kind may write,

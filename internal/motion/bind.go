@@ -128,7 +128,9 @@ func (r *Runtime) AdoptDisplay(next *Display) {
 
 	r.display = next
 	if r.index != nil {
-		r.index.Repoint(next)
+		if !r.index.Repoint(next) {
+			r.index = nil
+		}
 	}
 }
 
@@ -234,12 +236,8 @@ func (r *Runtime) BindAfterWithIndex(previous, next *Display, index *Index) erro
 	// resolves against, so a bind with dozens of animated boxes shares one
 	// ownership scan instead of repeating it per box per paint class. It is
 	// built lazily: a page with no animations pays no scan.
-	if index != nil && index != EmptyIndex() && index.Display() != next {
-		if index.NumOps() == len(next.Ops) {
-			index.Repoint(next)
-		} else {
-			index = nil
-		}
+	if index != nil && index != EmptyIndex() && !index.Repoint(next) {
+		index = nil
 	}
 
 	// The old entries are no longer read: snapshotCarry and starts copied what
@@ -774,11 +772,7 @@ func (r *Runtime) indexFor(d *Display) *Index {
 		return EmptyIndex()
 	}
 	if r.index != nil && r.index != EmptyIndex() {
-		if r.index.Display() == d {
-			return r.index
-		}
-		if r.display == d || (len(d.Ops) == r.index.NumOps() && r.display != nil && sameKeyframes(d.Keyframes, r.display.Keyframes)) {
-			r.index.Repoint(d)
+		if r.index.Repoint(d) {
 			return r.index
 		}
 	}
@@ -794,20 +788,10 @@ func (r *Runtime) exactIndexFor(d *Display) *Index {
 	if d == nil || len(d.Ops) == 0 {
 		return EmptyIndex()
 	}
-	if r.index != nil && r.index.Display() == d {
+	if r.index != nil && r.index.Display() == d && r.index.Repoint(d) {
 		return r.index
 	}
 	return NewIndex(d)
-}
-
-func sameKeyframes(a, b []layout.KeyframesRule) bool {
-	if len(a) == 0 && len(b) == 0 {
-		return true
-	}
-	if len(a) != len(b) {
-		return false
-	}
-	return &a[0] == &b[0]
 }
 
 // BindAnimation builds an animation player from one box's Blinkless CSS metadata. It

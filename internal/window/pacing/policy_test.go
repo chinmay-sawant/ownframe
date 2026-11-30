@@ -39,7 +39,7 @@ func TestPaceGraceHoldsAfterInput(t *testing.T) {
 
 	p.Step(base, false, true, time.Time{})
 
-	for at := base.Add(frameStep); at.Sub(base) < 250*time.Millisecond; at = at.Add(frameStep) {
+	for at := base.Add(frameStep); at.Sub(base) < pacing.InputGrace; at = at.Add(frameStep) {
 		if act := p.Step(at, false, false, time.Time{}); act != pacing.Hold {
 			t.Fatalf("at %v = %v, want hold inside the grace", at.Sub(base), act)
 		}
@@ -366,5 +366,39 @@ func TestSnapshotDoesNotConsumeSchedule(t *testing.T) {
 	}
 	if next := p.Snapshot().Next; !next.Equal(deadline.Add(125 * time.Millisecond)) {
 		t.Fatalf("consumed deadline next = %v", next)
+	}
+}
+
+// A scroll delivers a wheel event about every 125 ms and most frames between
+// two events change nothing. The loop must reach idle between events, because
+// a swap of an unchanged picture costs as much as a useful one.
+func TestPaceIdlesBetweenSpacedInputEvents(t *testing.T) {
+	base := time.Unix(4000, 0)
+	p := pacing.New(base)
+
+	const wheelGap = 125 * time.Millisecond
+
+	for event := range 4 {
+		start := base.Add(time.Duration(event) * wheelGap)
+		p.Step(start, false, true, time.Time{})
+
+		idled := false
+
+		for at := start.Add(frameStep); at.Sub(start) < wheelGap; at = at.Add(frameStep) {
+			if p.Step(at, false, false, time.Time{}) == pacing.ToIdle {
+				idled = true
+
+				break
+			}
+		}
+
+		if !idled {
+			t.Fatalf("event %d: clean frames never idled before the next wheel event", event)
+		}
+
+		// The next wheel event wakes the idle window at once.
+		if act := p.Step(start.Add(wheelGap), false, true, time.Time{}); act != pacing.ToFast {
+			t.Fatalf("event %d: input in idle mode = %v, want ToFast", event, act)
+		}
 	}
 }

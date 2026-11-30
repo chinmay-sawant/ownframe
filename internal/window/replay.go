@@ -197,7 +197,7 @@ func (s *shell) paintPinnedChrome(dst *ebiten.Image, d *layout.Display) {
 	}
 
 	s.partial.pins++
-	s.renderer.DrawFixed(clip, d)
+	s.drawFixedCached(clip, d)
 	s.renderer.DrawPinnedZ(clip, d, s.viewportPinZ(),
 		-float64(s.redrawX), -float64(s.redrawY))
 }

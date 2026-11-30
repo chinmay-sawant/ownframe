@@ -310,6 +310,7 @@ func TestGalleryDialogKeyboardAndFormReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.page.Form().SetFormValue("widgets-input", "user edit")
+	scrollCenterActionIntoView(t, ctx, a, "widgets:input:clear")
 	if err := pagetest.ClickAction(ctx, a.page, "widgets:input:clear"); err != nil {
 		t.Fatal(err)
 	}
@@ -322,6 +323,7 @@ func TestGalleryDialogKeyboardAndFormReset(t *testing.T) {
 	if err := a.page.Form().Focus(ctx, "dialog-open"); err != nil {
 		t.Fatal(err)
 	}
+	scrollCenterActionIntoView(t, ctx, a, "dialog:open")
 	if err := pagetest.ClickAction(ctx, a.page, "dialog:open"); err != nil {
 		t.Fatal(err)
 	}

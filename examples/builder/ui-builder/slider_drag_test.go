@@ -73,6 +73,7 @@ func TestSliderDragUpdatesCatalogAndWidgets(t *testing.T) {
 
 func dragSlider(t *testing.T, ctx context.Context, a *builderApp, id string, dx, dy float64) {
 	t.Helper()
+	scrollCenterIDIntoView(t, ctx, a, id+"-rail")
 	box, ok := pagetest.BoxByID(a.page, id+"-rail")
 	if !ok {
 		t.Fatalf("missing slider %s", id)

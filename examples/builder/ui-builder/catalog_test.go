@@ -192,6 +192,14 @@ func TestCatalogFilterPillClickUpdatesNotice(t *testing.T) {
 	if err := a.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if err := a.page.Redraw(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.refreshOnResize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	scrollCenterUntilActionRenders(t, ctx, a, "catalog:filter:weekly")
+	scrollCenterActionIntoView(t, ctx, a, "catalog:filter:weekly")
 	if err := pagetest.ClickAction(ctx, a.page, "catalog:filter:weekly"); err != nil {
 		t.Fatal(err)
 	}
@@ -214,6 +222,7 @@ func TestCatalogNavRowClickUpdatesNotice(t *testing.T) {
 	if err := a.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
+	scrollCenterActionIntoView(t, ctx, a, "catalog:nav:work-orders")
 	if err := pagetest.ClickAction(ctx, a.page, "catalog:nav:work-orders"); err != nil {
 		t.Fatal(err)
 	}
