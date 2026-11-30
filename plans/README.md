@@ -46,6 +46,7 @@ This ledger does not award a perfect rating. Dependency pins are checked against
 | Path | Status | Purpose |
 |---|---|---|
 | [plans/README.md](README.md) | **Active** | Authoritative maintenance ledger checked by `make plans-check` |
+| [plans/v0.0.13/gpu-batched-replay/](v0.0.13/gpu-batched-replay/README.md) | **Active** | Phase-wise checklist, algorithms, and Kage SDF batcher plan for `internal/replay` and `internal/window` |
 | [plans/v0.0.8/excel-example/](v0.0.8/excel-example/README.md) | **Active** | Phase-wise checklist and color schemas for `examples/builder/excel` |
 | [plans/v0.0.8/quarry-db-client/](v0.0.8/quarry-db-client/README.md) | **Active** | Phase-wise checklist, color schemas, and sample blueprints for `examples/builder/quarry` (SQLite & PostgreSQL client) |
 | [plans/v0.0.4/go-review-hardening/](v0.0.4/go-review-hardening/README.md) | **Active** | Cross-checked Go review P0–P2 safety, security, concurrency, perf, and CI hardening plan |
