@@ -47,24 +47,44 @@ Blinkless acts as a compiler that reduces all 600+ CSS properties down to a fixe
                               |
                               v   blinkless (pure Go, platform-agnostic)
                      8 DisplayOp kinds:
-  +-------------------------------------------------------+
-  | 1. DisplayOpFillRect   (backgrounds, cards, pills)    | <-- Batched Kage SDF shader
-  | 2. DisplayOpStrokeRect (borders, outlines)            | <-- Batched Kage SDF shader
-  | 3. DisplayOpLine       (rules, underlines, dividers)  | <-- Batched Kage SDF shader
-  | 4. DisplayOpGridRun    (table/grid lines)             | <-- Batched Kage SDF shader
-  +-------------------------------------------------------+
-  | 5. DisplayOpText / Bullet (glyph atlas)               | <-- Already GPU (Ebiten glyphs)
-  | 6. DisplayOpImage         (PNG/JPEG/SVG textures)     | <-- Already GPU (Ebiten textures)
-  | 7. DisplayOpPath          (arbitrary SVG/vector paths)| <-- Existing vector GPU path
-  | 8. Layer groups           (blend, backdrop-filter)    | <-- Already Kage GPU shaders
-  +-------------------------------------------------------+
+  +-----------------------------------------------------------------------+
+  | 1. DisplayOpFillRect   (backgrounds, cards, pills)    | BATCHED (SDF) |
+  | 2. DisplayOpStrokeRect (borders, outlines)            | BATCHED (SDF) |
+  | 3. DisplayOpLine       (rules, underlines, dividers)  | BATCHED, axis |
+  |                                                       | aligned only  |
+  +-----------------------------------------------------------------------+
+  | 4. DisplayOpGridRun    (table/grid lines)             | legacy painter|
+  | 5. DisplayOpText / Bullet (glyph atlas)               | GPU, one draw |
+  |                                                       | per op        |
+  | 6. DisplayOpImage         (PNG/JPEG/SVG textures)     | GPU, one draw |
+  |                                                       | per op        |
+  | 7. DisplayOpPath          (arbitrary SVG/vector paths)| vector path   |
+  | 8. Layer groups           (blend, backdrop-filter)    | Kage layers,  |
+  |                                                       | not batched   |
+  +-----------------------------------------------------------------------+
 ```
+
+Only kinds 1 to 3 enter the batched Kage SDF stream. Kinds 4 to 8 are drawn on the GPU already, but each op or group is its own draw call (or several), and each one flushes the open batch.
+
+What the batcher takes, and what it does not:
+
+| Taken by the batcher | Painted by the legacy painters (each one flushes the batch) |
+| --- | --- |
+| Sharp and rounded fills, one radius or four circular radii | Elliptical corners |
+| Uniform borders (one circular radius) and masked sharp borders | Dashed borders, and borders with four different radii |
+| Horizontal and vertical solid lines | Diagonal lines |
+| Fills and borders under rotation, mirror or uniform scale | Skewed, non-uniformly scaled or projective transforms, and transformed shapes with an overflow clip |
+| | Grid runs, text, bullets, images and paths |
+| | Blend, isolation, mask and backdrop-filter groups |
+| | `box-shadow`, gradients and `clip-path`, when they arrive as paths, images or groups |
 
 Why porting 600 CSS properties one by one is unnecessary:
 
-1. **Over 450 layout and cascade properties resolve before draw.** Properties like `display: flex`, `grid-template-columns`, `justify-content`, `margin`, `padding`, `gap`, `position`, `calc()`, `var()`, `@media`, and `:hover` turn into plain coordinates and paint attributes (`X, Y, W, H, R, G, B, Alpha, Radius, Width, Transform`) inside Blinkless. The GPU only receives positioned boxes.
-2. **Text, images, blend modes, and backdrop blur already run on the GPU.** `internal/replay/text.go` uses Ebiten's glyph atlas, `images.go` uses GPU textures, and `group_blend.kage` / `backdrop_blur.kage` already compile to Kage shaders.
-3. **Upgrading the 4 hot rect/border/line/grid cases in `internal/replay` accelerates all 600+ CSS properties.** Any CSS rule that produces a box, card, pill, border, divider, or transformed element enters the batched Kage SDF stream automatically.
+1. **Over 450 layout and cascade properties resolve before draw.** Properties like `display: flex`, `grid-template-columns`, `justify-content`, `margin`, `padding`, `gap`, `position`, `calc()`, `var()`, `@media`, and `:hover` turn into plain coordinates and paint attributes (`X, Y, W, H, R, G, B, Alpha, Radius, Width, Transform`) inside Blinkless. The GPU only receives positioned boxes. Property support itself is unchanged by this work.
+2. **Text, images, blend modes, and backdrop blur already run on the GPU,** but not through the batcher. `internal/replay/text.go` uses Ebiten's glyph atlas, `images.go` uses GPU textures, and `group_blend.kage` / `backdrop_blur.kage` already compile to Kage shaders. They cost one or more draw calls per op.
+3. **Upgrading the rect, border and line cases in `internal/replay` speeds up every property that produces a box, card, pill, border or divider,** so those enter the batched stream automatically. Pages dominated by text, images or layers gain less: on `examples/motion-conformance`, text between boxes still leaves about 22 flushes and 41 legacy-painted ops per frame (Windows, 144 Hz).
+
+The next steps are tracked in [plans/v0.0.14/gpu-batched-coverage/README.md](../plans/v0.0.14/gpu-batched-coverage/README.md).
 
 ## 4. Architectural boundary and portability
 
@@ -76,6 +96,6 @@ Putting the GPU batcher inside `internal/replay` (instead of bypassing Blinkless
 
 ## 5. Status
 
-The batcher is implemented in `internal/replay` (`sdf_rect.kage`, `sdf_rect_corners.kage`, `gpu_batch.go`, `gpu_batch_ops.go`) and the tile bypass in `internal/window/replay.go`. `OWNFRAME_GPU_BATCH=0` turns the batcher off for A/B comparison, `OWNFRAME_GPU_BATCH_PHASE3=0` keeps it to plain rects, uniform rounded fills, uniform borders and lines (no per-corner radii, masked borders, transforms or clip containment), and `/debug/state` (debug builds) reports the batch counters. Measurements are in `BENCHMARKS.md` (section 3): on Windows DirectX 11 the batched path holds 4.3 to 4.8 ms per frame from 240 to 2,400 elements, 18.6x to 375x faster than the legacy painters, with Linux software OpenGL alongside. Open items are tracked in the plan.
+The batcher is implemented in `internal/replay` (`sdf_rect.kage`, `sdf_rect_corners.kage`, `gpu_batch.go`, `gpu_batch_ops.go`) and the tile bypass in `internal/window/replay.go`. `OWNFRAME_GPU_BATCH=0` turns the batcher off for A/B comparison, `OWNFRAME_GPU_BATCH_PHASE3=0` keeps it to plain rects, uniform rounded fills, uniform borders and lines (no per-corner radii, masked borders, transforms or clip containment), and `/debug/state` (debug builds) reports the batch counters. Measurements are in `BENCHMARKS.md` (section 3): on Windows DirectX 11 the batched path holds 4.3 to 4.8 ms per frame from 240 to 2,400 elements, 18.6x to 375x faster than the legacy painters, with Linux software OpenGL alongside. Open items are tracked in the plans.
 
 For the full phase-wise implementation checklist, shader design, and verification gates, see [plans/v0.0.13/gpu-batched-replay/README.md](../plans/v0.0.13/gpu-batched-replay/README.md).
