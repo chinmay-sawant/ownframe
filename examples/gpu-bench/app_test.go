@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"testing"
+
+	"github.com/chinmay-sawant/ownframe"
 )
 
 // TestBindFindsEveryAnimatedOp checks the ids buildHTML writes reach the
@@ -86,5 +88,34 @@ func TestToggleSwitchesTheWindowPainter(t *testing.T) {
 	}
 	if legacy.page.Window().GPUBatching() {
 		t.Fatal("-legacy should start with batching off")
+	}
+}
+
+// TestAutoIgnoresManualSwitching checks that -auto keeps the mode to itself,
+// so a key press cannot mix the two painters into one average.
+func TestAutoIgnoresManualSwitching(t *testing.T) {
+	app, err := newApp(240, true, 6, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.onKey(context.Background(), "b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.onClick(context.Background(), ownframe.Box{ID: "mode"}); err != nil {
+		t.Fatal(err)
+	}
+	if !app.batched || !app.page.Window().GPUBatching() {
+		t.Fatal("a key or click changed the mode during -auto")
+	}
+
+	manual, err := newApp(240, false, 6, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manual.onKey(context.Background(), "b"); err != nil {
+		t.Fatal(err)
+	}
+	if manual.batched {
+		t.Fatal("B should switch the mode when -auto is off")
 	}
 }

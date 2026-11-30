@@ -112,6 +112,11 @@ func newApp(elements int, auto bool, seconds int, batched bool) (*App, error) {
 }
 
 func (a *App) onClick(_ context.Context, box ownframe.Box) error {
+	// -auto owns the mode: a manual switch would mix both painters into one
+	// average and leave the other with too few samples.
+	if a.auto {
+		return nil
+	}
 	if box.ID == "mode" || box.ID == "modeText" {
 		a.toggle()
 	}
@@ -120,6 +125,9 @@ func (a *App) onClick(_ context.Context, box ownframe.Box) error {
 }
 
 func (a *App) onKey(_ context.Context, key string) error {
+	if a.auto {
+		return nil
+	}
 	if key == "b" {
 		a.toggle()
 	}

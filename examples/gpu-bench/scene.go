@@ -89,7 +89,7 @@ body{margin:0;background:#0f1117;color:#e6e8ee;font-family:sans-serif;overflow:h
 <div id="fps" class="abs t">0 FPS</div>
 <div id="ms" class="abs t">0.00 ms per frame</div>
 <div id="count" class="abs t">240 animated elements</div>
-<div id="result" class="abs t">Switch modes to compare. Results appear here with -auto.</div>
+<div id="result" class="abs t">Switch modes to compare, or run with -auto and keep your hands off.</div>
 <div id="hint" class="abs t">B or click the button: switch painter.  F12: DevTools batch counters.</div>
 `)
 

@@ -90,6 +90,21 @@ This document records the empirical performance metrics, memory allocation reduc
 - **The batched time is flat.** From 240 to 2,400 elements it moves from 4.34 to 4.77 ms, while legacy grows from 80.5 to 1,789.6 ms. On Windows the batched figure is mostly the read-back; on Linux, where there is no GPU wait, it is 3 to 4 ms of CPU raster work.
 - **Against the Windows baseline in `plans/v0.0.13`** (retained `SetTick`, 37.8 FPS at 240 elements and 1.3 FPS at 1,200): this harness reads pixels back each frame, so it is not directly comparable, and its legacy rows (12.4 and 2.0 FPS) are slower for that reason. The batched path reaches 230 FPS at both sizes, above the Phase 4 bars of 180 FPS (240 elements) and 120 FPS (1,200 elements). Those bars also give a Draw CPU limit (under 1.5 ms and 3.0 ms) that this harness cannot isolate, because the read-back is inside every frame.
 
+#### Windows DirectX 11, visible window (`examples/gpu-bench -auto -seconds 8`, 2026-12-01)
+
+*The presented, on-screen version: a 1280x720 window, live FPS from Ebiten's rolling average, each painter sampled for 8 s after a 1.5 s warm-up with no key presses. `-maxfps 0` paces the window to the monitor refresh rate (the batched rows read about 146 FPS, so this monitor runs near 144 Hz); `-maxfps -1` is uncapped. The window does not wait for the GPU to finish each frame, so these rates count submitted frames and are higher than the offscreen table, which reads pixels back every frame. The 1,200-element legacy rows have only 5 and 6 samples because a legacy frame takes about half a second.*
+
+| Elements | Cap | Legacy | Batched | Multiplier |
+| ---: | :--- | ---: | ---: | ---: |
+| 240 | `-maxfps 0` (monitor refresh) | `58.7 FPS` (26 samples) | **`147.4 FPS`** (26) | **2.5x** |
+| 1,136 | `-maxfps 0` | `1.3 FPS` (5) | **`146.2 FPS`** (27) | **108.4x** |
+| 240 | `-maxfps -1` (uncapped) | `66.8 FPS` (26) | **`809.7 FPS`** (27) | **12.1x** |
+| 1,136 | `-maxfps -1` | `2.4 FPS` (6) | **`751.4 FPS`** (26) | **316.8x** |
+
+- **Batched barely slows down with more elements:** uncapped, it goes from 810 to 751 FPS between 240 and 1,136 elements, while legacy falls from 66.8 to 2.4 FPS.
+- **At `-maxfps 0` the batched painter sits on the monitor's cap,** so the 2.5x at 240 elements understates it. The uncapped rows show the real headroom.
+- **An earlier run was discarded.** Pressing `B` during `-auto` left it with lopsided samples (legacy 4 and 5 against batched 60 and 35) and a blended rolling average. `-auto` now ignores the key.
+
 Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
 
 ---
