@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -151,6 +152,17 @@ func runBenchScene(name string, scale int, transformed, batched bool, frames int
 	}
 }
 
+// benchFrameScale multiplies every scene's frame count. On a real GPU the
+// default counts are short, so OWNFRAME_BENCH_FRAMES_X=5 gives steadier
+// averages.
+func benchFrameScale() int {
+	if n, err := strconv.Atoi(os.Getenv("OWNFRAME_BENCH_FRAMES_X")); err == nil && n > 0 {
+		return n
+	}
+
+	return 1
+}
+
 type benchGame struct {
 	b       *testing.B
 	results []benchResult
@@ -183,7 +195,13 @@ func (g *benchGame) Draw(*ebiten.Image) {
 		{"240 retained", 1, false, 40},
 		{"1200 retained", 5, false, 6},
 		{"240 transformed cards", 1, true, 40},
+		{"2400 retained", 10, false, 3},
 	} {
+		if sc.name == "2400 retained" && os.Getenv("OWNFRAME_BENCH_2400") != "1" {
+			// Software OpenGL needs minutes per legacy frame at this size.
+			continue
+		}
+		sc.frames *= benchFrameScale()
 		for _, batched := range []bool{false, true} {
 			label := sc.name + " legacy"
 			if batched {

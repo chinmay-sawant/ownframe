@@ -51,18 +51,18 @@ This document records the empirical performance metrics, memory allocation reduc
 
 ### GPU-batched rect replay (`v0.0.13`, `BenchmarkGPUBatchedReplay`, 2026-12-01)
 
-*Measured on Linux with software OpenGL (llvmpipe) under Xvfb, `1280x720`, one frame = mutate ops in place, `Renderer.Draw`, one-pixel read so GPU work counts. Absolute times are far slower than a real GPU; the ratio is the result. The scene is the one from the Windows baseline in `plans/v0.0.13`: 16 cards with borders, bars and orbs animated in place. Heap bytes per frame exclude the 3.69 MB readback buffer the timing read allocates. The Windows DirectX 11 run is still open (`P4-4`).*
+*Measured on Linux with software OpenGL (llvmpipe) under Xvfb, `1280x720`, on an idle machine (a first run under load overstated the legacy rows by up to 1.7x and was replaced). One frame = mutate ops in place, `Renderer.Draw`, one-pixel read so GPU work counts. Absolute times are far slower than a real GPU, and llvmpipe makes every legacy draw call expensive, so the ratio overstates what hardware shows; the Windows DirectX 11 run (`P4-4`) is the number to quote. The scene is the one from the Windows baseline in `plans/v0.0.13`: 16 cards with borders, bars and orbs animated in place. Heap bytes per frame exclude the 3.69 MB readback buffer the timing read allocates.*
 
 | Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics |
 | :--- | :---: | :---: | :---: | :--- |
-| **240 retained, legacy per-op painters** | `1,293.8 ms/frame` | `5.90 MB/frame` | `54,518/frame` | Corner and raster caches thrash as sizes change. |
-| **240 retained, batched SDF** | **`3.26 ms/frame`** | **`1.4 KB/frame`** | `28/frame` | 1 flush, 257 quads. **397x faster.** |
-| **1,200 retained, legacy per-op painters** | `7,506.7 ms/frame` | `25.1 MB/frame` | `232,453/frame` | Cost grows linearly with elements. |
-| **1,200 retained, batched SDF** | **`7.63 ms/frame`** | **`2.1 KB/frame`** | `29/frame` | 1 flush, 1,153 quads. **984x faster.** |
-| **240 with rotating cards, legacy** | `1,930.1 ms/frame` | `5.97 MB/frame` | `54,575/frame` | Each transformed card is an offscreen raster blit. |
-| **240 with rotating cards, batched SDF** | **`4.48 ms/frame`** | **`1.2 KB/frame`** | `28/frame` | 1 flush, no fallbacks. **431x faster.** |
+| **240 retained, legacy per-op painters** | `1,097.3 ms/frame` | `5.90 MB/frame` | `54,517/frame` | Corner and raster caches thrash as sizes change. |
+| **240 retained, batched SDF** | **`2.97 ms/frame`** | **`1.3 KB/frame`** | `28/frame` | 1 flush, 257 quads. **370x faster.** |
+| **1,200 retained, legacy per-op painters** | `4,453.2 ms/frame` | `25.1 MB/frame` | `232,454/frame` | Cost grows linearly with elements. |
+| **1,200 retained, batched SDF** | **`3.82 ms/frame`** | **`2.0 KB/frame`** | `28/frame` | 1 flush, 1,153 quads. **1,166x faster.** |
+| **240 with rotating cards, legacy** | `1,080.3 ms/frame` | `5.98 MB/frame` | `54,575/frame` | Each transformed card is an offscreen raster blit. |
+| **240 with rotating cards, batched SDF** | **`3.32 ms/frame`** | **`1.2 KB/frame`** | `28/frame` | 1 flush, no fallbacks. **326x faster.** |
 
-Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session.
+Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
 
 ---
 
