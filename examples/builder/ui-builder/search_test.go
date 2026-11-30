@@ -18,6 +18,7 @@ func TestWidgetsSearchHitsFieldPanelAndBackdrop(t *testing.T) {
 	if err := a.page.Redraw(ctx); err != nil {
 		t.Fatal(err)
 	}
+	scrollCenterIDWithRoomBelow(t, ctx, a, "widgets-search-input", 324)
 	if err := pagetest.Click(ctx, a.page, "widgets-search-input"); err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,11 @@ func TestWidgetsSearchHitsFieldPanelAndBackdrop(t *testing.T) {
 	if a.widgets.searchValue != "" {
 		t.Fatalf("field click selected %q", a.widgets.searchValue)
 	}
-	if err := a.page.Click(ctx, 8, 8); err != nil {
+	backdrop, ok := pagetest.BoxByID(a.page, "widgets-search-backdrop")
+	if !ok {
+		t.Fatal("missing search backdrop")
+	}
+	if err := a.page.Click(ctx, backdrop.OverflowClip[0]+8, backdrop.OverflowClip[1]+8); err != nil {
 		t.Fatal(err)
 	}
 	if a.widgets.searchOpen {
@@ -58,12 +63,18 @@ func TestWidgetsSearchHitsFieldPanelAndBackdrop(t *testing.T) {
 	if a.widgets.searchValue != "" {
 		t.Fatalf("backdrop click selected %q", a.widgets.searchValue)
 	}
+	scrollCenterIDWithRoomBelow(t, ctx, a, "widgets-search-input", 324)
 	if err := pagetest.Click(ctx, a.page, "widgets-search-input"); err != nil {
 		t.Fatal(err)
 	}
 	option, ok := pagetest.BoxByID(a.page, "widgets-search-option-0")
 	if !ok {
 		t.Fatal("missing search option")
+	}
+	scrollCenterIDIntoView(t, ctx, a, "widgets-search-option-0")
+	option, ok = pagetest.BoxByID(a.page, "widgets-search-option-0")
+	if !ok {
+		t.Fatal("missing search option after scrolling")
 	}
 	if err := a.page.Click(ctx, option.X+option.W/2, option.Y+option.H/2); err != nil {
 		t.Fatal(err)
@@ -87,6 +98,8 @@ func TestWidgetsSearchOpensFiltersAndCloses(t *testing.T) {
 	if html := a.page.HTML(); strings.Contains(html, "widgets-search-backdrop") {
 		t.Fatal("search backdrop renders while closed")
 	}
+	// Scroll the center panel first so both position reads use the same offset.
+	scrollCenterIDWithRoomBelow(t, ctx, a, "widgets-search-input", 324)
 	// Left field position before opening.
 	before, ok := pagetest.BoxByID(a.page, "widgets-input")
 	if !ok {
@@ -135,7 +148,11 @@ func TestWidgetsSearchOpensFiltersAndCloses(t *testing.T) {
 		t.Fatalf("no-match notice should name the background fetch, got %q", a.notice)
 	}
 	// Backdrop click closes.
-	if err := pagetest.Click(ctx, a.page, "widgets-search-backdrop"); err != nil {
+	backdrop, ok := pagetest.BoxByID(a.page, "widgets-search-backdrop")
+	if !ok {
+		t.Fatal("missing search backdrop")
+	}
+	if err := a.page.Click(ctx, backdrop.OverflowClip[0]+8, backdrop.OverflowClip[1]+8); err != nil {
 		t.Fatalf("click backdrop: %v", err)
 	}
 	if a.widgets.searchOpen || strings.Contains(a.page.HTML(), "widgets-search-backdrop") {
