@@ -108,7 +108,7 @@ func (renderer *Renderer) paintTileRun(dst *ebiten.Image, d *layout.Display, p *
 		return
 	}
 
-	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || runBatchable(c) {
+	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || renderer.runBatchable(c) {
 		renderer.drawRunDirect(dst, c, pick)
 
 		return

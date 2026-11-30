@@ -199,7 +199,15 @@ func (s *shell) motionActive() bool {
 type directBypass struct {
 	active bool
 	rects  []image.Rectangle
+	// streak counts consecutive tile frames whose repaints covered the
+	// viewport while the page was animating. A lone dense frame, such as the
+	// first build of the grid, is not an animation.
+	streak int
 }
+
+// denseFramesToBypass is how many dense tile frames in a row switch an
+// animating page to the direct replay.
+const denseFramesToBypass = 2
 
 // take records the damage of a bypassed frame, clipped to the viewport. A
 // page that reports no damage list is treated as damaged everywhere.
@@ -224,13 +232,12 @@ func (b *directBypass) take(damage dirtyTaker, view image.Rectangle) {
 // damage that picks it is the last tile frame's, or the last bypassed frame's
 // once the grid is skipped. Static and scrolled pages keep the tile grid.
 func (s *shell) bypassTiles() bool {
-	rects := s.partial.last
+	prefer := s.bypass.streak >= denseFramesToBypass
 	if s.bypass.active {
-		rects = s.bypass.rects
+		viewW, viewH := s.viewSize()
+		prefer = s.preferDirectViewport(s.bypass.rects, s.visibleRect(), viewW, viewH)
 	}
 
-	viewW, viewH := s.viewSize()
-	prefer := s.preferDirectViewport(rects, s.visibleRect(), viewW, viewH)
 	if !prefer {
 		s.bypass = directBypass{rects: s.bypass.rects[:0]}
 	} else {
@@ -240,11 +247,38 @@ func (s *shell) bypassTiles() bool {
 	return prefer
 }
 
+// observeTileFrame records whether this tile frame's repaints covered the
+// viewport. Blits changed no pixels and do not count.
+func (s *shell) observeTileFrame(plans []repaintPlan) {
+	painted := s.bypass.rects[:0]
+	for _, plan := range plans {
+		if plan.mode != repaintBlit {
+			painted = append(painted, plan.rect)
+		}
+	}
+	s.bypass.rects = painted
+
+	viewW, viewH := s.viewSize()
+	if s.preferDirectViewport(painted, s.visibleRect(), viewW, viewH) {
+		s.bypass.streak++
+
+		return
+	}
+	s.bypass.streak = 0
+}
+
+// animating reports a page that is changing this frame: a tick that marked
+// ops dirty, or CSS motion in flight. A page that merely has a tick
+// registered, or that painted densely a moment ago, is not animating.
+func (s *shell) animating() bool {
+	return (s.isTicking() && s.frameOptIn) || s.motionActive()
+}
+
 // preferDirectViewport reports that an animating page damages enough of the
 // viewport for one direct replay to beat repainting and blitting many tiles.
 // dirty are page-space rects, view is the visible page region.
 func (s *shell) preferDirectViewport(dirty []image.Rectangle, view image.Rectangle, viewW, viewH int) bool {
-	if !s.isTicking() && !s.motionActive() {
+	if !s.animating() {
 		return false
 	}
 

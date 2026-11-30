@@ -118,6 +118,7 @@ func (s *shell) drawTileSurface(dst *ebiten.Image, frame surfaceFrame, stale boo
 		s.applyRepaint(display, plan)
 		s.partial.last = append(s.partial.last, plan.rect)
 	}
+	s.observeTileFrame(plans)
 
 	chrome := chromeRectsBuf(s.partial.chrome[:0], s.frameRestore(), scroll)
 	s.partial.plans, s.partial.chrome, s.partial.whole = plans, chrome, whole

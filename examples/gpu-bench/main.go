@@ -4,8 +4,7 @@
 // The scene is the one from plans/v0.0.13: 16 breathing cards with borders,
 // spectrum bars, and orbiting orbs, all mutated in place every frame. The
 // header shows the live frame rate. Press B or click the mode button to switch
-// between the batched painter and the legacy per-op painters, and press F12
-// for the DevTools dock with the batch counters.
+// between the batched painter and the legacy per-op painters.
 //
 //	go run ./examples/gpu-bench                  # 240 elements
 //	go run ./examples/gpu-bench -elements 1200   # 1,200 elements

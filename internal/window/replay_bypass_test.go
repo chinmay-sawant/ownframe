@@ -21,6 +21,7 @@ func bypassShell(ticking, motion bool) (*shell, *motionScreen) {
 	screen.frame = ticking
 	s := newDirtyShell(screen.dirtyScreen)
 	s.app = screen
+	s.frameOptIn = ticking
 
 	return s, screen
 }
@@ -48,6 +49,12 @@ func TestPreferDirectViewportNeedsAnimation(t *testing.T) {
 	ticking, _ := bypassShell(true, false)
 	if !ticking.preferDirectViewport(full, view, 1000, 800) {
 		t.Fatal("a ticking page that damages the viewport must bypass the grid")
+	}
+
+	quiet, _ := bypassShell(true, false)
+	quiet.frameOptIn = false
+	if quiet.preferDirectViewport(full, view, 1000, 800) {
+		t.Fatal("a ticking page whose tick changed nothing must keep the tile grid")
 	}
 
 	css, _ := bypassShell(false, true)
@@ -83,8 +90,21 @@ func TestBypassReturnsToTilesWhenIdle(t *testing.T) {
 		t.Fatalf("no damage yet: mode %d bypass %v", got.mode, got.bypass)
 	}
 
-	// Last tile frame damaged the whole viewport.
-	s.partial.last = []image.Rectangle{image.Rect(0, 0, 1000, 800)}
+	// One dense tile frame is not enough: the first build of the grid is dense.
+	s.observeTileFrame([]repaintPlan{{mode: repaintBuffer, rect: image.Rect(0, 0, 1000, 800)}})
+	if got := s.replaySurface(); got.mode != surfaceTiles || got.bypass {
+		t.Fatalf("one dense frame: mode %d bypass %v", got.mode, got.bypass)
+	}
+	// A blit changes no pixels and does not extend the streak.
+	s.observeTileFrame([]repaintPlan{{mode: repaintBlit, rect: image.Rect(0, 0, 1000, 800)}})
+	if s.bypass.streak != 0 {
+		t.Fatalf("a blit left streak %d", s.bypass.streak)
+	}
+
+	// Two dense frames in a row while animating.
+	for range denseFramesToBypass {
+		s.observeTileFrame([]repaintPlan{{mode: repaintRect, rect: image.Rect(0, 0, 1000, 800)}})
+	}
 	if got := s.replaySurface(); got.mode != surfaceDirect || !got.bypass {
 		t.Fatalf("dense animation: mode %d bypass %v", got.mode, got.bypass)
 	}
@@ -100,11 +120,11 @@ func TestBypassReturnsToTilesWhenIdle(t *testing.T) {
 	}
 
 	// Dense damage again, then the animation stops.
-	s.partial.last = []image.Rectangle{image.Rect(0, 0, 1000, 800)}
+	s.bypass.streak = denseFramesToBypass
 	if got := s.replaySurface(); got.mode != surfaceDirect {
 		t.Fatalf("dense animation again: mode %d", got.mode)
 	}
-	screen.ticking = false
+	s.frameOptIn = false
 	if got := s.replaySurface(); got.mode != surfaceTiles || s.bypass.active {
 		t.Fatalf("a stopped animation must return to tiles: mode %d", got.mode)
 	}

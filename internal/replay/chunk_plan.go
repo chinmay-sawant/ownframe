@@ -486,7 +486,7 @@ func (renderer *Renderer) paintRun(dst *ebiten.Image, d *layout.Display, p *chun
 		return
 	}
 
-	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || runBatchable(c) {
+	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || renderer.runBatchable(c) {
 		renderer.drawRunDirect(dst, c, pick)
 
 		return
@@ -510,8 +510,8 @@ func (renderer *Renderer) paintRun(dst *ebiten.Image, d *layout.Display, p *chun
 // batcher. Such a run skips its baked chunk: one batched draw call is as
 // cheap as the chunk blit, merges with its neighbours, and avoids the
 // offscreen texture and its upload when the shapes change.
-func runBatchable(c *chunkRun) bool {
-	if !gpuBatchDefault {
+func (renderer *Renderer) runBatchable(c *chunkRun) bool {
+	if !renderer.batch.enabled() {
 		return false
 	}
 	for _, op := range c.ops {

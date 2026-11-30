@@ -989,81 +989,83 @@ func (g *parityGame) Update() error {
 	}
 	return nil
 }
+
+// runLegacyChecks runs the checks that pin the legacy painters, with the
+// batcher off on the default renderer.
+func runLegacyChecks() error {
+	defaultRenderer.SetBatching(false)
+	defer defaultRenderer.SetBatching(true)
+
+	if err := checkSleepyEyeRenders(); err != nil {
+		return err
+	}
+	if err := checkTranslucentPixels(); err != nil {
+		return err
+	}
+	if err := checkGPUOpacity(); err != nil {
+		return err
+	}
+	if err := checkRasterCache(); err != nil {
+		return err
+	}
+	if err := checkRasterClip(); err != nil {
+		return err
+	}
+	if err := checkTextRaster(); err != nil {
+		return err
+	}
+	if err := checkTextClip(); err != nil {
+		return err
+	}
+	if err := checkXformParity(); err != nil {
+		return err
+	}
+	if err := checkProjectedText(); err != nil {
+		return err
+	}
+	if err := checkQuarterTurnText(); err != nil {
+		return err
+	}
+	if err := checkShapedText(); err != nil {
+		return err
+	}
+	if err := checkGroupComposite(); err != nil {
+		return err
+	}
+	if err := checkGroupClip(); err != nil {
+		return err
+	}
+	if err := checkBackdropFilter(); err != nil {
+		return err
+	}
+	if err := checkChunkParity(); err != nil {
+		return err
+	}
+	if err := checkPathGolden(); err != nil {
+		return err
+	}
+	if err := checkPathXform(); err != nil {
+		return err
+	}
+	if err := checkPathGroup(); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (g *parityGame) Draw(dst *ebiten.Image) {
 	if g.step >= 5 {
 		return
 	}
 	if g.step == 0 {
-		if err := checkSleepyEyeRenders(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkTranslucentPixels(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkGPUOpacity(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkRasterCache(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkRasterClip(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkTextRaster(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkTextClip(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkXformParity(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkProjectedText(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkQuarterTurnText(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkShapedText(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkGroupComposite(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkGroupClip(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkBackdropFilter(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkChunkParity(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkPathGolden(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkPathXform(); err != nil {
-			g.err = err
-			return
-		}
-		if err := checkPathGroup(); err != nil {
-			g.err = err
+		// These checks pin byte-exact legacy behaviour: the raster cache, the
+		// corner cache, and the chunk bake. The batcher bypasses all three on
+		// purpose, so they run with the legacy painters. The scroll
+		// comparison below stays batched, and gpu_batch_pixels_test.go pins
+		// batched against legacy.
+		g.err = runLegacyChecks()
+		if g.err != nil {
 			return
 		}
 	}

@@ -50,10 +50,6 @@ func (s *shell) devFrameRows(width float64) []devRow {
 		n("Frame work", "-")
 	}
 	n("Draw", devMS(s.dev.draw))
-	batch := s.renderer.BatchStats()
-	n("GPU batch quads", batch.BatchedQuads)
-	n("GPU batch flushes", batch.BatchFlushes)
-	n("GPU fallback ops", batch.FallbackOps)
 	s.addPerfRows(&rs, width, h, n)
 	h("Pipeline")
 	n("Redraws", st.Redraws)
