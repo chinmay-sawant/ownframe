@@ -42,7 +42,7 @@ Ebiten's `ebiten.Vertex` provides `DstX, DstY`, `SrcX, SrcY`, `ColorR, ColorG, C
 
 ### 3. Chunked `uint16` index table
 
-`DrawTrianglesShader` takes `[]uint16` indices, capping one draw call at `65,535 / 4 = 16,383` quads. Allocate the shared index slice lazily up to `maxBatchQuads` once per `Renderer`, reuse the backing `[]ebiten.Vertex` slice (`verts = verts[:0]`), and auto-flush whenever `len(verts)/4 == maxBatchQuads`.
+`DrawTrianglesShader` takes `[]uint16` indices (hard ceiling: `65,535 / 4 = 16,383` quads). To keep the per-`Renderer` vertex arena compact (~768 KB), this batcher caps each chunk at `maxBatchQuads = 4096` (`16,384` vertices, `24,576` indices). Allocate the index slice lazily up to `maxBatchQuads` once per `Renderer`, reuse the backing `[]ebiten.Vertex` slice (`verts = verts[:0]`), and auto-flush whenever `b.quads == maxBatchQuads`.
 
 ---
 
@@ -229,9 +229,10 @@ func (b *rectBatch) flush() {
 
 ## Checklist
 
+- [ ] `P1-0` Cross-backend spike: run a minimal `DrawTrianglesShader` test confirming `ebiten.Vertex.Custom0..3`, Kage `discard()`, `//kage:unit pixels`, and `uint16` index buffers on Linux OpenGL, Android GLES, and WebGL (Windows DirectX 11 was already verified on Ebiten `v2.10.6`).
 - [ ] `P1-1` Add `internal/replay/sdf_rect.kage` using `//kage:unit pixels` with `sdRoundedBox`, centered stroke shell, sharp rect fast branch, and premultiplied alpha output.
-- [ ] `P1-2` Implement `rectBatch` in `internal/replay/gpu_batch.go` with lazy shader compilation, reusable `[]ebiten.Vertex`, grow-on-demand `[]uint16` index table, and `maxBatchQuads` auto-flush.
-- [ ] `P1-3` Handle asymmetric circular radii `[4]float32` (`rTL, rTR, rBR, rBL`) by selecting the quadrant radius in Kage or falling back when radii differ (verify whether packing 4 radii into 2 floats via 16-bit half-range or using a second shader variant is cleaner).
-- [ ] `P1-4` Add `internal/replay/gpu_batch_test.go` covering index generation, `maxBatchQuads` chunk boundaries, `dst` target switches, and zero-alloc `testing.AllocsPerRun` after warmup.
-- [ ] `P1-5` Add `internal/replay/gpu_batch_pixels_test.go` comparing batched Kage SDF pixels against existing `fillRect` and `drawStrokeRect` for opaque rects, translucent rects, pills (`r = h/2`), circles (`w == h, r = w/2`), and 1 px to 4 px borders.
-- [ ] `P1-6` Wire `rectBatch` lifecycle into `Renderer.Close()` and `Renderer.SetIdle()` (release vertex slice backing memory on idle park, keep compiled shader singleton).
+- [ ] `P1-2` Implement `rectBatch` in `internal/replay/gpu_batch.go` with lazy shader compilation, reusable `[]ebiten.Vertex`, grow-on-demand `[]uint16` index table, and `maxBatchQuads = 4096` auto-flush.
+- [ ] `P1-3` Add `internal/replay/gpu_batch_test.go` covering index generation, `maxBatchQuads` chunk boundaries, `dst` target switches, and zero-alloc `testing.AllocsPerRun` after warmup.
+- [ ] `P1-4` Add `internal/replay/gpu_batch_pixels_test.go` comparing batched Kage SDF pixels against existing `fillRect` and `drawStrokeRect` for opaque rects, translucent rects, pills (`r = h/2`), circles (`w == h, r = w/2`), and 1 px to 4 px uniform borders. (Asymmetric 4-corner radii stay deferred to Phase 3 `P3-1`.)
+- [ ] `P1-5` Wire `rectBatch` lifecycle into `Renderer.Close()` and `Renderer.SetIdle()` (release vertex slice backing memory on idle park, keep compiled shader singleton).
+- [ ] `P1-6` Check in the reproducible 240-element and 1,200-element animated benchmark scene (under `internal/replay/bench_test.go` or `examples/perf-benchmarks/`) before starting Phase 2 so every subsequent phase measures against the same in-repo workload.

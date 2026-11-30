@@ -14,22 +14,12 @@ Eliminate the three most common causes of batch flushes in real OwnFrame UIs: as
 
 ## Algorithm choices
 
-### 1. Per-corner circular radii without extra vertex attributes
+### 1. Per-corner circular radii without `float32` precision loss
 
-Inigo Quilez's 4-corner `sdRoundedBox` selects the active corner radius using `step(0.0, p.x)` and `step(0.0, p.y)`:
+Packing two 12-bit radii into one `float32` approaches `2^24` (`16,777,216`), which leaves no safety margin against `float32` integer precision loss or varying interpolation drift. Instead, use one of two exact options:
 
-```go
-// Pack two radii (0..1023 px at 0.25 px precision) into one float32:
-//   packed = floor(rA*4.0)*4096.0 + floor(rB*4.0)
-// Unpack in Kage:
-//   rA = floor(packed / 4096.0) * 0.25
-//   rB = mod(packed, 4096.0) * 0.25
-```
-
-- `Custom0, Custom1` = `W, H`
-- `Custom2` = packed `(rTL, rTR)` (or if `rTL == rTR == rBR == rBL`, fast uniform path)
-- `Custom3` = packed `(rBR, rBL)` for fills, or stroke width for uniform strokes (use a second tiny Kage shader `sdf_stroke.kage` only when borders have asymmetric radii, keeping the hot fill shader branch-light).
-- Any radius exceeding `1023 px` falls back cleanly to `fillRoundedNineSlice`.
+- **Preferred: dedicated second Kage shader variant (`sdf_rect_corners.kage`).** Most rects have uniform or zero corner radius and stay in the primary `sdf_rect.kage` batch. For asymmetric circular corners (tabs, split buttons, chat bubbles), flush and draw with `sdf_rect_corners.kage`, which passes the four exact `float32` radii `(rTL, rTR, rBR, rBL)` in `Custom0..Custom3` and selects the active corner via `step(0.0, p.x)` and `step(0.0, p.y)` (passing box size via uniform or `SrcX/SrcY` + uniform).
+- **Alternative for single-shader batching:** Pack two whole-pixel radii capped at `511 px` (`floor(rA)*512.0 + floor(rB)`, max `262,143 < 2^18`, giving 6 bits of headroom below `float32`'s `2^24` exact-integer ceiling) and fall back to `fillRoundedNineSlice` for fractional radii or radii above `511 px`.
 
 ### 2. Vertex-space 2D affine transforms (zero offscreen layers)
 
@@ -89,7 +79,7 @@ When scrolling containers or overflow boxes clip child ops:
 
 ## Checklist
 
-- [ ] `P3-1` Support 4 independent circular corner radii (`rTL, rTR, rBR, rBL`) in `sdf_rect.kage` using packed corner floats with fallback above 1023 px.
+- [ ] `P3-1` Support 4 independent circular corner radii (`rTL, rTR, rBR, rBL`) via a dedicated `sdf_rect_corners.kage` variant (or 9-bit integer packing capped at 511 px with fallback) without exceeding `float32` exact integer range.
 - [ ] `P3-2` Add vertex-space 2D affine transform packing (`pushTransformedQuad`) for `DisplayOpFillRect` and `DisplayOpStrokeRect` when `ProjectiveTransformValue()` is absent.
 - [ ] `P3-3` Batch sharp masked borders (`op.StrokeMask != 0`, `rx == 0 && ry == 0`) as 1 to 4 straight quads inside `rectBatch`.
 - [ ] `P3-4` Add clip-containment fast path so ops fully inside an overflow clip rect stay in the active batch without `SubImage` flushes.

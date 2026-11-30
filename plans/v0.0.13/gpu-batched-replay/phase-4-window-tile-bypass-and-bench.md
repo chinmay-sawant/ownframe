@@ -20,6 +20,8 @@ For animated frames where dirty rects cover a large share of the viewport (for e
 
 ### Tile-bypass heuristic (`internal/window/replay.go`)
 
+`internal/window/replay.go` currently exposes `s.isTicking()` (line 172) for pages with a `SetTick` callback. CSS `@keyframes` / `transition` motion does not yet have a dedicated `shell` helper, so Phase 4 adds a small motion-active check (or reads the host's active-motion state) alongside `s.isTicking()`:
+
 ```go
 const (
 	// Bypass the 256 px tile grid when a single frame's dirty area covers
@@ -28,7 +30,7 @@ const (
 )
 
 func (s *shell) preferDirectViewport(dirty image.Rectangle, viewW, viewH int) bool {
-	if !s.isTicking() && !s.hasActiveMotion() {
+	if !s.isTicking() && !s.motionActive() {
 		return false
 	}
 	viewArea := viewW * viewH
@@ -81,9 +83,10 @@ Before marking this plan complete, every gate below must pass:
 
 ## Checklist
 
-- [ ] `P4-1` Implement `preferDirectViewport` heuristic in `internal/window/replay.go` so dense animated frames bypass 256 px tile-grid baking while idle park and static scroll caching remain intact.
+- [ ] `P4-1a` Add `s.motionActive()` in `internal/window` (backed by an optional `internal/host` interface or existing motion/dirty state) so CSS `@keyframes` and `transition` pages without `SetTick` can also trigger the direct-viewport path.
+- [ ] `P4-1b` Implement `preferDirectViewport` heuristic in `internal/window/replay.go` so dense animated frames bypass 256 px tile-grid baking while idle park and static scroll caching remain intact.
 - [ ] `P4-2` Add `internal/window/replay_test.go` cases proving tile bypass activates only when animating above `directViewportDirtyRatio` and returns cleanly to tiles on idle.
-- [ ] `P4-3` Add Go benchmarks in `internal/replay/bench_test.go` comparing `OWNFRAME_GPU_BATCH=0` vs `OWNFRAME_GPU_BATCH=1` for 240 and 1,200 animated rects, borders, and transformed cards.
-- [ ] `P4-4` Run the Windows DX11 benchmark binary before and after, recording FPS, Draw CPU ms, and allocs/frame in `BENCHMARKS.md`.
+- [ ] `P4-3` Run the in-repo Go benchmarks (added in `P1-6`) comparing `OWNFRAME_GPU_BATCH=0` vs `OWNFRAME_GPU_BATCH=1` for 240 and 1,200 animated rects, borders, and transformed cards.
+- [ ] `P4-4` Run the Windows DX11 benchmark before and after, appending results to section 3 (`GPU Vector & Shader Replay Benchmarks`) of `BENCHMARKS.md` using its existing table columns (`Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics`).
 - [ ] `P4-5` Run `make test`, `make test-race`, `make lint`, and `make graphics-check`.
 - [ ] `P4-6` Smoke-test `examples/login`, `examples/codegen`, `examples/animations`, `examples/perf-stress`, and `examples/builder/ui-builder` to verify zero regressions in `ownframegen`, `ui` builder, or Ebiten portability.

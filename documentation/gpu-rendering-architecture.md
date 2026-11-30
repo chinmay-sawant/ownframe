@@ -4,9 +4,11 @@ This document records the Windows GPU benchmark findings and the architectural r
 
 ## 1. Windows GPU benchmark findings
 
-Measured on `windows/amd64` (24 CPUs, Go `1.26.11`, `1280x720`, DirectX 11 via Ebiten, VSync off, DPI scale `1.50`).
+Measured on `windows/amd64` (24 CPUs, Go `1.26.11`, `1280x720`, DirectX 11 via Ebiten `v2.10.6`, VSync off, DPI scale `1.50`) using an out-of-tree Windows harness (a reproducible in-repo benchmark is scheduled in Phase 1 `P1-6` before Phase 2 starts).
 
 The test scene rendered 16 breathing rounded cards, 64 animated spectrum bars, and 160 orbiting rounded orbs (**240 animated rounded elements** base, plus 5x = 1,200 and 10x = 2,400 stress runs). Every OwnFrame phase ran on the vector replay path (`bitmap=false`), and all six phases ran inside the same Ebiten window.
+
+Note: The Direct GPU rows below are a **synthetic shader-only upper bound** (they skip layout, text, hit-testing, and clip trees). Real OwnFrame replay with `rectBatch` is evaluated against the Phase 4 targets (`>= 180 FPS` at 240 elements, `>= 120 FPS` at 1,200 elements).
 
 | Pipeline | Elements | **FPS** | Avg frame | Update CPU | **Draw CPU** | **Heap alloc / frame** | GC cycles |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -70,6 +72,6 @@ Putting the GPU batcher inside `internal/replay` (instead of bypassing Blinkless
 
 - **Full Ebiten cross-platform portability.** The fast path uses `ebiten.NewShader` and `DrawTrianglesShader` with standard Kage. Ebiten compiles the same Kage shader to DirectX 11 (Windows), OpenGL (Linux), Metal (macOS), OpenGL ES (Android), and WebGL (Wasm) with zero platform-specific GPU code.
 - **Zero breaking changes for apps and tools.** `ownframe.Page`, `cmd/ownframegen`, `ui` builders (`ui.Mount`, `*ui.Element`), `components/chadcn`, Blinkless (~600 CSS properties), accessibility bridges (UIA, AT-SPI, TalkBack), IME, forms, and DevTools stay unchanged.
-- **Exact CSS paint order with automatic fallback.** Any op the SDF batcher does not handle (elliptical corners, dashed borders, SVG paths, text, images, blend/isolation layers, 3D projective transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in order.
+- **Exact CSS paint order with automatic fallback.** Any op the SDF batcher does not handle (`box-shadow`, `filter`, CSS `linear-gradient`/`radial-gradient`, `clip-path`, elliptical corners, dashed borders, SVG paths, text, images, blend/isolation layers, 3D projective transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in order. Because `box-shadow`, gradients, and `clip-path` are common in `components/chadcn`, the fallback path stays first-class.
 
 For the full phase-wise implementation checklist, shader design, and verification gates, see [plans/v0.0.13/gpu-batched-replay/README.md](../plans/v0.0.13/gpu-batched-replay/README.md).

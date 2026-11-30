@@ -17,7 +17,9 @@ This plan adds a batched Kage SDF renderer directly inside `internal/replay`. Bl
 
 ## Windows GPU baseline (2026-11-30)
 
-Measured on `windows/amd64` (24 CPUs, Go `1.26.11`, `1280x720`, DirectX 11 via Ebiten, VSync off, DPI scale `1.50`). Scene: 16 breathing rounded cards, 64 spectrum bars, and 160 orbiting rounded orbs (240 animated elements; also tested at 5x = 1,200 and 10x = 2,400). All OwnFrame phases ran on the vector replay path (`bitmap=false`).
+Measured on `windows/amd64` (24 CPUs, Go `1.26.11`, `1280x720`, DirectX 11 via Ebiten `v2.10.6`, VSync off, DPI scale `1.50`) using an out-of-tree Windows harness (a reproducible in-repo benchmark will be committed before Phase 2 starts). Scene: 16 breathing rounded cards, 64 spectrum bars, and 160 orbiting rounded orbs (240 animated elements; also tested at 5x = 1,200 and 10x = 2,400). All OwnFrame phases ran on the vector replay path (`bitmap=false`).
+
+The Direct GPU rows below are a **synthetic shader-only upper bound**: they skip layout, text, hit-testing, and clip trees. Real OwnFrame replay with `rectBatch` is measured against the Phase 4 targets (`>= 180 FPS` at 240 elements, `>= 120 FPS` at 1,200 elements).
 
 | Pipeline | Elements | **FPS** | Avg frame | Update CPU | **Draw CPU** | **Alloc / frame** | GC cycles |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -41,7 +43,7 @@ Three takeaways drive the design below:
 - **Blinkless (~600 CSS properties):** Unchanged. Blinkless still emits `*layout.Display` with no Ebiten or GPU dependency.
 - **`cmd/ownframegen` and `ui` builder pattern:** Unchanged. Generated views, `PatchBuilder`, `ui.Mount`, `*ui.Element`, and `components/chadcn` keep their exact API and automatically inherit faster replay.
 - **Native host features:** Windows UIA, Linux AT-SPI, Android TalkBack, IME composition, focus order, hit-testing, forms, and DevTools stay intact.
-- **Deterministic fallback:** Any op that the SDF batcher does not support (elliptical corners, dashed borders, SVG paths, images, text, blend/isolation groups, backdrop filters, projective 3D transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in exact paint order.
+- **Deterministic fallback:** Any op that the SDF batcher does not support (`box-shadow`, `filter`, CSS `linear-gradient`/`radial-gradient`, `clip-path`, elliptical corners, dashed borders, SVG paths, images, text, blend/isolation groups, backdrop filters, projective 3D transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in exact paint order. Several of these (`box-shadow`, gradients, `clip-path`) are common in `components/chadcn`, so the fallback path stays first-class.
 
 ---
 
@@ -52,7 +54,7 @@ Three takeaways drive the design below:
 | Rounded fill anti-aliasing | Per-op CPU corner mask cache (`corner_cache.go`) + 9-slice quads + `vector.FillPath` fallback | **Analytical signed distance field (Inigo Quilez `sdRoundedBox`) in Kage** | Zero CPU rasterization, zero texture uploads, exact 1 px smoothstep AA at any radius or DPI scale |
 | Rounded uniform border | 9-slice edges + CPU corner arc masks (`borders.go`) or raster cache (`raster_cache.go`) | **Signed distance shell (`abs(d + halfStroke) - halfStroke`) in Kage** | Draws all four edges and all four corners in 2 triangles (1 quad) with zero cache thrashing |
 | Draw call submission | 1 to 9 Ebiten draw calls per `DisplayOp` | **Single dynamic vertex batch (`[]ebiten.Vertex` + prebuilt `[]uint16` index table)** | Collapses hundreds of contiguous rect/border ops into 1 `DrawTrianglesShader` call |
-| Index buffer limit | N/A | **Chunked flush at 16,383 quads (`65,532` vertices <= `uint16` max)** | Preallocated once per `Renderer`, zero per-frame index computation or heap allocation |
+| Index buffer limit | N/A | **Chunked flush at `maxBatchQuads = 4096` (`16,384` vertices, well under `uint16` max `65,535`)** | Preallocated once per `Renderer`, keeps the vertex arena compact (~768 KB), zero per-frame index allocation |
 | 2D affine transforms (`translate`, `rotate`, `scale`) | Offscreen layer allocation or per-op matrix draw (`xform.go`) | **CPU-transformed quad corners in vertex packing** | 4 matrix-vector multiplies per quad; keeps transformed rects inside the same GPU batch |
 | Axis-aligned overflow clips | `dst.SubImage(clip)` breaks batching | **Flush on clip change (Phase 2); optional clip-rect uniform / discard (Phase 3)** | Prevents atlas/target churn while preserving exact CSS overflow clipping |
 | Dense animated frames | 256x256 tile grid repaint (`internal/window/replay_tile.go`) | **Direct-viewport bypass when dirty area exceeds threshold** | Avoids repainting and blitting 15-30 offscreen tiles when the whole viewport animates every frame |
