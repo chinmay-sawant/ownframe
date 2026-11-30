@@ -457,6 +457,7 @@ func (renderer *Renderer) paintChunked(dst *ebiten.Image, d *layout.Display, pic
 
 		return
 	}
+	defer renderer.batch.flush()
 
 	for i := range p.items {
 		it := &p.items[i]
@@ -485,7 +486,7 @@ func (renderer *Renderer) paintRun(dst *ebiten.Image, d *layout.Display, p *chun
 		return
 	}
 
-	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) {
+	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || runBatchable(c) {
 		renderer.drawRunDirect(dst, c, pick)
 
 		return
@@ -501,7 +502,25 @@ func (renderer *Renderer) paintRun(dst *ebiten.Image, d *layout.Display, p *chun
 	opts := &ebiten.DrawImageOptions{}
 	opts.GeoM.Translate(float64(e.box.Min.X)+tx, float64(e.box.Min.Y)+ty)
 	countBlit()
+	renderer.batch.flush()
 	dst.DrawImage(e.img, opts)
+}
+
+// runBatchable reports whether every op of the run can draw through the GPU
+// batcher. Such a run skips its baked chunk: one batched draw call is as
+// cheap as the chunk blit, merges with its neighbours, and avoids the
+// offscreen texture and its upload when the shapes change.
+func runBatchable(c *chunkRun) bool {
+	if !gpuBatchDefault {
+		return false
+	}
+	for _, op := range c.ops {
+		if !batchable(op) {
+			return false
+		}
+	}
+
+	return len(c.ops) > 0
 }
 
 // pickRun returns the shared translation of the run's picked ops. picked is

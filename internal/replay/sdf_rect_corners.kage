@@ -1,0 +1,40 @@
+//kage:unit pixels
+package main
+
+// Fragment draws a filled box with four independent circular corner radii.
+// custom holds W, H and the radii packed two per float in quarter pixels:
+// custom.z = topLeft*512 + topRight, custom.w = bottomRight*512 + bottomLeft.
+// Each radius is at most 511 quarter pixels (127.75 px), so a packed value
+// stays under 2^18 and survives interpolation across the quad. The vertex
+// colour is premultiplied.
+func Fragment(dstPos vec4, srcPos vec2, col vec4, custom vec4) vec4 {
+	halfSize := custom.xy * 0.5
+	p := srcPos - halfSize
+
+	top := floor(custom.z + 0.5)
+	bottom := floor(custom.w + 0.5)
+	topLeft := floor(top/512.0) * 0.25
+	topRight := (top - floor(top/512.0)*512.0) * 0.25
+	bottomRight := floor(bottom/512.0) * 0.25
+	bottomLeft := (bottom - floor(bottom/512.0)*512.0) * 0.25
+
+	r := topLeft
+	if p.x >= 0.0 && p.y < 0.0 {
+		r = topRight
+	} else if p.x >= 0.0 && p.y >= 0.0 {
+		r = bottomRight
+	} else if p.x < 0.0 && p.y >= 0.0 {
+		r = bottomLeft
+	}
+	r = min(r, min(halfSize.x, halfSize.y))
+
+	q := abs(p) - halfSize + vec2(r, r)
+	d := min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0, 0.0))) - r
+
+	cov := 1.0 - smoothstep(-0.5, 0.5, d)
+	if cov <= 0.001 {
+		discard()
+	}
+
+	return col * cov
+}

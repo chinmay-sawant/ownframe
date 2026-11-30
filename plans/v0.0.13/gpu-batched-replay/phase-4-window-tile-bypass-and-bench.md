@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/window/replay.go`, `internal/window/replay_tile.go`, `internal/replay/bench_test.go`, `BENCHMARKS.md`
-> **Status:** Open
+> **Status:** Complete except `P4-4` (Windows DirectX 11 run) and `P4-5` (full test, race, lint and graphics gates)
 
 ---
 
@@ -47,6 +47,14 @@ func (s *shell) preferDirectViewport(dirty image.Rectangle, viewW, viewH int) bo
 
 ---
 
+## Implementation notes (as built)
+
+- **The decision uses the last frame's damage.** `bypassTiles` in `internal/window/replay.go` measures the previous tile frame's damage (`partial.last`) against the visible viewport. Once the grid is skipped, a bypassed frame consumes its own damage into `directBypass` so the next frame can tell whether the animation still covers the viewport. The page must be ticking (`isTicking`) or running CSS motion (`motionActive`, backed by `Page.MotionActive`), so static and scrolled pages never leave the tile grid.
+- **Returning to tiles.** Small damage or a stopped animation clears the bypass; the next frame takes the tile path, and the existing surface switch rebuilds the grid once.
+- **Tests.** `replay_bypass_test.go` covers the ratio edge (49.9% stays on tiles, 50% bypasses), the animation requirement, the damage cap for overlapping rects, and the tiles, bypass, tiles lifecycle.
+
+---
+
 ## Verification gates and benchmarks
 
 Before marking this plan complete, every gate below must pass:
@@ -83,10 +91,10 @@ Before marking this plan complete, every gate below must pass:
 
 ## Checklist
 
-- [ ] `P4-1a` Add `s.motionActive()` in `internal/window` (backed by an optional `internal/host` interface or existing motion/dirty state) so CSS `@keyframes` and `transition` pages without `SetTick` can also trigger the direct-viewport path.
-- [ ] `P4-1b` Implement `preferDirectViewport` heuristic in `internal/window/replay.go` so dense animated frames bypass 256 px tile-grid baking while idle park and static scroll caching remain intact.
-- [ ] `P4-2` Add `internal/window/replay_test.go` cases proving tile bypass activates only when animating above `directViewportDirtyRatio` and returns cleanly to tiles on idle.
-- [ ] `P4-3` Run the in-repo Go benchmarks (added in `P1-6`) comparing `OWNFRAME_GPU_BATCH=0` vs `OWNFRAME_GPU_BATCH=1` for 240 and 1,200 animated rects, borders, and transformed cards.
+- [x] `P4-1a` Add `s.motionActive()` in `internal/window` (backed by an optional `internal/host` interface or existing motion/dirty state) so CSS `@keyframes` and `transition` pages without `SetTick` can also trigger the direct-viewport path.
+- [x] `P4-1b` Implement `preferDirectViewport` heuristic in `internal/window/replay.go` so dense animated frames bypass 256 px tile-grid baking while idle park and static scroll caching remain intact.
+- [x] `P4-2` Add `internal/window/replay_test.go` cases proving tile bypass activates only when animating above `directViewportDirtyRatio` and returns cleanly to tiles on idle.
+- [x] `P4-3` Run the in-repo Go benchmarks (added in `P1-6`) comparing `OWNFRAME_GPU_BATCH=0` vs `OWNFRAME_GPU_BATCH=1` for 240 and 1,200 animated rects, borders, and transformed cards.
 - [ ] `P4-4` Run the Windows DX11 benchmark before and after, appending results to section 3 (`GPU Vector & Shader Replay Benchmarks`) of `BENCHMARKS.md` using its existing table columns (`Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics`).
 - [ ] `P4-5` Run `make test`, `make test-race`, `make lint`, and `make graphics-check`.
-- [ ] `P4-6` Smoke-test `examples/login`, `examples/codegen`, `examples/animations`, `examples/perf-stress`, and `examples/builder/ui-builder` to verify zero regressions in `ownframegen`, `ui` builder, or Ebiten portability.
+- [x] `P4-6` Smoke-test `examples/login`, `examples/codegen`, `examples/animations`, `examples/perf-stress`, and `examples/builder/ui-builder` to verify zero regressions in `ownframegen`, `ui` builder, or Ebiten portability.

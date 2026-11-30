@@ -26,6 +26,9 @@ type surfaceFrame struct {
 	mode    paintSurface
 	damage  dirtyTaker
 	content image.Point
+	// bypass marks a direct frame chosen over the tile grid because the
+	// animation damages most of the viewport.
+	bypass bool
 }
 
 // drawContent selects a surface once. Both its resources and subsequent
@@ -60,6 +63,9 @@ func (s *shell) replaySurface() surfaceFrame {
 	w, h := s.contentSize()
 	if oversized(w, h) || s.gridTooBig(w, h) || s.windowing() {
 		return surfaceFrame{mode: surfaceViewport, damage: damage}
+	}
+	if s.bypassTiles() {
+		return surfaceFrame{mode: surfaceDirect, damage: damage, bypass: true}
 	}
 	return surfaceFrame{mode: surfaceTiles, damage: damage, content: image.Pt(w, h)}
 }
@@ -156,6 +162,9 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 	case surfaceScaled:
 		s.drawReplayScaled(dst, s.display)
 	case surfaceDirect:
+		if frame.bypass {
+			s.bypass.take(frame.damage, s.visibleRect())
+		}
 		s.directReplay(dst, s.display)
 	}
 }

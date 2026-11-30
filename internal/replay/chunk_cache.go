@@ -314,5 +314,6 @@ func (renderer *Renderer) chunkRaster(d *layout.Display, p *chunkPlan, c *chunkR
 			countOp()
 			renderer.drawOp(img, op, -float64(box.Min.X), -float64(box.Min.Y))
 		}
+		renderer.batch.flush()
 	})
 }

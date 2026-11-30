@@ -175,6 +175,99 @@ func (s *shell) isTicking() bool {
 	return ok && t.Ticking()
 }
 
+// directViewportDirtyRatio is the share of the viewport a frame's damage must
+// cover before an animating page skips the tile grid.
+const directViewportDirtyRatio = 0.50
+
+// motionReporter is the optional screen role that reports running CSS
+// @keyframes or transition motion.
+type motionReporter interface {
+	MotionActive() bool
+}
+
+// motionActive reports automatic CSS motion in flight. A page without the
+// role has none.
+func (s *shell) motionActive() bool {
+	reporter, ok := s.app.(motionReporter)
+
+	return ok && reporter.MotionActive()
+}
+
+// directBypass remembers the damage the last bypassed frame took, so the
+// next frame can tell whether the animation still covers the viewport. The
+// tile grid keeps no such record while it is skipped.
+type directBypass struct {
+	active bool
+	rects  []image.Rectangle
+}
+
+// take records the damage of a bypassed frame, clipped to the viewport. A
+// page that reports no damage list is treated as damaged everywhere.
+func (b *directBypass) take(damage dirtyTaker, view image.Rectangle) {
+	b.rects = b.rects[:0]
+	if damage == nil {
+		b.rects = append(b.rects, view)
+
+		return
+	}
+
+	rects, ok := damage.TakeDirtyRects()
+	if !ok {
+		b.rects = append(b.rects, view)
+
+		return
+	}
+	b.rects = append(b.rects, rects...)
+}
+
+// bypassTiles decides whether this frame paints straight to the screen. The
+// damage that picks it is the last tile frame's, or the last bypassed frame's
+// once the grid is skipped. Static and scrolled pages keep the tile grid.
+func (s *shell) bypassTiles() bool {
+	rects := s.partial.last
+	if s.bypass.active {
+		rects = s.bypass.rects
+	}
+
+	viewW, viewH := s.viewSize()
+	prefer := s.preferDirectViewport(rects, s.visibleRect(), viewW, viewH)
+	if !prefer {
+		s.bypass = directBypass{rects: s.bypass.rects[:0]}
+	} else {
+		s.bypass.active = true
+	}
+
+	return prefer
+}
+
+// preferDirectViewport reports that an animating page damages enough of the
+// viewport for one direct replay to beat repainting and blitting many tiles.
+// dirty are page-space rects, view is the visible page region.
+func (s *shell) preferDirectViewport(dirty []image.Rectangle, view image.Rectangle, viewW, viewH int) bool {
+	if !s.isTicking() && !s.motionActive() {
+		return false
+	}
+
+	viewArea := viewW * viewH
+	if viewArea <= 0 {
+		return false
+	}
+
+	return float64(dirtyArea(dirty, view)) >= float64(viewArea)*directViewportDirtyRatio
+}
+
+// dirtyArea sums the damage inside view. Overlap counts twice, so the sum is
+// capped at the view area.
+func dirtyArea(dirty []image.Rectangle, view image.Rectangle) int {
+	total := 0
+	for _, rect := range dirty {
+		inside := rect.Intersect(view)
+		total += inside.Dx() * inside.Dy()
+	}
+
+	return min(total, view.Dx()*view.Dy())
+}
+
 // viewportPinZ is the z layer of the page's viewport-pinned operations.
 func (s *shell) viewportPinZ() int {
 	if pinner, ok := s.app.(host.ViewportPinner); ok {

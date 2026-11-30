@@ -74,4 +74,8 @@ Putting the GPU batcher inside `internal/replay` (instead of bypassing Blinkless
 - **Zero breaking changes for apps and tools.** `ownframe.Page`, `cmd/ownframegen`, `ui` builders (`ui.Mount`, `*ui.Element`), `components/chadcn`, Blinkless (~600 CSS properties), accessibility bridges (UIA, AT-SPI, TalkBack), IME, forms, and DevTools stay unchanged.
 - **Exact CSS paint order with automatic fallback.** Any op the SDF batcher does not handle (`box-shadow`, `filter`, CSS `linear-gradient`/`radial-gradient`, `clip-path`, elliptical corners, dashed borders, SVG paths, text, images, blend/isolation layers, 3D projective transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in order. Because `box-shadow`, gradients, and `clip-path` are common in `components/chadcn`, the fallback path stays first-class.
 
+## 5. Status
+
+The batcher is implemented in `internal/replay` (`sdf_rect.kage`, `sdf_rect_corners.kage`, `gpu_batch.go`, `gpu_batch_ops.go`) and the tile bypass in `internal/window/replay.go`. `OWNFRAME_GPU_BATCH=0` turns the batcher off for A/B comparison, and the DevTools Frame tab shows `GPU batch quads`, `GPU batch flushes` and `GPU fallback ops`. First measurements on Linux software OpenGL are in `BENCHMARKS.md` (section 3). Open items are tracked in the plan.
+
 For the full phase-wise implementation checklist, shader design, and verification gates, see [plans/v0.0.13/gpu-batched-replay/README.md](../plans/v0.0.13/gpu-batched-replay/README.md).

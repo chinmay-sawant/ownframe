@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/replay/renderer.go`, `internal/replay/draw.go`, `internal/replay/shapes.go`, `internal/replay/borders.go`
-> **Status:** Open
+> **Status:** Complete except `P2-4` (the existing GPU pixel suite has not been run since the integration)
 
 ---
 
@@ -117,11 +117,22 @@ Always call `defer renderer.batch.flush()` at the entry point of `paintDisplay`,
 
 ---
 
+## Implementation notes (as built)
+
+- **Classification is pure.** `classifyBatch(op)` in `gpu_batch_ops.go` returns a `batchClass` (sharp fill, rounded fill, per-corner fill, stroke, masked stroke, line, transformed fill, transformed stroke, or none). `tryBatchOp` switches on it, and `runBatchable` (P2-6) asks the same question for a whole chunk without queueing anything.
+- **Flush barriers sit at scope ends, not around every op.** `drawOpAt` flushes before any op the batcher rejects. The owners of draw loops (`paintDisplay`, `paintChunked`, `paintTileRects`, the four `Draw*Layers` entry points, `drawGroupedLayers`, the chunk bake closures and `drawLayerBake`) flush when they finish. Anything that reads or blits a finished image flushes first: chunk blits, `drawLayerPose`, and `paintGroup` before the backdrop filter and before the composite.
+- **Counters.** `Renderer.BatchStats()` returns `BatchedQuads`, `BatchFlushes` and `FallbackOps`. They show in the DevTools Frame tab (`GPU batch quads`, `GPU batch flushes`, `GPU fallback ops`) and in `/debug/state` under `rendering` in `ownframe_debug` builds.
+- **Kill switch.** `OWNFRAME_GPU_BATCH=0` is read once at start. `Renderer.SetBatching` switches one renderer for A/B runs and benchmarks.
+- **Chunks (P2-6).** A run whose ops are all batchable skips its baked chunk and draws directly. One batched call costs the same as the chunk blit, merges with its neighbours, and needs no offscreen texture.
+- **Example smoke runs (P2-5).** `login`, `codegen`, `ui-builder` and `loglens` ran one at a time in Xvfb for 8 s with `OWNFRAME_GPU_BATCH=1` and `0`. The page pixels match; the only differences were the DevTools dock's live timing numbers and the window size `ui-builder` opened at. Batched counters from `/debug/state`: `codegen` 132 quads in 16 flushes (49 fallback ops), `ui-builder` 162 in 6 (135), `loglens` 622 in 84 (274), and `login` 36 in 10 (12).
+
+---
+
 ## Checklist
 
-- [ ] `P2-1` Add `batch rectBatch` field to `replay.Renderer` in `internal/replay/renderer.go`.
-- [ ] `P2-2` Add `tryBatchOp` and `batch.flush()` barriers in `internal/replay/draw.go` across `paintDisplay`, `drawRunDirect`, `tileChunkRaster`, and `paintLayer`.
-- [ ] `P2-3` Add `OWNFRAME_GPU_BATCH=0` opt-out toggle and expose `BatchedQuads` / `BatchFlushes` counters for benchmark verification.
+- [x] `P2-1` Add `batch rectBatch` field to `replay.Renderer` in `internal/replay/renderer.go`.
+- [x] `P2-2` Add `tryBatchOp` and `batch.flush()` barriers in `internal/replay/draw.go` across `paintDisplay`, `drawRunDirect`, `tileChunkRaster`, and `paintLayer`.
+- [x] `P2-3` Add `OWNFRAME_GPU_BATCH=0` opt-out toggle and expose `BatchedQuads` / `BatchFlushes` counters for benchmark verification.
 - [ ] `P2-4` Run existing `internal/replay` GPU pixel suite (`gpu_pixels_test.go`, `gpu_alpha_pixels_test.go`, `quarter_turn_gpu_test.go`, `layer_test.go`) and verify zero regressions.
-- [ ] `P2-5` Verify `examples/login`, `examples/codegen`, `examples/builder/ui-builder`, and `examples/builder/loglens` render pixel-for-pixel within AA tolerance against `OWNFRAME_GPU_BATCH=0`.
-- [ ] `P2-6` Verify `chunk_cache.go` interaction: skip baking tiny single-color rect runs into offscreen chunk images when `rectBatch` can draw them directly in 1 call (eliminates offscreen texture churn).
+- [x] `P2-5` Verify `examples/login`, `examples/codegen`, `examples/builder/ui-builder`, and `examples/builder/loglens` render pixel-for-pixel within AA tolerance against `OWNFRAME_GPU_BATCH=0`.
+- [x] `P2-6` Verify `chunk_cache.go` interaction: skip baking tiny single-color rect runs into offscreen chunk images when `rectBatch` can draw them directly in 1 call (eliminates offscreen texture churn).

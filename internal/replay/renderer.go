@@ -20,11 +20,40 @@ type Renderer struct {
 	plans    planCache
 	layers   layerStore
 	backdrop backdropState
+	batch    rectBatch
+}
+
+// clipImage returns dst clipped to rect and registers the clip with the
+// batcher, so quads fully inside rect join the parent's batch.
+func (renderer *Renderer) clipImage(dst *ebiten.Image, rect image.Rectangle) (*ebiten.Image, bool) {
+	clip, ok := dst.SubImage(rect).(*ebiten.Image)
+	if !ok {
+		return nil, false
+	}
+	renderer.batch.registerClip(clip, dst, rect)
+
+	return clip, true
+}
+
+// BatchStats returns the rect batcher counters since the last reset.
+func (renderer *Renderer) BatchStats() BatchStats { return renderer.batch.stats }
+
+// ResetBatchStats zeroes the rect batcher counters.
+func (renderer *Renderer) ResetBatchStats() { renderer.batch.stats = BatchStats{} }
+
+// SetBatching turns the GPU rect batcher on or off for this renderer. It
+// exists for A/B comparison and benchmarks; OWNFRAME_GPU_BATCH=0 turns it
+// off for the process.
+func (renderer *Renderer) SetBatching(on bool) {
+	renderer.batch.flush()
+	renderer.batch.off = !on
 }
 
 // Close releases retained GPU images and forgets cached plans and fonts.
 // It is idempotent. A subsequent draw can reuse the renderer with empty caches.
 func (renderer *Renderer) Close() {
+	renderer.batch.release()
+
 	renderer.rasters.mu.Lock()
 	for _, img := range renderer.rasters.entries {
 		img.Deallocate()
@@ -96,6 +125,7 @@ const (
 // than the pages it holds. Call on the owning Ebiten loop, like Close. It is
 // idempotent: a renderer that already idles releases nothing further.
 func (renderer *Renderer) SetIdle() {
+	renderer.batch.release()
 	renderer.rasters.releaseIdle()
 	renderer.corners.releaseIdle()
 	renderer.textRuns.releaseIdle()
@@ -330,7 +360,7 @@ func (renderer *Renderer) DrawRectUnfixedZ(dst *ebiten.Image, d *layout.Display,
 		return
 	}
 
-	clip, ok := dst.SubImage(rect).(*ebiten.Image)
+	clip, ok := renderer.clipImage(dst, rect)
 	if !ok {
 		return
 	}

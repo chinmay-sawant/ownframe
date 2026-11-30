@@ -47,7 +47,7 @@ func (renderer *Renderer) DrawRects(dst *ebiten.Image, display *layout.Display, 
 				continue
 			}
 
-			clip, ok := dst.SubImage(rect).(*ebiten.Image)
+			clip, ok := renderer.clipImage(dst, rect)
 			if !ok {
 				continue
 			}

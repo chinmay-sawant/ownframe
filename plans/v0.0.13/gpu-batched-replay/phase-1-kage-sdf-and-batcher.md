@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/replay/sdf_rect.kage`, `internal/replay/gpu_batch.go`, `internal/replay/gpu_batch_test.go`, `internal/replay/gpu_batch_pixels_test.go`
-> **Status:** Open
+> **Status:** Complete except `P1-0b` (Android OpenGL ES run needs a device)
 
 ---
 
@@ -227,12 +227,24 @@ func (b *rectBatch) flush() {
 
 ---
 
+## Implementation notes (as built)
+
+The reference snippets above are the design sketch. The code in `internal/replay` differs in three ways that came out of the pixel parity test:
+
+- **Premultiplied color.** `rgba(op)` returns premultiplied RGBA, so `pushQuad` takes premultiplied color and the shader returns `col * cov`.
+- **Straight stroke edges are not anti-aliased, and they use the legacy half-open band `(low, high]`.** The legacy `strokeRectNineSlice` fills straight edges with non-AA `vector.FillRect`, so a 1 px border is one crisp pixel row. A centered SDF band splits it 50/50 across two rows. The shader anti-aliases only the corner arc zone (`q.x > 0 && q.y > 0`) and covers straight edges by pixel center. A center exactly on the band edge goes to the +x/+y side, which is the legacy tie rule (top and left edges inside the box, bottom and right outside).
+- **Sharp edges on a pixel centre move by 1/8 px.** The legacy non-anti-aliased fill includes the pixel centred on a quad's high edge and excludes the one on its low edge; GPU rasterizers do the opposite. `tieEdge` nudges only edges that sit within 1/1024 px of a pixel centre. The nudge has to exceed the vertex snap grid: 1/256 px on llvmpipe, but 1/16 px on WebGL (ANGLE), where a 1/64 px nudge was swallowed. `TestGPUTieEdgesMatchLegacyFill` pins it.
+- **`pushQuad` returns `bool`.** It returns `false` when the shader failed to compile, so the Phase 2 caller can fall back to the legacy painter. `appendQuad` holds the GPU-free vertex packing so it is unit-testable and allocation-free.
+
+---
+
 ## Checklist
 
-- [ ] `P1-0` Cross-backend spike: run a minimal `DrawTrianglesShader` test confirming `ebiten.Vertex.Custom0..3`, Kage `discard()`, `//kage:unit pixels`, and `uint16` index buffers on Linux OpenGL, Android GLES, and WebGL (Windows DirectX 11 was already verified on Ebiten `v2.10.6`).
-- [ ] `P1-1` Add `internal/replay/sdf_rect.kage` using `//kage:unit pixels` with `sdRoundedBox`, centered stroke shell, sharp rect fast branch, and premultiplied alpha output.
-- [ ] `P1-2` Implement `rectBatch` in `internal/replay/gpu_batch.go` with lazy shader compilation, reusable `[]ebiten.Vertex`, grow-on-demand `[]uint16` index table, and `maxBatchQuads = 4096` auto-flush.
-- [ ] `P1-3` Add `internal/replay/gpu_batch_test.go` covering index generation, `maxBatchQuads` chunk boundaries, `dst` target switches, and zero-alloc `testing.AllocsPerRun` after warmup.
-- [ ] `P1-4` Add `internal/replay/gpu_batch_pixels_test.go` comparing batched Kage SDF pixels against existing `fillRect` and `drawStrokeRect` for opaque rects, translucent rects, pills (`r = h/2`), circles (`w == h, r = w/2`), and 1 px to 4 px uniform borders. (Asymmetric 4-corner radii stay deferred to Phase 3 `P3-1`.)
-- [ ] `P1-5` Wire `rectBatch` lifecycle into `Renderer.Close()` and `Renderer.SetIdle()` (release vertex slice backing memory on idle park, keep compiled shader singleton).
-- [ ] `P1-6` Check in the reproducible 240-element and 1,200-element animated benchmark scene (under `internal/replay/bench_test.go` or `examples/perf-benchmarks/`) before starting Phase 2 so every subsequent phase measures against the same in-repo workload.
+- [x] `P1-0a` Cross-backend spike on Linux OpenGL and WebGL: `TestGPURectBatchParity` and `TestGPUTieEdgesMatchLegacyFill` pass on desktop OpenGL (Xvfb, llvmpipe) and in a `js/wasm` build run in headless Chrome (ANGLE/SwiftShader WebGL), covering `ebiten.Vertex.Custom0..3`, Kage `discard()`, `//kage:unit pixels`, and `uint16` index buffers (Windows DirectX 11 was already verified on Ebiten `v2.10.6`).
+- [ ] `P1-0b` Run the same two tests on Android OpenGL ES. Not done: this machine has the Android SDK but no emulator image and no attached device (`adb devices` is empty).
+- [x] `P1-1` Add `internal/replay/sdf_rect.kage` using `//kage:unit pixels` with `sdRoundedBox`, centered stroke shell, sharp rect fast branch, and premultiplied alpha output.
+- [x] `P1-2` Implement `rectBatch` in `internal/replay/gpu_batch.go` with lazy shader compilation, reusable `[]ebiten.Vertex`, grow-on-demand `[]uint16` index table, and `maxBatchQuads = 4096` auto-flush.
+- [x] `P1-3` Add `internal/replay/gpu_batch_test.go` covering index generation, `maxBatchQuads` chunk boundaries, `dst` target switches, and zero-alloc `testing.AllocsPerRun` after warmup.
+- [x] `P1-4` Add `internal/replay/gpu_batch_pixels_test.go` comparing batched Kage SDF pixels against existing `fillRect` and `drawStrokeRect` for opaque rects, translucent rects, pills (`r = h/2`), circles (`w == h, r = w/2`), and 1 px to 4 px uniform borders. (Asymmetric 4-corner radii stay deferred to Phase 3 `P3-1`.)
+- [x] `P1-5` Wire `rectBatch` lifecycle into `Renderer.Close()` and `Renderer.SetIdle()` (release vertex slice backing memory on idle park, keep compiled shader singleton).
+- [x] `P1-6` Check in the reproducible 240-element and 1,200-element animated benchmark scene (`internal/replay/gpu_batch_bench_test.go`, `BenchmarkGPUBatchedReplay`) before starting Phase 2 so every subsequent phase measures against the same in-repo workload.

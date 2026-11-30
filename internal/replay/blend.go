@@ -425,6 +425,8 @@ func (renderer *Renderer) paintGroup(dst *ebiten.Image, d *layout.Display, n *gr
 	if !ok {
 		return
 	}
+	// Queued quads belong under the group, and the backdrop filter reads dst.
+	renderer.batch.flush()
 	if n.hasBackdrop && n.hasBackdropBox {
 		renderer.applyBackdropFilter(dst, d, n, base)
 	}
@@ -439,6 +441,8 @@ func (renderer *Renderer) paintGroup(dst *ebiten.Image, d *layout.Display, n *gr
 	}
 
 	renderer.paintItems(layer, d, n, inner, true)
+	// The blur, mask and composite below read the finished layer.
+	renderer.batch.flush()
 	if n.hasFilterBlur {
 		renderer.applyGroupFilterBlur(layer, n.filterBlurPx)
 	}
@@ -499,6 +503,7 @@ func (renderer *Renderer) paintDisplay(dst *ebiten.Image, d *layout.Display, pic
 	if dst == nil || d == nil {
 		return
 	}
+	defer renderer.batch.flush()
 
 	if !hasGroups(d) {
 		for _, i := range d.Order {

@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Target files:** `internal/replay/sdf_rect.kage`, `internal/replay/gpu_batch.go`, `internal/replay/draw.go`, `internal/replay/xform.go`
-> **Status:** Open
+> **Status:** Complete except `P3-6` (example flush counts and visual comparison on `examples/animations` and `examples/motion-conformance`)
 
 ---
 
@@ -77,11 +77,21 @@ When scrolling containers or overflow boxes clip child ops:
 
 ---
 
+## Implementation notes (as built)
+
+- **Per-corner radii** use the dedicated `sdf_rect_corners.kage` shader. Radii pack two per float in quarter pixels, 9 bits each (up to 127.75 px), so a packed value stays under 2^18 and survives interpolation across the quad. A radius that does not fit falls back to the legacy painter. Per-corner **borders** (asymmetric radii on a stroke) stay on the legacy painter, because the corners shader has no slot for a stroke width.
+- **Transforms** go through `pushTransformed`. The matrix must be a similarity (rotation, mirror and uniform scale); the SDF cannot follow a skew or non-uniform scale, so those fall back. The quad corners go through the matrix on the CPU. `SrcX/SrcY`, size, radius and stroke width are scaled by the matrix scale, so the shader's 1 px ramp is 1 device pixel at any zoom. A negative stroke-width slot marks a transformed quad, which anti-aliases every edge (a rotated edge never lands on whole pixels). Ops with a recorded overflow clip, projective transforms, lines and masked borders fall back.
+- **Masked sharp borders** become 1 to 4 plain quads with the same corner joins as `strokeMaskedSides`.
+- **Clip containment.** `Renderer.clipImage` wraps `SubImage` at the call sites that clip a dirty rect, and registers the clip with the batcher. A quad whose padded bounds sit inside the clip draws to the parent image, so a run of dirty rects shares one batch; a quad that crosses the clip keeps the clipped image.
+- **Tests.** `TestGPURectBatchParity` paints three whole displays with the batcher on and off: a mixed page (per-corner chat bubble, an elliptical fill that must fall back between batched fills, masked borders, lines, a sharp border), rotated and scaled rounded fills and borders, and each page again clipped to a dirty rect. It also pins flush counts: the mixed page needs one fallback and at most three flushes, and the transformed page has no fallbacks.
+
+---
+
 ## Checklist
 
-- [ ] `P3-1` Support 4 independent circular corner radii (`rTL, rTR, rBR, rBL`) via a dedicated `sdf_rect_corners.kage` variant (or 9-bit integer packing capped at 511 px with fallback) without exceeding `float32` exact integer range.
-- [ ] `P3-2` Add vertex-space 2D affine transform packing (`pushTransformedQuad`) for `DisplayOpFillRect` and `DisplayOpStrokeRect` when `ProjectiveTransformValue()` is absent.
-- [ ] `P3-3` Batch sharp masked borders (`op.StrokeMask != 0`, `rx == 0 && ry == 0`) as 1 to 4 straight quads inside `rectBatch`.
-- [ ] `P3-4` Add clip-containment fast path so ops fully inside an overflow clip rect stay in the active batch without `SubImage` flushes.
-- [ ] `P3-5` Add GPU pixel tests for rotated rounded rects, scaled pills, asymmetric chat-bubble corners, and clipped list rows against the legacy path.
+- [x] `P3-1` Support 4 independent circular corner radii (`rTL, rTR, rBR, rBL`) via a dedicated `sdf_rect_corners.kage` variant (or 9-bit integer packing capped at 511 px with fallback) without exceeding `float32` exact integer range.
+- [x] `P3-2` Add vertex-space 2D affine transform packing (`pushTransformedQuad`) for `DisplayOpFillRect` and `DisplayOpStrokeRect` when `ProjectiveTransformValue()` is absent.
+- [x] `P3-3` Batch sharp masked borders (`op.StrokeMask != 0`, `rx == 0 && ry == 0`) as 1 to 4 straight quads inside `rectBatch`.
+- [x] `P3-4` Add clip-containment fast path so ops fully inside an overflow clip rect stay in the active batch without `SubImage` flushes.
+- [x] `P3-5` Add GPU pixel tests for rotated rounded rects, scaled pills, asymmetric chat-bubble corners, and clipped list rows against the legacy path.
 - [ ] `P3-6` Verify `examples/animations` and `examples/motion-conformance` show reduced batch flush counts and identical visual output.
