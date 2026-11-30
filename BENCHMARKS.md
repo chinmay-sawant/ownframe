@@ -113,6 +113,21 @@ This document records the empirical performance metrics, memory allocation reduc
 | ---: | ---: | ---: | ---: |
 | 240 | `9.8 FPS` (23 samples) | **`88.3 FPS`** (26) | **9.0x** |
 
+#### Windows DirectX 11, example pages (`examples/animations`, `examples/motion-conformance`, 2026-12-01)
+
+*The two CSS-motion example pages, run with the GPU batcher on at the default setting and uncapped, 144 Hz monitor, about 11 s each; FPS and counters read from `/debug/state` (`run-animations-fps.bat`). Draw and work are the per-frame times the window reports. Flushes and legacy-painted ops are per presented frame, from the cumulative counters. A legacy comparison was not run on Windows for these pages.*
+
+| Example | Cap | FPS | Draw | Other work | Flushes / frame | Legacy-painted ops / frame | Quads / flush |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `animations` | `-maxfps 0` (monitor) | **144** | 0.00 ms | 1.15 ms | 6.6 | 7.6 | 2.6 |
+| `animations` | `-maxfps -1` (uncapped) | **657** | 0.53 ms | 0.53 ms | 6.4 | 7.4 | 2.7 |
+| `motion-conformance` | `-maxfps 0` (monitor) | **144** | 0.56 ms | 0.00 ms | 22.0 | 41.0 | 5.4 |
+| `motion-conformance` | `-maxfps -1` (uncapped) | **544** | 0.51 ms | 0.00 ms | 24.6 | 44.3 | 5.3 |
+
+- **Both pages hold the monitor rate** and have about 4x headroom uncapped. A run on WSLg read 60 FPS because the WSLg screen is 60 Hz, not because of the painter.
+- **Draw is about 0.5 ms a frame.** What remains per frame is draw submissions: text between boxes ends each batch, so `motion-conformance` still flushes 22 times and paints 41 ops the legacy way each frame.
+- **Phase 3 saves nothing on these pages.** Turning off per-corner radii, masked borders, transforms and clip containment leaves flushes per frame unchanged (see the Phase 3 note in `plans/v0.0.13/gpu-batched-replay/`).
+
 Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
 
 ---
