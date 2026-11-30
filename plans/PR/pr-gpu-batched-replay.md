@@ -147,15 +147,15 @@ Windows DirectX 11, visible window, -maxfps -1 (examples/gpu-bench -auto)
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
 | `.bat` | 1 | 92 | 0 |
-| `.go` | 39 | 2888 | 79 |
+| `.go` | 40 | 2903 | 80 |
 | `.gradle` | 4 | 42 | 0 |
 | `.jar` | 1 | Binary | Binary |
 | `.java` | 1 | 37 | 0 |
 | `.json` | 1 | 1 | 0 |
 | `.kage` | 2 | 100 | 0 |
-| `.md` | 12 | 1000 | 0 |
+| `.md` | 12 | 1026 | 0 |
 | `.properties` | 2 | 7 | 0 |
 | `.sh` | 1 | 2 | 0 |
 | `.xml` | 1 | 19 | 0 |
 | No extension | 2 | 256 | 0 |
-| **Total** | **67** | **4444** | **79** |
+| **Total** | **68** | **4485** | **80** |
