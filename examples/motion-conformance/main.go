@@ -19,6 +19,7 @@ func main() {
 	webMode := flag.Bool("web", false, "serve the picture in a browser on -addr")
 	addr := flag.String("addr", "127.0.0.1:8143", "listen address for -web")
 	debugAddr := flag.String("debug-addr", "", "serve window profiling on this loopback address (off by default; needs -tags ownframe_debug)")
+	maxFPS := flag.Int("maxfps", 0, "present cap: 0 paces to the monitor refresh rate (the default), -1 is uncapped, 30 to 1000 is an explicit cap")
 	flag.Parse()
 
 	p, err := newPage()
@@ -36,7 +37,7 @@ func main() {
 		return
 	}
 
-	if err := ownframe.RunWithOptions(ctx, p, ownframe.WindowOptions{DebugAddr: *debugAddr}); err != nil {
+	if err := ownframe.RunWithOptions(ctx, p, ownframe.WindowOptions{DebugAddr: *debugAddr, MaxFPS: *maxFPS}); err != nil {
 		log.Fatal(err)
 	}
 }
