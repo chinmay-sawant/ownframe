@@ -2,14 +2,13 @@ module github.com/chinmay-sawant/ownframe/examples
 
 go 1.26.11
 
-// The require pins the published ownframe tag v0.0.10. Keep the blinkless
-// version equal to the root go.mod. During development, re-add
-// `replace github.com/chinmay-sawant/ownframe => ../` and drop it again when
-// tagging examples/vX.Y.Z after the library tag.
+// This pins the latest published OwnFrame tag for standalone GOWORK=off
+// builds. In-repo development uses the root module listed in go.work. Keep
+// the blinkless version equal to the root go.mod.
 require (
 	github.com/brianvoe/gofakeit/v7 v7.18.0
-	github.com/chinmay-sawant/blinkless v0.1.13-0.20261129110159-ff0226c154e0
-	github.com/chinmay-sawant/ownframe v0.0.10
+	github.com/chinmay-sawant/blinkless v0.1.13-0.20261130063915-6473d7cd4a54
+	github.com/chinmay-sawant/ownframe v0.0.11
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
 	github.com/jackc/pgx/v5 v5.9.2
@@ -66,7 +65,3 @@ require (
 	modernc.org/token v1.1.0 // indirect
 	star-tex.org/x/tex v0.7.1 // indirect
 )
-
-replace github.com/chinmay-sawant/blinkless => ../../blinkless
-
-replace github.com/chinmay-sawant/ownframe => ../

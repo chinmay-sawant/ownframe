@@ -55,14 +55,14 @@ The longer list is [plans/v0.0.3/prod-ready-task/field-go-practices.md](plans/v0
 
 ## Tagging the library and the examples module
 
-`examples/go.mod` `replace`s `github.com/chinmay-sawant/ownframe` with `../` so a `GOWORK=off` build in this checkout uses the parent, not the published tag. Keep the blinkless version in `examples/go.mod` equal to the root `go.mod`.
+`examples/go.mod` pins the latest published `github.com/chinmay-sawant/ownframe` tag for standalone builds. The repository's `go.work` uses the root module during in-repo development, so do not add a local path replacement. Keep the blinkless version in `examples/go.mod` equal to the root `go.mod`.
 
 Two-step tag:
 
 1. Tag the library `vX.Y.Z`.
-2. Bump the examples require to that tag, drop the relative replace, and tag `examples/vX.Y.Z`.
+2. Bump the examples require to that tag, run `GOWORK=off go -C examples mod tidy`, and tag `examples/vX.Y.Z`.
 
-A tagged examples module on the proxy cannot keep `replace => ../`. Keep the replace on the development branch after the tag rewrite.
+Keep local path replacements out of both module manifests. The workspace supplies the root module during in-repo development.
 
 ## Features and demos
 
