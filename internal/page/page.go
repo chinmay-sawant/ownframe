@@ -119,6 +119,7 @@ type Page struct {
 	devtools         bool
 	perf             bool
 	perfOptIn        bool
+	gpuBatchOff      atomic.Bool
 	motion           *motion.Runtime
 	motionIndex      *motion.Index
 	animationsOff    bool

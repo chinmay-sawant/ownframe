@@ -156,8 +156,11 @@ func decodedImage(op *layout.DisplayOp) *ebiten.Image {
 	return defaultRenderer.decodedImage(op)
 }
 
+// drawOp paints one op and flushes the batch, like each production scope that
+// draws ops does when it ends.
 func drawOp(dst *ebiten.Image, op *layout.DisplayOp, dx, dy float64) {
 	defaultRenderer.drawOp(dst, op, dx, dy)
+	defaultRenderer.batch.flush()
 }
 
 func drawTextRun(dst *ebiten.Image, face *text.GoTextFace, content string, x, y float64, op *layout.DisplayOp) {

@@ -611,6 +611,11 @@ func (p *Page) Transitions() bool { return !p.transitionsOff }
 // Motion returns the automatic CSS motion counters.
 func (p *Page) Motion() MotionStats { return p.motion.Stats() }
 
+// MotionActive reports that automatic CSS motion is still running: the last
+// step found a player with work left. The window reads it to choose between
+// the tile grid and a direct replay.
+func (p *Page) MotionActive() bool { return p.motion != nil && p.motion.Stats().Active > 0 }
+
 // triggerPressState records the box whose animation-trigger entry actions
 // fired on a pointer press. The click that follows the same gesture must not
 // fire them a second time, and the release fires the exit actions for the same

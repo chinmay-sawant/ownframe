@@ -25,6 +25,8 @@ REQUIRED_TESTS = {
     "TestThemeToggleMidTransitionPixels",
     "TestManagedInteractionsNative",
     "TestGPUVisibleParity",
+    "TestGPURectBatchParity",
+    "TestGPUTieEdgesMatchLegacyFill",
     "TestDrawPaintsVerticalThumb",
     "TestScrollbarThumbStaysOnePiece",
     "TestWindowSharedHeaderPixels",

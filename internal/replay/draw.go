@@ -89,6 +89,7 @@ func (renderer *Renderer) tileChunkRaster(d *layout.Display, p *chunkPlan, c *ch
 			countOp()
 			renderer.drawOp(img, op, -float64(box.Min.X), -float64(box.Min.Y))
 		}
+		renderer.batch.flush()
 	})
 
 	if !hit {
@@ -107,7 +108,7 @@ func (renderer *Renderer) paintTileRun(dst *ebiten.Image, d *layout.Display, p *
 		return
 	}
 
-	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) {
+	if !shared || tx != math.Trunc(tx) || ty != math.Trunc(ty) || !runOpaque(c) || renderer.runBatchable(c) {
 		renderer.drawRunDirect(dst, c, pick)
 
 		return
@@ -123,6 +124,7 @@ func (renderer *Renderer) paintTileRun(dst *ebiten.Image, d *layout.Display, p *
 	opts := &ebiten.DrawImageOptions{}
 	opts.GeoM.Translate(float64(e.box.Min.X)+tx, float64(e.box.Min.Y)+ty)
 	countBlit()
+	renderer.batch.flush()
 	dst.DrawImage(e.img, opts)
 }
 
@@ -135,6 +137,7 @@ func (renderer *Renderer) paintTileRects(dst *ebiten.Image, d *layout.Display, p
 	if dst == nil || d == nil || p == nil || len(rects) == 0 {
 		return
 	}
+	defer renderer.batch.flush()
 
 	ppt := d.PointsPerPixel
 	seen := make([]int, len(p.items))
@@ -146,7 +149,7 @@ func (renderer *Renderer) paintTileRects(dst *ebiten.Image, d *layout.Display, p
 			continue
 		}
 
-		clip, ok := dst.SubImage(clipped).(*ebiten.Image)
+		clip, ok := renderer.clipImage(dst, clipped)
 		if !ok {
 			continue
 		}
@@ -277,6 +280,15 @@ func (renderer *Renderer) drawOpInLayer(dst *ebiten.Image, op *layout.DisplayOp,
 }
 
 func (renderer *Renderer) drawOpAt(dst *ebiten.Image, op *layout.DisplayOp, dx, dy float64) {
+	if renderer.tryBatchOp(dst, op, dx, dy) {
+		return
+	}
+
+	// Anything the batcher cannot take paints the legacy way, after the
+	// queued quads, so CSS paint order holds.
+	renderer.batch.flush()
+	renderer.batch.stats.FallbackOps++
+
 	if _, ok := textProjection(op); ok {
 		renderer.drawXformText(dst, op, dx, dy)
 		return

@@ -713,6 +713,7 @@ func (renderer *Renderer) DrawVisibleUnfixedZLayers(dst *ebiten.Image, d *layout
 	if dst == nil || d == nil {
 		return
 	}
+	defer renderer.batch.flush()
 	frame := &renderer.layers.frame
 	if frame.display != d || len(frame.active) == 0 {
 		renderer.DrawVisibleUnfixedZ(dst, d, dx, dy, z)
@@ -751,6 +752,7 @@ func (renderer *Renderer) DrawRectUnfixedZLayers(dst *ebiten.Image, d *layout.Di
 	if dst == nil || d == nil {
 		return
 	}
+	defer renderer.batch.flush()
 	frame := &renderer.layers.frame
 	if frame.display != d || len(frame.active) == 0 {
 		renderer.DrawRectUnfixedZ(dst, d, rect, z)
@@ -763,7 +765,7 @@ func (renderer *Renderer) DrawRectUnfixedZLayers(dst *ebiten.Image, d *layout.Di
 		return
 	}
 
-	clip, ok := dst.SubImage(rect).(*ebiten.Image)
+	clip, ok := renderer.clipImage(dst, rect)
 	if !ok {
 		return
 	}
@@ -802,6 +804,7 @@ func (renderer *Renderer) DrawVisibleUnfixedZBackground(dst *ebiten.Image, d *la
 	if dst == nil || d == nil {
 		return
 	}
+	defer renderer.batch.flush()
 
 	frame := &renderer.layers.frame
 	if frame.display != d || len(frame.active) == 0 {
@@ -837,6 +840,7 @@ func (renderer *Renderer) DrawVisibleUnfixedZBackground(dst *ebiten.Image, d *la
 // at their first paint rank.
 func (renderer *Renderer) drawGroupedLayers(dst *ebiten.Image, d *layout.Display,
 	frame *layerFrame, rect image.Rectangle, dx, dy float64, z int, drawLayers bool) {
+	defer renderer.batch.flush()
 	root := renderer.planFor(d)
 	ppt := d.PointsPerPixel
 	pick := func(op *layout.DisplayOp) (float64, float64, bool) {
@@ -918,6 +922,7 @@ func (renderer *Renderer) drawLayerPose(dst *ebiten.Image, d *layout.Display, la
 			dst = sub
 		}
 	}
+	renderer.batch.flush()
 	countBlit()
 	compositeLayerPose(dst, layer.Tex, layerGeoM(layer, d, dx, dy), layer.Alpha, layer.Mode)
 }

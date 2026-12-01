@@ -1,0 +1,60 @@
+//kage:unit pixels
+package main
+
+// Fragment draws one box per quad. srcPos is the pixel position inside the
+// box (0..W, 0..H), custom holds W, H, the corner radius and the stroke
+// width. The vertex colour is premultiplied, as rgba(op) returns it, so
+// coverage scales all four channels.
+//
+// custom.w is the stroke width, 0 for a fill. A negative value marks a
+// transformed quad: every edge is anti-aliased because a rotated edge never
+// lands on whole pixels. A transformed fill stores -0.001.
+func Fragment(dstPos vec4, srcPos vec2, col vec4, custom vec4) vec4 {
+	size := custom.xy
+	radius := custom.z
+	smooth := custom.w < 0.0
+	strokeW := abs(custom.w)
+
+	halfSize := size * 0.5
+	p := srcPos - halfSize
+	r := min(radius, min(halfSize.x, halfSize.y))
+
+	// Exact signed distance to the rounded box: negative inside, zero on
+	// the edge. q.x > 0 and q.y > 0 only inside a corner arc zone.
+	q := abs(p) - halfSize + vec2(r, r)
+	d := min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0, 0.0))) - r
+
+	cov := 1.0
+	if strokeW > 0.01 {
+		// The stroke is centred on the box edge, like strokeRectNineSlice.
+		sd := abs(d) - strokeW*0.5
+		if smooth || (r > 0.0 && q.x > 0.0 && q.y > 0.0) {
+			// Corner arcs and rotated edges are anti-aliased.
+			cov = 1.0 - smoothstep(-0.5, 0.5, sd)
+		} else {
+			// Straight edges are not: like the legacy fills they cover a
+			// pixel whose centre is in the half-open band (low, high]. A
+			// centre exactly on the low edge is out and on the high edge in,
+			// so the top and left bands sit inside the box and the bottom
+			// and right bands outside it. eps absorbs interpolation error.
+			eps := 0.001
+			h := strokeW * 0.5
+			inX := p.x > -halfSize.x-h+eps && p.x <= halfSize.x+h+eps
+			inY := p.y > -halfSize.y-h+eps && p.y <= halfSize.y+h+eps
+			bandX := (p.x > -halfSize.x-h+eps && p.x <= -halfSize.x+h+eps) || (p.x > halfSize.x-h+eps && p.x <= halfSize.x+h+eps)
+			bandY := (p.y > -halfSize.y-h+eps && p.y <= -halfSize.y+h+eps) || (p.y > halfSize.y-h+eps && p.y <= halfSize.y+h+eps)
+			cov = 0.0
+			if (bandX && inY) || (bandY && inX) {
+				cov = 1.0
+			}
+		}
+	} else if r > 0.0 || smooth {
+		cov = 1.0 - smoothstep(-0.5, 0.5, d)
+	}
+
+	if cov <= 0.001 {
+		discard()
+	}
+
+	return col * cov
+}

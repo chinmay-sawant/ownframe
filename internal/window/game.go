@@ -63,6 +63,7 @@ func newShell(ctx context.Context, app host.Screen) *shell {
 
 type shell struct {
 	renderer    replay.Renderer
+	bypass      directBypass
 	transparent bool
 	interactive func(int, int) bool
 	draggable   func(int, int) bool

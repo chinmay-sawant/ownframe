@@ -182,6 +182,25 @@ func (w Window) DevTools() bool {
 	return p != nil && p.DevTools()
 }
 
+// SetGPUBatching turns the GPU rect batcher on or off for this page's window.
+// It is on by default. The window applies the choice on its next frame, so an
+// app can switch live to compare the batched and per-op painters; the
+// OWNFRAME_GPU_BATCH=0 environment variable turns it off for the process.
+func (w Window) SetGPUBatching(on bool) {
+	p := innerPage(w.page)
+	if p == nil {
+		return
+	}
+	p.SetGPUBatching(on)
+}
+
+// GPUBatching reports whether the window batches rect draws.
+func (w Window) GPUBatching() bool {
+	p := innerPage(w.page)
+
+	return p != nil && p.GPUBatching()
+}
+
 // Minimize minimizes the desktop window bound to this page. It does nothing
 // when this page is not bound to an active desktop run loop, so pages shared
 // with Serve, tests, or web can wire it unconditionally.

@@ -490,6 +490,7 @@ func (store *layerStore) bakeOp(renderer *Renderer, img *ebiten.Image, op *layou
 	}
 	countOp()
 	renderer.drawOp(img, op, dx, dy)
+	renderer.batch.flush()
 }
 
 // evictLRU drops the least recently used entry that is not protected. It

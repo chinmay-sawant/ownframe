@@ -22,6 +22,7 @@ func main() {
 	performance := flag.Bool("performance", true, "record pipeline and frame timings for the DevTools Frame tab and -debug-addr (default true; use -performance=false to measure without them)")
 	profileSeconds := flag.Int("profile-seconds", 0, "log a performance summary after this many seconds of measurement, plus a 2s warmup, and close (0 runs until closed; desktop only)")
 	debugAddr := flag.String("debug-addr", "", "serve window profiling on this loopback address (off by default; needs -tags ownframe_debug)")
+	maxFPS := flag.Int("maxfps", 0, "present cap: 0 paces to the monitor refresh rate (the default), -1 is uncapped, 30 to 1000 is an explicit cap")
 	width := flag.Int("width", 0, "window width (0 uses the example default)")
 	height := flag.Int("height", 0, "window height (0 uses the example default)")
 	monitor := flag.Int("monitor", -1, "monitor index to open on (-1 uses the current monitor)")
@@ -58,7 +59,7 @@ func main() {
 		profile = startProfile(time.Duration(*profileSeconds)*time.Second, cancel)
 	}
 
-	if err := ownframe.RunWithOptions(ctx, app.Page(), ownframe.WindowOptions{Perf: *performance, DebugAddr: *debugAddr}); err != nil && !errors.Is(err, context.Canceled) {
+	if err := ownframe.RunWithOptions(ctx, app.Page(), ownframe.WindowOptions{Perf: *performance, DebugAddr: *debugAddr, MaxFPS: *maxFPS}); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
 	cancel()

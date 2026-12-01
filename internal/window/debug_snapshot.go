@@ -120,7 +120,10 @@ func (s *shell) publishDebug() {
 		"relayouts": s.commits, "skipped": s.skipped,
 	}
 	snap.Window["page_width"], snap.Window["page_height"] = s.app.Size()
+	batch := s.renderer.BatchStats()
 	snap.Rendering = map[string]any{
+		"batched_quads": batch.BatchedQuads, "batch_flushes": batch.BatchFlushes,
+		"batch_fallback_ops": batch.FallbackOps, "batch_quads_per_flush": batch.QuadsPerFlush(),
 		"fps": ebiten.ActualFPS(), "tps": ebiten.ActualTPS(),
 		"frame_gap_ns": int64(s.dev.frame), "draw_ns": int64(s.dev.draw),
 		"work_ns": int64(s.dev.stages.work),

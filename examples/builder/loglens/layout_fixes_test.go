@@ -31,7 +31,9 @@ func TestOverviewRegionCardsFit(t *testing.T) {
 	a.calendarMonth = time.Date(2026, time.November, 1, 0, 0, 0, 0, time.UTC)
 	a.onCallDate = time.Date(2026, time.November, 10, 0, 0, 0, 0, time.UTC)
 	a.page.SetSize(windowWidth, 2400)
-	if err := a.page.Redraw(context.Background()); err != nil {
+	// refresh rebuilds the view so the pinned month shows; Redraw alone would
+	// keep the month the app started in, which is today's.
+	if err := a.refresh(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	var onCall, regions ownframe.Box
@@ -307,7 +309,7 @@ func TestOnCallCalendarSequentialClicks(t *testing.T) {
 	a.onCallDate = time.Date(2026, time.November, 10, 0, 0, 0, 0, time.UTC)
 	ctx := context.Background()
 	a.page.SetSize(windowWidth, 2400)
-	if err := a.page.Redraw(ctx); err != nil {
+	if err := a.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
 

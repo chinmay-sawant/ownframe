@@ -16,7 +16,9 @@ func TestOnCallCalendarPreviousMonthAfterNext(t *testing.T) {
 	a.calendarMonth = time.Date(2026, time.November, 1, 0, 0, 0, 0, time.UTC)
 	a.page.SetSize(windowWidth, windowHeight)
 	ctx := context.Background()
-	if err := a.page.Redraw(ctx); err != nil {
+	// refresh rebuilds the view; Redraw alone keeps the month the app started
+	// in, which is today's, so the test would depend on the date it runs.
+	if err := a.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
 

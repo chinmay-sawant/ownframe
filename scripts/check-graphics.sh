@@ -73,4 +73,6 @@ run_test ./examples/builder/loglens TestCommandBackdropPixelsStableAcrossFrames
 run_test ./examples/builder/loglens TestThemeToggleMidTransitionPixels
 run_test ./internal/window TestDrawPaintsVerticalThumb
 run_test ./internal/replay TestGPUVisibleParity
+run_test ./internal/replay TestGPURectBatchParity
+run_test ./internal/replay TestGPUTieEdgesMatchLegacyFill
 run_test ./examples/builder/jmap-mail TestScrollbarThumbStaysOnePiece

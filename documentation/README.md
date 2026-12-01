@@ -37,6 +37,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 ### Architecture, performance, and tooling
 - [Choosing an update path](updates.md)
 - [Repaint, tiles, and layers](repaint.md)
+- [GPU-batched replay architecture](gpu-rendering-architecture.md)
 - [Optimization paths](optimizations.md)
 - [Performance profiling](performance.md)
 - [CSS property profiling and dumps](property-profiling.md)

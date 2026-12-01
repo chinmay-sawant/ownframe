@@ -49,6 +49,87 @@ This document records the empirical performance metrics, memory allocation reduc
 | **Card Vector Rasterization** | **`2,024 ns/op`** | `16,386 B/op` | `1 alloc/op` | Full card vector rendering pass. |
 | **Dashboard Vector Rasterization** | **`3,218 ns/op`** | `24,584 B/op` | `1 alloc/op` | Multi-panel dashboard vector rendering pass. |
 
+### GPU-batched rect replay (`v0.0.13`, `BenchmarkGPUBatchedReplay`, 2026-12-01)
+
+*Measured on Linux with software OpenGL (llvmpipe) under Xvfb, `1280x720`, on an idle machine (a first run under load overstated the legacy rows by up to 1.7x and was replaced). One frame = mutate ops in place, `Renderer.Draw`, one-pixel read so GPU work counts. Absolute times are far slower than a real GPU, and llvmpipe makes every legacy draw call expensive, so the ratio overstates what hardware shows; the Windows DirectX 11 run (`P4-4`) is the number to quote. The scene is the one from the Windows baseline in `plans/v0.0.13`: 16 cards with borders, bars and orbs animated in place. Heap bytes per frame exclude the 3.69 MB readback buffer the timing read allocates.*
+
+| Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics |
+| :--- | :---: | :---: | :---: | :--- |
+| **240 retained, legacy per-op painters** | `1,097.3 ms/frame` | `5.90 MB/frame` | `54,517/frame` | Corner and raster caches thrash as sizes change. |
+| **240 retained, batched SDF** | **`2.97 ms/frame`** | **`1.3 KB/frame`** | `28/frame` | 1 flush, 257 quads. **370x faster.** |
+| **1,200 retained, legacy per-op painters** | `4,453.2 ms/frame` | `25.1 MB/frame` | `232,454/frame` | Cost grows linearly with elements. |
+| **1,200 retained, batched SDF** | **`3.82 ms/frame`** | **`2.0 KB/frame`** | `28/frame` | 1 flush, 1,153 quads. **1,166x faster.** |
+| **240 with rotating cards, legacy** | `1,080.3 ms/frame` | `5.98 MB/frame` | `54,575/frame` | Each transformed card is an offscreen raster blit. |
+| **240 with rotating cards, batched SDF** | **`3.32 ms/frame`** | **`1.2 KB/frame`** | `28/frame` | 1 flush, no fallbacks. **326x faster.** |
+
+#### Windows DirectX 11 (`13th Gen i7-13700HX`, 24 CPUs, `1280x720`, 2026-12-01)
+
+*The same benchmark, built with `GOOS=windows` and run on the GPU, 5x the frames per scene. Every frame ends with a one-pixel read-back, so each figure includes the wait for the GPU to finish (about 4 ms at this size). The batched rows are therefore a floor set by the read-back, not the cost of drawing. The window is a small one and nothing is presented, so this is an offscreen measurement. The visible, presented version is `examples/gpu-bench`.*
+
+| Replay Benchmark Target | Measured Latency | Equivalent FPS | Measured Memory | Measured Allocs | Pipeline Characteristics |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **240 retained, legacy per-op painters** | `80.51 ms/frame` | `12.4` | `5.16 MB/frame` | `28,639/frame` | Per-op corner and raster caches. |
+| **240 retained, batched SDF** | **`4.34 ms/frame`** | **`230`** | **`431 B/frame`** | `7/frame` | 1 flush, 257 quads. **18.6x faster.** |
+| **1,200 retained, legacy per-op painters** | `502.17 ms/frame` | `2.0` | `24.05 MB/frame` | `124,033/frame` | Cost grows with elements. |
+| **1,200 retained, batched SDF** | **`4.35 ms/frame`** | **`230`** | **`443 B/frame`** | `7/frame` | 1 flush, 1,153 quads. **115x faster.** |
+| **2,400 retained, legacy per-op painters** | `1,789.56 ms/frame` | `0.56` | `38.32 MB/frame` | `242,712/frame` | Heap and GC pressure dominate. |
+| **2,400 retained, batched SDF** | **`4.77 ms/frame`** | **`210`** | **`590 B/frame`** | `8/frame` | 1 flush, 2,273 quads. **375x faster.** |
+| **240 with rotating cards, legacy** | `174.24 ms/frame` | `5.7` | `5.85 MB/frame` | `28,638/frame` | Each transformed card is a raster blit. |
+| **240 with rotating cards, batched SDF** | **`4.72 ms/frame`** | **`212`** | **`375 B/frame`** | `7/frame` | 1 flush, no fallbacks. **36.9x faster.** |
+
+#### Linux software OpenGL against Windows DirectX 11
+
+| Scene | Linux legacy | Linux batched | Linux ratio | Windows legacy | Windows batched | Windows ratio |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 240 retained | 1,097.3 ms | 2.97 ms | 370x | 80.5 ms | 4.34 ms | **18.6x** |
+| 1,200 retained | 4,453.2 ms | 3.82 ms | 1,166x | 502.2 ms | 4.35 ms | **115x** |
+| 240 rotating cards | 1,080.3 ms | 3.32 ms | 326x | 174.2 ms | 4.72 ms | **36.9x** |
+| 2,400 retained | not run | not run | - | 1,789.6 ms | 4.77 ms | **375x** |
+
+- **Software GL overstates the win.** llvmpipe makes every legacy draw call 10x to 14x slower than on the GPU, so its ratios are 10x to 20x too high. Quote the Windows column.
+- **The batched time is flat.** From 240 to 2,400 elements it moves from 4.34 to 4.77 ms, while legacy grows from 80.5 to 1,789.6 ms. On Windows the batched figure is mostly the read-back; on Linux, where there is no GPU wait, it is 3 to 4 ms of CPU raster work.
+- **Against the Windows baseline in `plans/v0.0.13`** (retained `SetTick`, 37.8 FPS at 240 elements and 1.3 FPS at 1,200): this harness reads pixels back each frame, so it is not directly comparable, and its legacy rows (12.4 and 2.0 FPS) are slower for that reason. The batched path reaches 230 FPS at both sizes, above the Phase 4 bars of 180 FPS (240 elements) and 120 FPS (1,200 elements). Those bars also give a Draw CPU limit (under 1.5 ms and 3.0 ms) that this harness cannot isolate, because the read-back is inside every frame.
+
+#### Windows DirectX 11, visible window (`examples/gpu-bench -auto -seconds 8`, 2026-12-01)
+
+*The presented, on-screen version: a 1280x720 window, live FPS from Ebiten's rolling average, each painter sampled for 8 s after a 1.5 s warm-up with no key presses. `-maxfps 0` paces the window to the monitor refresh rate (the batched rows read about 146 FPS, so this monitor runs near 144 Hz); `-maxfps -1` is uncapped. The window does not wait for the GPU to finish each frame, so these rates count submitted frames and are higher than the offscreen table, which reads pixels back every frame. The 1,200-element legacy rows have only 5 and 6 samples because a legacy frame takes about half a second.*
+
+| Elements | Cap | Legacy | Batched | Multiplier |
+| ---: | :--- | ---: | ---: | ---: |
+| 240 | `-maxfps 0` (monitor refresh) | `58.7 FPS` (26 samples) | **`147.4 FPS`** (26) | **2.5x** |
+| 1,136 | `-maxfps 0` | `1.3 FPS` (5) | **`146.2 FPS`** (27) | **108.4x** |
+| 240 | `-maxfps -1` (uncapped) | `66.8 FPS` (26) | **`809.7 FPS`** (27) | **12.1x** |
+| 1,136 | `-maxfps -1` | `2.4 FPS` (6) | **`751.4 FPS`** (26) | **316.8x** |
+
+- **Batched barely slows down with more elements:** uncapped, it goes from 810 to 751 FPS between 240 and 1,136 elements, while legacy falls from 66.8 to 2.4 FPS.
+- **At `-maxfps 0` the batched painter sits on the monitor's cap,** so the 2.5x at 240 elements understates it. The uncapped rows show the real headroom.
+- **An earlier run was discarded.** Pressing `B` during `-auto` left it with lopsided samples (legacy 4 and 5 against batched 60 and 35) and a blended rolling average. `-auto` now ignores the key.
+
+#### Android OpenGL ES, Pixel 7 (`examples/gpu-bench/android`, 2026-12-01)
+
+*The `gpu-bench` scene bundled as an Android app, `-auto` mode, 8 s per painter, 240 elements, portrait window, present pace left at the default. The Kage shaders compile and draw on the phone's GPU, and the picture matches the legacy painters by eye.*
+
+| Elements | Legacy | Batched | Multiplier |
+| ---: | ---: | ---: | ---: |
+| 240 | `9.8 FPS` (23 samples) | **`88.3 FPS`** (26) | **9.0x** |
+
+#### Windows DirectX 11, example pages (`examples/animations`, `examples/motion-conformance`, 2026-12-01)
+
+*The two CSS-motion example pages, run with the GPU batcher on at the default setting and uncapped, 144 Hz monitor, about 11 s each; FPS and counters read from `/debug/state` (`run-animations-fps.bat`). Draw and work are the per-frame times the window reports. Flushes and legacy-painted ops are per presented frame, from the cumulative counters. A legacy comparison was not run on Windows for these pages.*
+
+| Example | Cap | FPS | Draw | Other work | Flushes / frame | Legacy-painted ops / frame | Quads / flush |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `animations` | `-maxfps 0` (monitor) | **144** | 0.00 ms | 1.15 ms | 6.6 | 7.6 | 2.6 |
+| `animations` | `-maxfps -1` (uncapped) | **657** | 0.53 ms | 0.53 ms | 6.4 | 7.4 | 2.7 |
+| `motion-conformance` | `-maxfps 0` (monitor) | **144** | 0.56 ms | 0.00 ms | 22.0 | 41.0 | 5.4 |
+| `motion-conformance` | `-maxfps -1` (uncapped) | **544** | 0.51 ms | 0.00 ms | 24.6 | 44.3 | 5.3 |
+
+- **Both pages hold the monitor rate** and have about 4x headroom uncapped. A run on WSLg read 60 FPS because the WSLg screen is 60 Hz, not because of the painter.
+- **Draw is about 0.5 ms a frame.** What remains per frame is draw submissions: text between boxes ends each batch, so `motion-conformance` still flushes 22 times and paints 41 ops the legacy way each frame.
+- **Phase 3 saves nothing on these pages.** Turning off per-corner radii, masked borders, transforms and clip containment leaves flushes per frame unchanged (see the Phase 3 note in `plans/v0.0.13/gpu-batched-replay/`).
+
+Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay -benchtime=1x ./internal/replay` in a graphics session. On a real GPU set `OWNFRAME_BENCH_FRAMES_X=5` for steadier averages and `OWNFRAME_BENCH_2400=1` to add the 2,400-element scene.
+
 ---
 
 ## 4. Key Architectural Optimizations Applied
