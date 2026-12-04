@@ -12,7 +12,10 @@ import (
 // handCounts is how many properties each hand-built tab covers. They sum to
 // 61. The generated tabs (ids starting "all-") cover the rest of the
 // implemented properties.
-var handCounts = map[string]int{"nav": 20, "shapes": 18, "motion": 6, "frag": 7, "read": 5, "svg": 5}
+var handCounts = map[string]int{
+	"nav": 20, "shapes": 18, "motion": 6, "frag": 7, "read": 5, "svg": 5,
+	"scroll": 34, "svg-paint": 20, "speech": 19, "rhythm": 9, "sizing": 4, "mathml": 3,
+}
 
 func newTestApp(t *testing.T) *App {
 	t.Helper()

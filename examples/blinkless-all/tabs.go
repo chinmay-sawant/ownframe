@@ -73,7 +73,10 @@ func (t Tab) Names() []string {
 
 // allTabs is the tab order. Each tab lives in its own tab_<id>.go file.
 func allTabs() []Tab {
-	tabs := []Tab{navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab()}
+	tabs := []Tab{
+		navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab(),
+		scrollTab(), svgPaintTab(), speechTab(), rhythmTab(), sizingTab(), mathmlTab(),
+	}
 
 	taken := map[string]bool{}
 	for _, t := range tabs {
