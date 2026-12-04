@@ -120,6 +120,7 @@ type shell struct {
 	scrollX         int
 	scrollY         int
 	scrollMotion    touchScrollMotion
+	smoothScroll    smoothScrollState
 	// redrawX/Y are offsets the display was built with.
 	redrawX  int
 	redrawY  int
@@ -130,6 +131,7 @@ type shell struct {
 	mouseDown  bool
 	pageZoom   float64
 	dragActive bool
+	textSel    textSelectState
 	gestureState
 	pace             paceState
 	menu             menuState
@@ -234,6 +236,7 @@ func (s *shell) syncImage() error {
 	}
 	s.img = next
 	s.display = nil
+	s.textSel.invalidate()
 	s.viewportSticky = false
 	s.fallback = true
 	s.seq = front.Generation
@@ -274,6 +277,9 @@ func (s *shell) setDisplay(display *layout.Display) {
 	s.img = nil
 	s.fallback = false
 	s.seq = s.app.Generation()
+	if !sameContent {
+		s.textSel.rebind(s.display, s.seq, s.displayLayerGen)
+	}
 	s.markRedrawOffset()
 }
 

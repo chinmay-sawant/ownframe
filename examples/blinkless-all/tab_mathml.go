@@ -32,10 +32,13 @@ func demoMathMLDepth() string {
 func demoMathMLSimple(id, style, prop string) func() string {
 	return func() string {
 		snip := `<div id="` + id + `" style="` + style + `;padding:6px 10px;background:#faf5ff;border:1px solid #d8b4fe;font-size:12px">` +
-			style + `</div>`
+			style + `<div id="` + id + `-child" style="margin-top:4px;padding:2px 6px;background:#f3e8ff;font-size:11px">nested child</div></div>`
 
 		return navShow(snip, func(m navModel) string {
-			return resLine("%s=%q (inherited and exported)", prop, m.Items[m.ByID(id)].Declared[prop])
+			p := m.Items[m.ByID(id)].Declared[prop]
+			c := m.Items[m.ByID(id+"-child")].Declared[prop]
+
+			return resLine("%s=%q, child=%q (inherited and exported)", prop, p, c)
 		})
 	}
 }

@@ -56,7 +56,7 @@ func (s *shell) pointer() error {
 		return s.devTouch(frameW, frameH)
 	}
 
-	if !s.gesture.active {
+	if !s.gesture.active && !s.textSel.dragging {
 		if err := s.hoverCursor(x, y, px, py); err != nil {
 			return err
 		}
@@ -280,6 +280,22 @@ func cursorSupported() bool {
 	return true
 }
 
+// applyCursorAt computes the cursor shape once (checking selectable page text
+// only when the page itself requests the default arrow) so Ebiten never sees a
+// back-to-back Default -> Text flip on the same frame.
+func (s *shell) applyCursorAt(px, py float64) {
+	want := ebiten.CursorShapeDefault
+	if shaper, ok := s.app.(host.CursorShape); ok {
+		want = cursorShape(shaper.CursorShape())
+	}
+
+	if want == ebiten.CursorShapeDefault && px >= 0 && py >= 0 && s.hoverOverSelectableText(px, py) {
+		want = ebiten.CursorShapeText
+	}
+
+	s.setCursorShape(want)
+}
+
 // applyCursor reads the hovered shape and sets the cursor only when it
 // changed. The last shape stays on the shell for tests.
 func (s *shell) applyCursor() {
@@ -418,7 +434,7 @@ func (s *shell) hoverCursor(x, y int, px, py float64) error {
 		s.hover.cgen == s.app.Generation() && s.hover.cid == pageHover {
 		return nil
 	}
-	s.applyCursor()
+	s.applyCursorAt(px, py)
 	s.hover.cx, s.hover.cy = px, py
 	s.hover.cgen = s.app.Generation()
 	s.hover.cid = pageHover
@@ -448,7 +464,11 @@ func (s *shell) pressAt(px, py float64) error {
 
 		sel, ok := s.app.(selector)
 		if !ok {
-			return s.ptr().Click(s.ctx, px, py)
+			if err := s.ptr().Click(s.ctx, px, py); err != nil {
+				return err
+			}
+			s.beginPageTextSelect(px, py, s.clicks.step(time.Now(), px, py))
+			return nil
 		}
 
 		if err := sel.SelectAt(s.ctx, px, py); err != nil {
@@ -463,6 +483,10 @@ func (s *shell) pressAt(px, py float64) error {
 		s.dragX, s.dragY = px, py
 
 		count := s.clicks.step(time.Now(), px, py)
+		if s.beginPageTextSelect(px, py, count) {
+			return nil
+		}
+
 		if count == doubleClickCount {
 			return sel.SelectWordAt(s.ctx, px, py)
 		}
@@ -479,6 +503,14 @@ func (s *shell) pressAt(px, py float64) error {
 func (s *shell) dragAt(px, py float64) error {
 	if s.gesture.active {
 		return s.movePointerDrag(px, py)
+	}
+	if s.textSel.dragging {
+		if px != s.dragX || py != s.dragY {
+			s.dragX, s.dragY = px, py
+			vx, vy := s.viewportPoint(px, py)
+			s.textSel.dragTo(px, py, vx, vy)
+		}
+		return nil
 	}
 	if !s.dragActive || (px == s.dragX && py == s.dragY) {
 		return nil
@@ -500,6 +532,7 @@ func (s *shell) releaseAt() error {
 		return s.endPointerDrag(s.gesture.mouse && !s.gesture.moved)
 	}
 	s.dragActive = false
+	s.textSel.endDrag()
 	s.hold.release()
 
 	return s.ptr().Release(s.ctx)
@@ -522,7 +555,7 @@ func edgeScroll(y, viewH, step int) int {
 // dragScroll scrolls while a selection drag sits past an edge. It reuses the
 // wheel clamp, so the offset stops at the content ends.
 func (s *shell) dragScroll(y int) {
-	if !s.dragActive || s.stretched() || !s.allowPageScroll() {
+	if (!s.dragActive && !s.textSel.dragging) || s.stretched() || !s.allowPageScroll() {
 		return
 	}
 

@@ -106,11 +106,146 @@ func TestHeaderCounts(t *testing.T) {
 	for _, want := range []string{
 		fmt.Sprintf("lists %d CSS properties", app.cat.Total()),
 		fmt.Sprintf("%d are implemented", app.cat.Count(StatusImplemented)),
+		"150 properties on 12 hand-built tabs",
 		"A family is a group of properties that one example covers",
 	} {
 		if !strings.Contains(head, want) {
 			t.Errorf("header lacks %q", want)
 		}
+	}
+
+	sel := app.selected(app.tabs[0])
+	if !strings.Contains(sel, "blinkless: all CSS properties") {
+		t.Errorf("selected bar lacks updated title: %s", sel)
+	}
+}
+
+func TestNewTabsAtBottomOfList(t *testing.T) {
+	app := newTestApp(t)
+	wantTail := []string{"scroll", "svg-paint", "speech", "rhythm", "sizing", "mathml"}
+
+	if len(app.tabs) < len(wantTail) {
+		t.Fatalf("only %d tabs, want at least %d", len(app.tabs), len(wantTail))
+	}
+
+	tail := app.tabs[len(app.tabs)-len(wantTail):]
+	for i, want := range wantTail {
+		if tail[i].ID != want {
+			t.Errorf("tail tab %d = %q, want %q", i, tail[i].ID, want)
+		}
+		if tail[i].Tag != "v0.1.14" {
+			t.Errorf("tail tab %q Tag = %q, want v0.1.14", tail[i].ID, tail[i].Tag)
+		}
+	}
+
+	doc := app.Page(app.FirstTab())
+	if !strings.Contains(doc, "v0.1.14 (new)") {
+		t.Errorf("tab bar lacks v0.1.14 (new) group label")
+	}
+}
+
+func TestScrollTabButtonsUpdateState(t *testing.T) {
+	app := newTestApp(t)
+	ctx := context.Background()
+
+	page, err := app.NewPage(ctx, "scroll", 1200, 1400)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clickID := func(id string) {
+		t.Helper()
+		for _, b := range page.Boxes() {
+			if b.ID == id {
+				if clickErr := page.Click(ctx, b.X+b.W/2, b.Y+b.H/2); clickErr != nil {
+					t.Fatalf("click %s: %v", id, clickErr)
+				}
+				return
+			}
+		}
+		t.Fatalf("button %q not found in boxes", id)
+	}
+
+	clickID("btn-scroll-sb-color-amber")
+	if app.scrollDemo.scrollbarColor != "#b45309 #fef3c7" {
+		t.Fatalf("scrollbarColor = %q, want amber", app.scrollDemo.scrollbarColor)
+	}
+	bodyColor := ""
+	for _, b := range page.Probe().Display().Boxes {
+		if b.Tag == "body" {
+			bodyColor = b.Declared["scrollbar-color"]
+		}
+	}
+	if bodyColor != "#b45309 #fef3c7" {
+		t.Fatalf("body scrollbar-color after amber click = %q, want %q", bodyColor, "#b45309 #fef3c7")
+	}
+
+	// Check scroll-jump-snap button click + TakeScroll
+	foundJump := false
+	for _, b := range page.Boxes() {
+		if b.Action == "scroll-jump-snap" {
+			foundJump = true
+			if clickErr := page.Click(ctx, b.X+b.W/2, b.Y+b.H/2); clickErr != nil {
+				t.Fatalf("click scroll-jump-snap: %v", clickErr)
+			}
+			break
+		}
+	}
+	if !foundJump {
+		t.Fatal("scroll-jump-snap button not found")
+	}
+	foundSnap1 := false
+	for _, b := range page.Boxes() {
+		if b.ID == "sc-snap-1" {
+			foundSnap1 = true
+			t.Logf("sc-snap-1 box: Y=%v H=%v", b.Y, b.H)
+		}
+	}
+	if !foundSnap1 {
+		t.Fatal("sc-snap-1 box not found")
+	}
+
+	clickID("btn-scroll-sb-width-thin")
+	if app.scrollDemo.scrollbarWidth != "thin" {
+		t.Fatalf("scrollbarWidth = %q, want thin", app.scrollDemo.scrollbarWidth)
+	}
+
+	clickID("btn-scroll-sb-gutter-both")
+	if app.scrollDemo.scrollbarGutter != "stable both-edges" {
+		t.Fatalf("scrollbarGutter = %q, want stable both-edges", app.scrollDemo.scrollbarGutter)
+	}
+
+	clickID("btn-scroll-beh-auto")
+	if app.scrollDemo.scrollBehavior != "auto" {
+		t.Fatalf("scrollBehavior = %q, want auto", app.scrollDemo.scrollBehavior)
+	}
+
+	clickID("btn-scroll-snap-mand")
+	if app.scrollDemo.snapType != "y mandatory" {
+		t.Fatalf("snapType = %q, want y mandatory", app.scrollDemo.snapType)
+	}
+
+	// Verify id-less jump/banner buttons inside id-bearing .demo wrappers fire.
+	foundJump = false
+	for _, b := range page.Boxes() {
+		if b.Action == "scroll-jump-snap" {
+			foundJump = true
+			t.Logf("scroll-jump-snap box: ID=%q Tag=%q X=%v Y=%v W=%v H=%v", b.ID, b.Tag, b.X, b.Y, b.W, b.H)
+		}
+	}
+	if !foundJump {
+		t.Fatal("scroll-jump-snap missing")
+	}
+	for _, b := range page.Boxes() {
+		if b.Action == "scroll-oa-toggle-banner" {
+			if clickErr := page.Click(ctx, b.X+b.W/2, b.Y+b.H/2); clickErr != nil {
+				t.Fatalf("click scroll-oa-toggle-banner: %v", clickErr)
+			}
+			break
+		}
+	}
+	if !app.scrollDemo.anchorBanner {
+		t.Fatal("clicking id-less scroll-oa-toggle-banner inside .demo did not toggle anchorBanner")
 	}
 }
 

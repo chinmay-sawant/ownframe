@@ -111,9 +111,13 @@ func attachWebLive(app *App, page *ownframe.Page) {
 	h := webHandlers(page, in)
 	origClick := h.Click
 	h.Click = func(ctx context.Context, b ownframe.Box) error {
+		if handled, err := app.handleScrollAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
 		if id, ok := strings.CutPrefix(b.Action, actionPrefix); ok {
 			if _, found := app.findTab(id); found {
-				return page.Load(ctx, app.Page(id))
+				return app.loadTab(ctx, page, id)
 			}
 		}
 

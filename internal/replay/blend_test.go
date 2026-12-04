@@ -110,6 +110,25 @@ func TestGroupShaderCompiles(t *testing.T) {
 	}
 }
 
+func TestBackdropBlurShaderRadiusKeepsCSSSigma(t *testing.T) {
+	t.Parallel()
+
+	// Liquid Glass panels ask for blur(34px). Radius on the shader is the
+	// 3-sigma support, so the painted standard deviation stays 34px.
+	if got := backdropBlurShaderRadius(34); got != 102 {
+		t.Fatalf("backdropBlurShaderRadius(34) = %v, want 102", got)
+	}
+	if got := backdropBlurShaderRadius(0); got != 0 {
+		t.Fatalf("backdropBlurShaderRadius(0) = %v, want 0", got)
+	}
+	if got := backdropBlurShaderRadius(-4); got != 0 {
+		t.Fatalf("backdropBlurShaderRadius(-4) = %v, want 0", got)
+	}
+	if got := backdropBlurShaderRadius(80); got != 192 {
+		t.Fatalf("backdropBlurShaderRadius(80) = %v, want 192", got)
+	}
+}
+
 func TestParseFilterBlur(t *testing.T) {
 	t.Parallel()
 

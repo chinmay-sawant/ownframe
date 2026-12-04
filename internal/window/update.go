@@ -54,6 +54,7 @@ var stages = [...]updateStage{
 		return nil
 	}, false},
 	{"scrollReq", void((*shell).applyScrollRequest), false},
+	{"smoothScroll", func(s *shell) error { s.stepSmoothScroll(time.Now()); return nil }, false},
 	{"devRefresh", void((*shell).devRefresh), false},
 	{"wheel", (*shell).wheel, false},
 	{"scrollWin", func(s *shell) error { return s.syncScrollWindow() }, false},
@@ -278,10 +279,22 @@ func (s *shell) wheel() error {
 		return nil
 	}
 
+	x, y := s.cursorPosition()
+	frameW, frameH := s.frameSize()
+	px, py := s.contentAt(x, y, frameW, frameH)
+	boxes := s.boxes()
+	if overscrollBlocksChain(boxes, px, py, wheelX, wheelY) {
+		return nil
+	}
+
+	s.smoothScroll.cancel()
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
-	s.scrollX, s.scrollY = panScroll(
+	nextX, nextY := panScroll(
 		s.scrollX, s.scrollY, wheelX, wheelY, contentW, contentH, viewW, viewH,
+	)
+	s.scrollX, s.scrollY = resolveScrollSnap(
+		boxes, s.scrollX, s.scrollY, nextX, nextY, viewW, viewH, contentW, contentH,
 	)
 
 	return nil

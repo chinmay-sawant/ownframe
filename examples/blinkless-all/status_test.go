@@ -14,6 +14,39 @@ func TestStatusTablesHaveNoOverlap(t *testing.T) {
 		if opOnly[name] {
 			t.Errorf("%q is listed in both painterDeclines and opOnly", name)
 		}
+
+		if exportedOnly[name] {
+			t.Errorf("%q is listed in both painterDeclines and exportedOnly", name)
+		}
+	}
+
+	for name := range opOnly {
+		if exportedOnly[name] {
+			t.Errorf("%q is listed in both opOnly and exportedOnly", name)
+		}
+	}
+}
+
+func TestExportedBadgeSplit(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+
+	for _, name := range []string{"speak", "block-step", "fill-break", "math-depth", "overflow-anchor"} {
+		if got := app.rowStatus(name); got != StatusExported {
+			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusExported)
+		}
+	}
+
+	for _, name := range []string{
+		"flex-line-count", "fill-color", "stroke-color",
+		"scrollbar-color", "scrollbar-width", "scrollbar-gutter",
+		"scroll-behavior", "scroll-snap-type", "overscroll-behavior",
+		"interpolate-size",
+	} {
+		if got := app.rowStatus(name); got != StatusImplemented {
+			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusImplemented)
+		}
 	}
 }
 

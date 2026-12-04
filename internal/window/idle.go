@@ -84,7 +84,7 @@ func (g *paceGame) frame(screen *ebiten.Image, now time.Time) {
 		dirty = g.viewMoved(screen)
 	}
 
-	flinging := g.shell.scrollMotion.vx != 0 || g.shell.scrollMotion.vy != 0
+	flinging := g.shell.scrollMotion.vx != 0 || g.shell.scrollMotion.vy != 0 || g.shell.smoothScroll.active
 	input := g.input || g.watch.held() || flinging
 	g.input = false
 	if g.idle && !dirty && !input && !g.trimmed && now.Sub(g.idleSince) >= idleTrimDelay {
@@ -370,7 +370,7 @@ func (g *paceGame) Update() error {
 	unchanged := g.shell.built() && g.shell.drawSyncErr == nil && ebiten.IsFocused() == g.focus
 	sameSize := g.shell.pendingW == g.shell.screenW && g.shell.pendingH == g.shell.screenH
 	g.skipFrame = g.idle && g.eventDriven && !input && !notified &&
-		unchanged && sameSize
+		unchanged && sameSize && !g.shell.smoothScroll.active
 	if g.skipFrame {
 		return nil
 	}

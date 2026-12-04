@@ -19,29 +19,58 @@ func sizingTab() Tab {
 			Demo: demoSizingDeclared("sz-mis", "min-intrinsic-sizing:zero-if-extrinsic zero-if-scroll", "min-intrinsic-sizing")},
 		{Name: "interpolate-size",
 			Note: "Allows host transitions to interpolate intrinsic size keywords like auto; inherits and exports.",
-			Demo: demoSizingDeclared("sz-is", "interpolate-size:allow-keywords", "interpolate-size")},
+			Demo: demoSizingInherit("sz-is", "interpolate-size:allow-keywords", "interpolate-size")},
 	}, Head: func() string { return navHeadCSS }}
 }
 
 func demoSizingFlexLineCount() string {
-	const items = `<div style="width:80px;height:20px;background:#93c5fd;margin:2px">1</div>` +
-		`<div style="width:80px;height:20px;background:#93c5fd;margin:2px">2</div>` +
-		`<div style="width:80px;height:20px;background:#93c5fd;margin:2px">3</div>` +
-		`<div style="width:80px;height:20px;background:#93c5fd;margin:2px">4</div>` +
-		`<div style="width:80px;height:20px;background:#93c5fd;margin:2px">5</div>`
+	makeItems := func(prefix string) string {
+		var b strings.Builder
+		for i := 1; i <= 5; i++ {
+			fmt.Fprintf(&b, `<div id="%s-%d" style="width:80px;height:20px;background:#93c5fd;margin:2px">%d</div>`, prefix, i, i)
+		}
 
-	snip := `<div style="display:flex;gap:16px">` +
-		`<div id="flc-ctrl" style="display:flex;flex-wrap:wrap;width:180px;border:1px solid #94a3b8;padding:4px">` + items + `</div>` +
-		`<div id="flc-cap" style="display:flex;flex-wrap:wrap;flex-line-count:2;width:180px;border:1px solid #2563eb;padding:4px">` + items + `</div>` +
+		return b.String()
+	}
+
+	snip := `<div style="display:flex;align-items:flex-start;gap:16px">` +
+		`<div id="flc-ctrl" style="display:flex;flex-wrap:wrap;width:180px;border:1px solid #94a3b8;padding:4px">` + makeItems("flc-c") + `</div>` +
+		`<div id="flc-cap" style="display:flex;flex-wrap:wrap;flex-line-count:2;width:180px;border:1px solid #2563eb;padding:4px">` + makeItems("flc-k") + `</div>` +
 		`</div>`
 
 	return navShow(snip, func(m navModel) string {
+		countLines := func(prefix string) int {
+			ys := map[int]bool{}
+			for i := 1; i <= 5; i++ {
+				if idx := m.ByID(fmt.Sprintf("%s-%d", prefix, i)); idx >= 0 {
+					ys[int(m.Items[idx].Y+0.5)] = true
+				}
+			}
+
+			return len(ys)
+		}
+
 		ctrl := m.Items[m.ByID("flc-ctrl")]
 		capped := m.Items[m.ByID("flc-cap")]
 
-		return resLine("control height=%.0fpx (3 lines) vs flex-line-count:2 height=%.0fpx (2 lines), declared=%q",
-			ctrl.H, capped.H, capped.Declared["flex-line-count"])
+		return resLine("control height=%.0fpx (%d lines) vs flex-line-count:2 height=%.0fpx (%d lines), declared=%q",
+			ctrl.H, countLines("flc-c"), capped.H, countLines("flc-k"), capped.Declared["flex-line-count"])
 	})
+}
+
+func demoSizingInherit(id, style, prop string) func() string {
+	return func() string {
+		snip := fmt.Sprintf(`<div id="%s" style="%s;padding:6px 10px;background:#eff6ff;border:1px solid #93c5fd;font-size:12px">%s`+
+			`<div id="%s-child" style="margin-top:4px;padding:2px 6px;background:#dbeafe;font-size:11px">nested child</div></div>`,
+			id, style, style, id)
+
+		return navShow(snip, func(m navModel) string {
+			parentVal := strings.TrimSpace(m.Items[m.ByID(id)].Declared[prop])
+			childVal := strings.TrimSpace(m.Items[m.ByID(id+"-child")].Declared[prop])
+
+			return resLine("%s=%q, child=%q (inherited and exported)", prop, parentVal, childVal)
+		})
+	}
 }
 
 func demoSizingDeclared(id, style, prop string) func() string {

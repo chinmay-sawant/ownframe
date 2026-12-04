@@ -53,16 +53,17 @@ func demoSvgPaintStroke() string {
 	grad := `<defs><linearGradient id="sps" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>`
 	svgInner := grad +
 		`<rect x="14" y="16" width="106" height="54" fill="none" stroke-width="5" style="stroke-color:#1d4ed8"/>` +
-		`<rect x="154" y="16" width="106" height="54" fill="none" stroke-width="5" style="stroke-image:url(#sps)"/>`
+		`<rect x="154" y="16" width="106" height="54" fill="none" stroke-width="5" style="stroke-color:#1d4ed8;stroke-image:url(#sps)"/>`
 
 	return svgShow("sp-sc", "stroke-color", "stroke-color:#1d4ed8;stroke-image:url(#sps)", svgInner,
-		"left: stroke-color #1d4ed8; right: stroke-image url(#sps)")
+		"left: stroke-color #1d4ed8; right: stroke-image url(#sps) wins over stroke-color")
 }
 
 func demoSvgPaintDeclared(id, style string, props []string) func() string {
 	return func() string {
-		markup := fmt.Sprintf(`<div class="cell"><div id="%s" style="%s;font-size:12px;padding:6px 8px;background:#f1efe7">%s</div></div>`,
-			id, style, html.EscapeString(style))
+		label := strings.ReplaceAll(style, ";", "; ")
+		markup := fmt.Sprintf(`<div style="display:block;width:100%%;margin:0 0 8px 0"><div id="%s" style="%s;font-size:12px;padding:6px 8px;background:#f1efe7;width:100%%;box-sizing:border-box;overflow-wrap:anywhere">%s</div></div>`,
+			id, html.EscapeString(style), html.EscapeString(label))
 
 		d, err := shapesLayout(context.Background(), markup)
 		if err != nil {

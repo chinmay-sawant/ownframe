@@ -35,12 +35,15 @@ body{margin:0;padding:16px 262px 16px 16px;background:#f6f4ee;color:#1f2937;font
 .nums{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .num{background:#f1efe7;border-radius:6px;padding:6px 10px}
 .num b{font-size:16px}
-.tabs{display:flex;flex-direction:column;gap:4px}
-.side{position:fixed;top:8px;right:16px;width:230px;max-height:92vh;overflow:hidden;z-index:11;background:#f6f4ee;box-sizing:border-box}
+.tabs{display:flex;flex-direction:column;gap:4px;padding:8px 8px 8px 0;box-sizing:border-box}
+.tabs-group{margin:8px 0 2px 0;padding:4px 8px;font-size:11px;font-weight:bold;color:#1e40af;background:#dbeafe;border-radius:4px}
+.side{position:fixed;top:0;bottom:0;right:16px;width:230px;height:100vh;overflow:hidden;z-index:11;background:#f6f4ee;box-sizing:border-box}
 .sidebar{position:absolute;right:0;width:4px;height:30%;background:#9ca3af;border-radius:2px}
 .side .tab{padding:6px 10px;font-size:12px}
 .tab{padding:8px 12px;border:1px solid #c9c3b3;border-radius:6px;background:#ebe7da;cursor:pointer}
 .tab.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.tab-tag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:8px;font-size:10px;background:#dbeafe;color:#1e40af}
+.tab.on .tab-tag{background:#3b82f6;color:#fff}
 .sec{background:#fff;border:1px solid #d6d1c4;border-radius:8px;padding:12px 16px}
 .sec h2{margin:0 0 4px 0;font-size:17px}
 .sec .sub{color:#6b7280;margin:0 0 10px 0}
@@ -51,7 +54,7 @@ body{margin:0;padding:16px 262px 16px 16px;background:#f6f4ee;color:#1f2937;font
 .row .wide{flex:0 0 100%;width:100%;box-sizing:border-box}
 .demo{margin:8px 0 0 0;padding:10px 12px;background:#faf8f2;border:1px solid #e6e1d2;border-radius:6px}
 .st{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;margin-left:6px}
-.st.implemented{background:#bbf7d0}.st.partial{background:#fde68a}.st.unsupported{background:#fecaca}
+.st.implemented{background:#bbf7d0}.st.exported{background:#dbeafe;color:#1e40af}.st.partial{background:#fde68a}.st.unsupported{background:#fecaca}
 `
 
 // pinned is the block that stays at the top of the window while the open
@@ -81,8 +84,13 @@ func (a *App) header() string {
 	impl := cat.Count(StatusImplemented)
 
 	var names []string
+	handTabs, handProps := 0, 0
 	for _, t := range a.tabs {
 		names = append(names, t.Names()...)
+		if !strings.HasPrefix(t.ID, "all-") {
+			handTabs++
+			handProps += t.Count()
+		}
 	}
 
 	tally := map[string]int{}
@@ -100,10 +108,10 @@ func (a *App) header() string {
 
 	b.WriteString(`<div class="head">`)
 	fmt.Fprintf(&b, `<p>The catalog lists %d CSS properties. %d are implemented (%.1f%%). `+
-		`This window covers %d of them on %d tabs: the 61 once-missing properties on six hand-built tabs, and the rest on generated tabs. `+
-		`%d implemented, %d partial, %d unsupported.</p>`,
-		total, impl, pct, len(names), len(a.tabs),
-		tally[StatusImplemented], tally[StatusPartial], tally[StatusUnsupported])
+		`This window covers %d of them on %d tabs: %d properties on %d hand-built tabs, and the rest on generated tabs. `+
+		`%d implemented, %d exported, %d partial, %d unsupported.</p>`,
+		total, impl, pct, len(names), len(a.tabs), handProps, handTabs,
+		tally[StatusImplemented], tally[StatusExported], tally[StatusPartial], tally[StatusUnsupported])
 	b.WriteString(`<p>A family is a group of properties that one example covers. ` +
 		`Two example boxes can stand for eight properties, so the tab count is the number of ` +
 		`properties, not the number of boxes. Each row says which ones it also covers.</p>`)
@@ -115,7 +123,7 @@ func (a *App) header() string {
 // selected is the slim bar above the header: the page title on the left and
 // the open tab on the right.
 func (a *App) selected(open Tab) string {
-	return `<div id="selected" class="sel"><span class="sel-title">blinkless: properties still to validate</span>` +
+	return `<div id="selected" class="sel"><span class="sel-title">blinkless: all CSS properties</span>` +
 		`<span class="sel-cur">Selected: ` + html.EscapeString(open.Title) + fmt.Sprintf(` (%d)`, open.Count()) + `</span></div>`
 }
 
@@ -125,14 +133,25 @@ func (a *App) tabBar(open string) string {
 
 	b.WriteString(`<div class="tabs">`)
 
+	prevTag := ""
 	for _, t := range a.tabs {
+		if t.Tag != "" && t.Tag != prevTag {
+			fmt.Fprintf(&b, `<div class="tabs-group">%s (new)</div>`, html.EscapeString(t.Tag))
+		}
+		prevTag = t.Tag
+
 		class := "tab"
 		if t.ID == open {
 			class += " on"
 		}
 
-		fmt.Fprintf(&b, `<div id="tab-btn-%s" class="%s" data-action="%s%s">%s (%d)</div>`,
-			t.ID, class, actionPrefix, t.ID, html.EscapeString(t.Title), t.Count())
+		tag := ""
+		if t.Tag != "" {
+			tag = `<span class="tab-tag">` + html.EscapeString(t.Tag) + `</span>`
+		}
+
+		fmt.Fprintf(&b, `<div id="tab-btn-%s" class="%s" data-action="%s%s">%s (%d)%s</div>`,
+			t.ID, class, actionPrefix, t.ID, html.EscapeString(t.Title), t.Count(), tag)
 	}
 
 	b.WriteString(`</div>`)
@@ -148,8 +167,13 @@ func (a *App) section(t Tab) string {
 
 	var b strings.Builder
 
-	fmt.Fprintf(&b, `<div class="sec" id="sec-%s"><h2>%s</h2><p class="sub">%d properties, %d examples</p>`,
-		t.ID, html.EscapeString(t.Title), t.Count(), len(t.Props))
+	tag := ""
+	if t.Tag != "" {
+		tag = `<span class="tab-tag">` + html.EscapeString(t.Tag) + `</span>`
+	}
+
+	fmt.Fprintf(&b, `<div class="sec" id="sec-%s"><h2>%s%s</h2><p class="sub">%d properties, %d examples</p>`,
+		t.ID, html.EscapeString(t.Title), tag, t.Count(), len(t.Props))
 
 	if t.Head != nil {
 		b.WriteString(t.Head())
@@ -202,6 +226,6 @@ func (a *App) Page(id string) string {
 		open.Prepare()
 	}
 
-	return `<!DOCTYPE html><html><head><style>` + pageStyle + `</style></head><body>` +
+	return `<!DOCTYPE html><html><head><style>` + pageStyle + `</style></head><body id="page-body">` +
 		a.pinned(open) + a.section(open) + `</body></html>`
 }

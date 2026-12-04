@@ -211,7 +211,10 @@ func (renderer *Renderer) applyBackdropFilter(
 		return
 	}
 
-	radius := node.backdrop.BlurPx
+	// CSS blur() is the Gaussian standard deviation. The shader's Radius is
+	// the 3-sigma tap support, same as filter:blur. Passing BlurPx through
+	// unchanged paints about one third of the requested frost.
+	radius := backdropBlurShaderRadius(node.backdrop.BlurPx)
 	refraction := node.backdrop.RefractionPx
 	pad := int(math.Ceil(radius+refraction)) + 1
 	sample := image.Rect(paintBox.Min.X-pad, paintBox.Min.Y-pad, paintBox.Max.X+pad, paintBox.Max.Y+pad).Intersect(dst.Bounds())
@@ -298,8 +301,12 @@ const (
 	// filterBlurSigmaScale maps a CSS blur() standard deviation (sigma) to the
 	// 3-sigma tap support radius expected by backdrop_blur.kage.
 	filterBlurSigmaScale = 3
-	// maxFilterBlurRadius caps the shader tap radius in CSS pixels.
+	// maxFilterBlurRadius caps the filter:blur shader tap radius in CSS pixels.
 	maxFilterBlurRadius = 64
+	// maxBackdropBlurPx is the backdrop.Parse blur cap. Backdrop shader support
+	// is three times that, so blur(34px) stays sigma 34 instead of sharing the
+	// filter:blur tap cap.
+	maxBackdropBlurPx = 64
 	// ptToPx converts CSS points to CSS pixels at 96 DPI.
 	ptToPx = 96.0 / 72.0
 )
@@ -364,6 +371,13 @@ func parseFilterBlurLength(arg string) (float64, bool) {
 
 func filterBlurShaderRadius(blurPx float64) float64 {
 	return math.Min(blurPx*filterBlurSigmaScale, maxFilterBlurRadius)
+}
+
+func backdropBlurShaderRadius(blurPx float64) float64 {
+	if blurPx <= 0 {
+		return 0
+	}
+	return math.Min(blurPx*filterBlurSigmaScale, maxBackdropBlurPx*filterBlurSigmaScale)
 }
 
 func filterBlurPad(blurPx float64) int {
