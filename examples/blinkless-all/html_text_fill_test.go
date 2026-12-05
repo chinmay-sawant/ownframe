@@ -20,7 +20,7 @@ import (
 // paragraph, so they check the painted picture and not the caption.
 
 // htmlFillPageW is wide enough for four 214px paragraphs in a row.
-const htmlFillPageW, htmlFillPageH = 1000, 700
+const htmlFillPageW, htmlFillPageH = 1000, 900
 
 // htmlFillPicture renders the row's demo and returns the page picture and the
 // box of every paragraph by id, in picture pixels.
@@ -33,6 +33,14 @@ func htmlFillPicture(t *testing.T) (*image.NRGBA, map[string]image.Rectangle) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	// The demo's url() cells name a virtual image, as NewPage registers it.
+	stripes, err := fillStripesPNG()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	page.SetImage(fillStripesAsset, stripes)
 
 	if err = page.Redraw(context.Background()); err != nil {
 		t.Fatal(err)
@@ -87,6 +95,7 @@ func htmlFillInk(c color.NRGBA) bool {
 // the gradient position of the gradient pixels at each end.
 type htmlFillLine struct {
 	left, right int
+	y0, y1      int
 	atLeft      float64
 	atRight     float64
 }
@@ -127,7 +136,7 @@ func htmlFillLines(t *testing.T, img *image.NRGBA, box image.Rectangle, win int)
 }
 
 func htmlFillBand(img *image.NRGBA, box image.Rectangle, y0, y1, win int) htmlFillLine {
-	line := htmlFillLine{left: -1}
+	line := htmlFillLine{left: -1, y0: y0, y1: y1}
 
 	for x := box.Min.X; x < box.Max.X; x++ {
 		for y := y0; y < y1; y++ {
@@ -471,5 +480,137 @@ func TestHTMLTextFillRowPaintsInTheTab(t *testing.T) {
 
 	if gradient < 500 {
 		t.Errorf("the demo box holds %d gradient pixels, want painted gradient text", gradient)
+	}
+}
+
+// htmlFillStripe returns the index of the fill-stripes band a color is closest
+// to, or -1 when it is not near any of them.
+func htmlFillStripe(c [3]float64) int {
+	best, bestDist := -1, 60.0
+
+	for i, band := range fillStripeColors {
+		d := math.Abs(c[0]-float64(band.R)) + math.Abs(c[1]-float64(band.G)) + math.Abs(c[2]-float64(band.B))
+		if d < bestDist {
+			best, bestDist = i, d
+		}
+	}
+
+	return best
+}
+
+// htmlFillEndsStripes reads the stripe under the first and the last stretch of
+// ink of one wrapped line.
+func htmlFillEndsStripes(img *image.NRGBA, line htmlFillLine) (first, last int) {
+	span := max(line.right-line.left, 8)
+	cut := max(span*12/100, 4)
+
+	head := image.Rect(line.left, line.y0, line.left+cut, line.y1)
+	tail := image.Rect(line.right-cut, line.y0, line.right+1, line.y1)
+
+	return htmlFillStripe(htmlFillInkColor(img, head)), htmlFillStripe(htmlFillInkColor(img, tail))
+}
+
+// TestHTMLTextFillColorImage: a plain color fill-image is flat, like
+// fill-color, and keeps the glyphs of the control.
+func TestHTMLTextFillColorImage(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+
+	if got, want := htmlFillInkColor(img, boxes["tf-color-image"]), [3]float64{0xef, 0x44, 0x44}; math.Abs(got[0]-want[0])+math.Abs(got[1]-want[1])+math.Abs(got[2]-want[2]) > 40 {
+		t.Errorf("fill-image:#ef4444 text is %v, want red %v", got, want)
+	}
+
+	control := htmlFillLines(t, img, boxes["tf-control"], 3)
+	lines := htmlFillLines(t, img, boxes["tf-color-image"], 3)
+
+	if len(lines) != len(control) {
+		t.Fatalf("color fill-image has %d lines, the control %d", len(lines), len(control))
+	}
+
+	for i, l := range lines {
+		for _, d := range []int{
+			l.left - boxes["tf-color-image"].Min.X - (control[i].left - boxes["tf-control"].Min.X),
+			l.right - boxes["tf-color-image"].Min.X - (control[i].right - boxes["tf-control"].Min.X),
+		} {
+			if d < -1 || d > 1 {
+				t.Errorf("color fill-image line %d ends differ from the control by %d px", i+1, d)
+			}
+		}
+	}
+}
+
+// TestHTMLTextFillURLImage reads the four-band image off the picture: with
+// bounding-box the bands run over the widest line, with clone every line has
+// all four, left to right.
+func TestHTMLTextFillURLImage(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+
+	boxed := htmlFillLines(t, img, boxes["tf-url"], 3)
+	if len(boxed) != 4 {
+		t.Fatalf("url() paragraph wrapped into %d lines, want 4", len(boxed))
+	}
+
+	widest := 0
+
+	for i, l := range boxed {
+		if l.right-l.left > boxed[widest].right-boxed[widest].left {
+			widest = i
+		}
+	}
+
+	if first, last := htmlFillEndsStripes(img, boxed[widest]); first != 0 || last != 3 {
+		t.Errorf("bounding-box widest line starts in band %d and ends in band %d, want amber (0) to cyan (3)", first, last)
+	}
+
+	// The short last line stops before the widest line does, so it never
+	// reaches the cyan end of the one image.
+	if _, last := htmlFillEndsStripes(img, boxed[len(boxed)-1]); last >= 3 {
+		t.Errorf("bounding-box short last line ends in band %d, want an earlier band than cyan", last)
+	}
+
+	for i, l := range htmlFillLines(t, img, boxes["tf-url-clone"], 3) {
+		if first, last := htmlFillEndsStripes(img, l); first != 0 || last != 3 {
+			t.Errorf("clone line %d starts in band %d and ends in band %d, want amber (0) to cyan (3)", i+1, first, last)
+		}
+	}
+}
+
+// TestHTMLTextFillShadowKeepsOneGradient: a text-shadow does not split the
+// gradient group, so the shadowed paragraph takes the gradient the plain
+// bounding-box paragraph does, line by line, and the shadow stays slate.
+func TestHTMLTextFillShadowKeepsOneGradient(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+
+	plain := htmlFillLines(t, img, boxes["tf-box"], 9)
+	shadowed := htmlFillLines(t, img, boxes["tf-shadow"], 9)
+
+	if len(shadowed) != len(plain) {
+		t.Fatalf("shadowed paragraph has %d lines, the plain one %d", len(shadowed), len(plain))
+	}
+
+	// The shadow sits 3px right and down, so the ink ends move a little; the
+	// gradient the glyphs show must not, and a split group would send every
+	// line, the short last one too, the whole way to blue.
+	for i := range plain {
+		htmlFillWithin(t, "shadowed line "+string(rune('1'+i))+" start", shadowed[i].atLeft, plain[i].atLeft, 0.2)
+		htmlFillWithin(t, "shadowed line "+string(rune('1'+i))+" end", shadowed[i].atRight, plain[i].atRight, 0.2)
+	}
+
+	if last := shadowed[len(shadowed)-1]; last.atRight > 0.5 {
+		t.Errorf("shadowed short last line reaches gradient position %.2f, want it near the red end", last.atRight)
+	}
+
+	slate, box := 0, boxes["tf-shadow"]
+
+	for y := box.Min.Y; y < box.Max.Y; y++ {
+		for x := box.Min.X; x < box.Max.X; x++ {
+			c := img.NRGBAAt(x, y)
+			if math.Abs(float64(c.R)-0x94)+math.Abs(float64(c.G)-0xa3)+math.Abs(float64(c.B)-0xb8) < 24 {
+				slate++
+			}
+		}
+	}
+
+	if slate < 300 {
+		t.Errorf("the shadowed paragraph has %d slate shadow pixels, want a flat shadow", slate)
 	}
 }

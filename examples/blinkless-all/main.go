@@ -157,7 +157,7 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 
 	// The demos name virtual assets answered through shapesMask during readout
 	// layout, so the painted page must answer them too.
-	for _, asset := range []string{"mask", "mask-wide", "mask-luminance.svg", "mask-luminance.svg#shape", "swatch.svg"} {
+	for _, asset := range []string{"mask", "mask-wide", "mask-luminance.svg", "mask-luminance.svg#shape", "swatch.svg", fillStripesAsset} {
 		if data, assetErr := shapesMask(asset); assetErr == nil {
 			page.SetImage(asset, data)
 		}

@@ -16,6 +16,8 @@ type Renderer struct {
 	fonts    textCache
 	images   imageCache
 	textRuns textRasterCache
+	// gradText holds composed gradient text runs and their scratch images.
+	gradText gradientTextCache
 	chunks   chunkStore
 	plans    planCache
 	layers   layerStore
@@ -70,6 +72,7 @@ func (renderer *Renderer) Close() {
 	renderer.corners.close()
 
 	renderer.textRuns.flush()
+	renderer.gradText.flush()
 
 	renderer.images.mu.Lock()
 	for _, img := range renderer.images.entries {
@@ -133,6 +136,7 @@ func (renderer *Renderer) SetIdle() {
 	renderer.rasters.releaseIdle()
 	renderer.corners.releaseIdle()
 	renderer.textRuns.releaseIdle()
+	renderer.gradText.flush()
 	renderer.images.releaseIdle()
 	renderer.chunks.releaseIdle()
 	renderer.plans.releaseIdle()
