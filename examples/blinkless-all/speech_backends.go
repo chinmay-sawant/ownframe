@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -54,6 +55,10 @@ type speechCmd struct {
 	Args  []string
 	Stdin []byte
 	Env   []string
+	// OnLine, when set, is called with every line the command writes to
+	// stdout, as it is written. The player uses it to tell the page the moment
+	// its sound starts.
+	OnLine func(line string)
 }
 
 // speechEnv is the machine the speech demo runs on.
@@ -84,6 +89,10 @@ func speechExec(ctx context.Context, c speechCmd) ([]byte, error) {
 
 	cmd.Stdout, cmd.Stderr = &out, &errOut
 
+	if c.OnLine != nil {
+		cmd.Stdout = io.MultiWriter(&out, &lineWriter{fn: c.OnLine})
+	}
+
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -93,6 +102,26 @@ func speechExec(ctx context.Context, c speechCmd) ([]byte, error) {
 	}
 
 	return out.Bytes(), nil
+}
+
+// lineWriter calls fn with each complete line written to it.
+type lineWriter struct {
+	fn  func(string)
+	buf []byte
+}
+
+func (w *lineWriter) Write(p []byte) (int, error) {
+	w.buf = append(w.buf, p...)
+
+	for {
+		i := bytes.IndexByte(w.buf, '\n')
+		if i < 0 {
+			return len(p), nil
+		}
+
+		w.fn(strings.TrimSpace(string(w.buf[:i])))
+		w.buf = w.buf[i+1:]
+	}
 }
 
 func speechTempFile(ext string) (string, func(), error) {
@@ -120,7 +149,18 @@ type speechPlayer struct {
 	// Latency is about how long the player takes to start making sound, so the
 	// playhead starts when the sound does.
 	Latency time.Duration
+	// Marks is true when the player says where it is in the clip, with lines
+	// that start speechPosPrefix, or with a speechPlayMarker line when it cannot.
+	// The playhead then follows the player and not the Latency guess, which is
+	// off by a few hundred milliseconds and by a different amount each time.
+	Marks bool
 }
+
+// speechPlayMarker is the line the fallback Windows player writes when it starts the sound.
+const speechPlayMarker = "PLAYING"
+
+// speechPosPrefix starts the lines in which the Windows player says where it is in the clip.
+const speechPosPrefix = "POS "
 
 const (
 	speechLatencyNative  = 80 * time.Millisecond   // paplay, afplay and friends
@@ -222,7 +262,7 @@ func speechDetectWSL(env speechEnv) (speechDetected, bool) {
 
 	return speechDetected{
 		Renderer: &sapiRenderer{env: env, shell: ps, wsl: true},
-		Player: speechPlayer{Name: "Windows MediaPlayer (WSL)", wsl: true, Latency: speechLatencyPowerSh, cmd: func(path string) speechCmd {
+		Player: speechPlayer{Name: "Windows MediaPlayer (WSL)", wsl: true, Marks: true, Latency: speechLatencyPowerSh, cmd: func(path string) speechCmd {
 			c := speechWindowsPlayer(ps)(path)
 			c.Env = speechWslEnv(c.Env)
 
@@ -255,6 +295,11 @@ func speechWslEnv(env []string) []string {
 // Media.SoundPlayer ran without an error and made no sound on any output device,
 // while MediaPlayer reached the default one. SoundPlayer stays as the fallback
 // for a PowerShell that has no PresentationCore (PowerShell 7).
+//
+// While the clip plays the script writes "POS <ms>" about every 40 ms: where the
+// player is in the clip. The media clock starts a few hundred milliseconds after
+// Play() returns, and by a different amount every time, so the page follows
+// these lines and not the wall clock. The fallback writes "PLAYING" once instead.
 const speechPlayScript = `try {` +
 	`Add-Type -AssemblyName PresentationCore;` +
 	`$m = New-Object System.Windows.Media.MediaPlayer;` +
@@ -263,9 +308,12 @@ const speechPlayScript = `try {` +
 	`while (-not $m.NaturalDuration.HasTimeSpan) { if ($t.Elapsed.TotalSeconds -gt 5) { throw 'the clip did not open' }; Start-Sleep -Milliseconds 20 };` +
 	`$ms = $m.NaturalDuration.TimeSpan.TotalMilliseconds;` +
 	`$m.Play();` +
-	`Start-Sleep -Milliseconds ($ms + 200);` +
+	`$t.Restart();` +
+	`while ($m.Position.TotalMilliseconds -lt $ms - 20 -and $t.ElapsedMilliseconds -lt $ms + 2000) {` +
+	`[Console]::Out.WriteLine('POS ' + [int]$m.Position.TotalMilliseconds); [Console]::Out.Flush(); Start-Sleep -Milliseconds 40 };` +
+	`Start-Sleep -Milliseconds 150;` +
 	`$m.Close()` +
-	`} catch { (New-Object Media.SoundPlayer $env:OWNFRAME_TTS_WAV).PlaySync() }`
+	`} catch { [Console]::Out.WriteLine('PLAYING'); [Console]::Out.Flush(); (New-Object Media.SoundPlayer $env:OWNFRAME_TTS_WAV).PlaySync() }`
 
 // speechWindowsPlayer plays a WAV file with the Windows media player of PowerShell shell.
 func speechWindowsPlayer(shell string) func(path string) speechCmd {
@@ -294,7 +342,7 @@ func speechDetectWindows(env speechEnv) speechDetected {
 
 	return speechDetected{
 		Renderer: &sapiRenderer{env: env, shell: ps},
-		Player:   speechPlayer{Name: ps + " MediaPlayer", Latency: speechLatencyPowerSh, cmd: speechWindowsPlayer(ps)},
+		Player:   speechPlayer{Name: ps + " MediaPlayer", Marks: true, Latency: speechLatencyPowerSh, cmd: speechWindowsPlayer(ps)},
 	}
 }
 

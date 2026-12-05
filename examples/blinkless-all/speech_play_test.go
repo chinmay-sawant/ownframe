@@ -87,6 +87,10 @@ func (m *fakeMachine) run(ctx context.Context, c speechCmd) ([]byte, error) {
 			}
 		}
 
+		if c.OnLine != nil {
+			c.OnLine(speechPosPrefix + "50")
+		}
+
 		return nil, nil
 	case "paplay", "aplay":
 		data, err := os.ReadFile(c.Args[len(c.Args)-1])
@@ -1043,7 +1047,7 @@ func TestPlayheadSweepsWhileItPlays(t *testing.T) {
 		t.Fatal("the playhead is not drawn while the clip plays")
 	}
 
-	if got := boxText(t, page, "sp-pause-0-engine"); !strings.HasPrefix(got, "Playing: pause:200ms strong") || !strings.Contains(got, "Saying: “Chapter 12 begins”") {
+	if got := boxText(t, page, "sp-pause-0-engine"); !strings.HasPrefix(got, "Playing: pause:200ms strong") || !strings.Contains(got, "Saying: “On your marks, go”") {
 		t.Errorf("status line while playing is %q", got)
 	}
 
@@ -1185,4 +1189,129 @@ func TestPlayheadSurvivesTheWindowTick(t *testing.T) {
 	}
 
 	app.speech.Stop()
+}
+
+// TestEveryRowSaysItsOwnPhrase checks the samples: every row has a phrase of
+// its own that is as long as speechSampleText, so the 1360 ms of text the row
+// descriptions give holds, and no two rows say the same words.
+func TestEveryRowSaysItsOwnPhrase(t *testing.T) {
+	t.Parallel()
+
+	seen := map[string]string{}
+
+	for row, cases := range speechCases() {
+		for _, c := range cases {
+			text := c.text()
+			if c.Text != text {
+				t.Errorf("%s of row %s has no sample text", c.ID, row)
+			}
+
+			if row == "speak-as" {
+				continue // says the speak-as sentence, which has its own words
+			}
+
+			if text != speechPhrase(row) {
+				t.Errorf("%s says %q, its row says %q", c.ID, text, speechPhrase(row))
+			}
+		}
+
+		if row == "speak-as" {
+			continue
+		}
+
+		p := speechPhrase(row)
+		if n := len([]rune(p)); n != len([]rune(speechSampleText)) {
+			t.Errorf("row %s phrase %q has %d characters, want %d", row, p, n, len([]rune(speechSampleText)))
+		}
+
+		if other, dup := seen[p]; dup {
+			t.Errorf("rows %s and %s say the same phrase %q", other, row, p)
+		}
+
+		seen[p] = row
+	}
+}
+
+// TestPlayheadFollowsThePlayersClock gives the Windows player a clock that
+// stands at 0 and then runs: the first position line must not start the
+// playhead, and a later one must start it at the time the clip began, which is
+// that many milliseconds ago.
+func TestPlayheadFollowsThePlayersClock(t *testing.T) {
+	m := newFakeMachine(t, "linux", "powershell.exe", "wslpath")
+	env := m.env()
+	run := env.Run
+
+	env.Run = func(ctx context.Context, c speechCmd) ([]byte, error) {
+		isPlayer := c.Name == "powershell.exe" && c.OnLine != nil
+		if isPlayer {
+			c.OnLine(speechPosPrefix + "0") // the media clock has not started
+			c.OnLine("not a position line")
+			c.OnLine(speechPosPrefix + "700")
+			c.OnLine = nil // the fake machine's own position line is not wanted here
+		}
+
+		return run(ctx, c)
+	}
+
+	s := newSpeechSession(env)
+
+	var starts []time.Time
+
+	now := time.Now()
+
+	err := s.speak(context.Background(), scriptOf(t, "sp-cue-0"), func(i speakInfo) { starts = append(starts, i.Start) })
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(starts) != 1 {
+		t.Fatalf("the playhead started %d times, want once (position 0 is not a start)", len(starts))
+	}
+
+	if got := now.Sub(starts[0]); got < 650*time.Millisecond || got > 800*time.Millisecond {
+		t.Errorf("the clip began %v before the call, want about 700ms", got)
+	}
+}
+
+func TestPlayScriptReportsItsPosition(t *testing.T) {
+	t.Parallel()
+
+	for _, want := range []string{"System.Windows.Media.MediaPlayer", "'POS '", "Media.SoundPlayer", "'PLAYING'"} {
+		if !strings.Contains(speechPlayScript, want) {
+			t.Errorf("the play script does not contain %q", want)
+		}
+	}
+}
+
+// TestSpeechTrimCutsTheSilenceAroundTheWords checks that speech with a long
+// silence in front and behind it keeps only its words and a short margin.
+func TestSpeechTrimCutsTheSilenceAroundTheWords(t *testing.T) {
+	t.Parallel()
+
+	const rate = speechMixRate
+
+	at := func(ms float64) int { return int(ms / 1000 * rate) }
+
+	s := make([]int16, at(190+1400+770)) // 190 ms of silence, 1.4 s of words, 770 ms of silence
+	for i := at(190); i < at(190+1400); i++ {
+		s[i] = int16(math.Sin(float64(i)*0.2) * 12000)
+	}
+
+	got := speechTrim(speechPCM{Rate: rate, Samples: s})
+
+	// 1400 ms of words, a 30 ms lead and a 60 ms tail.
+	if ms := got.ms(); ms < 1400+30+60-5 || ms > 1400+30+60+5 {
+		t.Errorf("trimmed speech is %.0f ms, want about %d ms", ms, 1400+30+60)
+	}
+
+	// Silence all through is left alone, and so is speech with no silence.
+	quiet := speechPCM{Rate: rate, Samples: make([]int16, 1000)}
+	if got := speechTrim(quiet); len(got.Samples) != 1000 {
+		t.Errorf("silence was trimmed to %d samples", len(got.Samples))
+	}
+
+	loud := speechPCM{Rate: rate, Samples: s[at(190):at(190+1400)]}
+	if got := speechTrim(loud); len(got.Samples) < len(loud.Samples)-4 {
+		t.Errorf("speech with no silence lost %d samples", len(loud.Samples)-len(got.Samples))
+	}
 }

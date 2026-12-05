@@ -371,9 +371,24 @@ func speechStressView(id string, p speechPlan) string {
 
 	return fmt.Sprintf(`<div class="sp-row" style="align-items:flex-end;min-height:30px"><div class="sp-lbl">voice-stress</div>`+
 		`<div id="%s-accent" style="width:22px;height:%dpx;background:%s;border-radius:2px"></div>`+
-		`<div id="%s-word" style="margin-left:10px;font-size:%dpx;font-weight:%s;color:%s">Chapter</div>`+
+		`<div id="%s-word" style="margin-left:10px;font-size:%dpx;font-weight:%s;color:%s">%s</div>`+
 		`<div class="sp-val">%s, accent %d of 4</div></div>`,
-		id, h, accent, id, size, weight, color, html.EscapeString(val), level)
+		id, h, accent, id, size, weight, color, html.EscapeString(speechStressWord(p.Text)), html.EscapeString(val), level)
+}
+
+// speechStressWord is the word the stress view draws: the longest word of the
+// sample, which for "I never said that" is "never".
+func speechStressWord(text string) string {
+	best := ""
+
+	for _, w := range strings.Fields(text) {
+		w = strings.Trim(w, ".,!?;:")
+		if len([]rune(w)) > len([]rune(best)) {
+			best = w
+		}
+	}
+
+	return best
 }
 
 // speechFamilyView draws each voice-family entry as a chip. The first entry

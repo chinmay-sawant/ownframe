@@ -324,6 +324,50 @@ func speechStatusHTML(id string, sp *speechSession) string {
 // speechCases are the examples of every row, by property name. The first case
 // of a row is the control, with the property unset.
 func speechCases() map[string][]speechCase {
+	rows := speechCaseTable()
+
+	for row, cases := range rows {
+		for i := range cases {
+			if cases[i].Text == "" {
+				cases[i].Text = speechPhrase(row)
+			}
+		}
+	}
+
+	return rows
+}
+
+// speechPhrases is the short sample every row says, by property name. Each is
+// 17 characters, like speechSampleText, so every row keeps the 1360 ms of text
+// its numbers and descriptions are written for. A row says one phrase in all its
+// boxes, so the boxes differ only in the property under test.
+//
+//nolint:gochecknoglobals // read-only text table of the demo
+var speechPhrases = map[string]string{
+	"cue":            "Dinner is served.",
+	"pause":          "On your marks, go",
+	"rest":           "Breathe in, relax",
+	"speak":          "The door is open.",
+	"voice-family":   "Good morning, all",
+	"voice-balance":  "Hello, over here!",
+	"voice-duration": "Time waits for us",
+	"voice-pitch":    "How high can I go",
+	"voice-range":    "Up and down again",
+	"voice-rate":     "The fox ran away.",
+	"voice-stress":   "I never said that",
+	"voice-volume":   "Is this loud now?",
+}
+
+// speechPhrase is the sample of a row, speechSampleText for a row with no phrase of its own.
+func speechPhrase(row string) string {
+	if p, ok := speechPhrases[row]; ok {
+		return p
+	}
+
+	return speechSampleText
+}
+
+func speechCaseTable() map[string][]speechCase {
 	tl := []speechView{speechTimelineView}
 
 	return map[string][]speechCase{

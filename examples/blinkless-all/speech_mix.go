@@ -148,7 +148,7 @@ func speechRenderFit(ctx context.Context, r speechRenderer, text string, v speec
 		return speechPCM{}, errors.New("the speech engine returned no audio")
 	}
 
-	pcm = speechResample(pcm, speechMixRate)
+	pcm = speechTrim(speechResample(pcm, speechMixRate))
 
 	for i := 0; i < speechDurRounds && v.DurationSet && v.DurationMs > 0 && math.Abs(pcm.ms()-v.DurationMs) > speechDurSlackMs; i++ {
 		v.Rate = math.Min(math.Max(v.Rate*pcm.ms()/v.DurationMs, speechDurMinRate), speechDurMaxRate)
@@ -162,10 +162,43 @@ func speechRenderFit(ctx context.Context, r speechRenderer, text string, v speec
 			break
 		}
 
-		pcm = speechResample(next, speechMixRate)
+		pcm = speechTrim(speechResample(next, speechMixRate))
 	}
 
 	return pcm, nil
+}
+
+const (
+	speechTrimLevel  = 400.0 // samples quieter than this (about -38 dBFS) are silence at the edge of speech
+	speechTrimLeadMs = 30.0  // silence kept before the first word, so its onset is not clipped
+	speechTrimTailMs = 60.0  // silence kept after the last word, so its decay is not clipped
+)
+
+// speechTrim cuts the silence off both ends of speech, leaving a short margin.
+// The Windows voice writes its audio with a fraction of a second of silence in
+// front and up to a second behind it, which the playhead would otherwise travel
+// across while nothing is said, ending well after the last word.
+func speechTrim(p speechPCM) speechPCM {
+	first, last := -1, -1
+
+	for i, v := range p.Samples {
+		if math.Abs(float64(v)) >= speechTrimLevel {
+			if first < 0 {
+				first = i
+			}
+
+			last = i
+		}
+	}
+
+	if first < 0 { // all silence: kept as it is
+		return p
+	}
+
+	from := max(first-speechSamples(speechTrimLeadMs), 0)
+	to := min(last+1+speechSamples(speechTrimTailMs), len(p.Samples))
+
+	return speechPCM{Rate: p.Rate, Samples: p.Samples[from:to]}
 }
 
 // speechSamples is the number of samples of ms milliseconds.

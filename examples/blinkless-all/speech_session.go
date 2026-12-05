@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -158,11 +159,37 @@ func (s *speechSession) speak(ctx context.Context, sc speechScript, onPlay func(
 		}
 	}
 
-	if onPlay != nil {
-		onPlay(speakInfo{Start: time.Now().Add(d.Player.Latency), TotalMs: frames(samples), Segs: segs})
+	info := speakInfo{TotalMs: frames(samples), Segs: segs}
+
+	announce := func(start time.Time) {
+		info.Start = start
+
+		if onPlay != nil {
+			onPlay(info)
+		}
 	}
 
-	_, err = s.env.Run(ctx, d.Player.cmd(play))
+	cmd := d.Player.cmd(play)
+
+	if d.Player.Marks {
+		// The playhead follows the player: a position line says where the clip is
+		// now, so the clip started that long ago. The media clock stands at 0 until
+		// the sound has begun, and that is not a time to start from.
+		cmd.OnLine = func(line string) {
+			switch ms, isPos := strings.CutPrefix(line, speechPosPrefix); {
+			case line == speechPlayMarker:
+				announce(time.Now())
+			case isPos:
+				if pos, err := strconv.ParseFloat(strings.TrimSpace(ms), 64); err == nil && pos > 0 {
+					announce(time.Now().Add(-time.Duration(pos * float64(time.Millisecond))))
+				}
+			}
+		}
+	} else {
+		announce(time.Now().Add(d.Player.Latency))
+	}
+
+	_, err = s.env.Run(ctx, cmd)
 
 	return err
 }

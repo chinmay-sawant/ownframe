@@ -267,3 +267,64 @@ func peakOf(out []int16, channel int) float64 {
 
 	return p
 }
+
+// TestSpeechLiveSync plays one example and prints, in Unix milliseconds, when
+// the playhead thinks the sound starts and ends, so the times can be set beside
+// what an output meter on the machine saw:
+//
+//	OWNFRAME_SPEECH_SYNC=sp-cue-1 go test -run TestSpeechLiveSync$ -v ./examples/blinkless-all
+func TestSpeechLiveSync(t *testing.T) {
+	id := os.Getenv("OWNFRAME_SPEECH_SYNC")
+	if id == "" {
+		t.Skip("set OWNFRAME_SPEECH_SYNC to the id of an example to play")
+	}
+
+	s := newSpeechSession(speechRealEnv())
+	if !s.Ready() {
+		t.Skip("no voice on this machine")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	sc, err := speechScriptFor(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var (
+		info  speakInfo
+		first time.Time
+		calls int
+	)
+
+	began := time.Now()
+
+	if err = s.speak(ctx, sc, func(i speakInfo) {
+		if calls == 0 {
+			first = i.Start
+		}
+
+		calls++
+		info = i
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	ended := time.Now()
+
+	t.Logf("click %d", began.UnixMilli())
+	t.Logf("playhead start %d (%d ms after click); first guess %d; %d clock updates", info.Start.UnixMilli(), info.Start.Sub(began).Milliseconds(), first.UnixMilli(), calls)
+	t.Logf("playhead end   %d", info.Start.Add(time.Duration(info.TotalMs*float64(time.Millisecond))).UnixMilli())
+	t.Logf("player exited  %d (%d ms after click)", ended.UnixMilli(), ended.Sub(began).Milliseconds())
+	t.Logf("audio length %.0f ms", info.TotalMs)
+
+	at := 0.0
+
+	for _, g := range info.Segs {
+		t.Logf("step audio %5.0f-%5.0f ms  (plan %5.0f ms)  = %d to %d", at, at+g.RealMs, g.PlanMs,
+			info.Start.UnixMilli()+int64(at), info.Start.UnixMilli()+int64(at+g.RealMs))
+
+		at += g.RealMs
+	}
+}

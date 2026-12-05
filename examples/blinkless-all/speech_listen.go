@@ -42,7 +42,7 @@ var speechListen = map[string]string{
 		"pause-before:x-strong waits 1.25 seconds first. The control has no ticks.",
 	"rest": " To listen: Play rest:100ms weak: tick, 0.1 s of silence, the words, 0.5 s, tick. " +
 		"The last box gives tick, 0.3 s, a tone, 0.3 s, the words.",
-	"speak": " To listen: the control and speak:always on the hidden box say \"Chapter 12 begins\"; speak:never and speak:auto on the hidden box are silent. " +
+	"speak": " To listen: the control and speak:always on the hidden box say \"The door is open.\"; speak:never and speak:auto on the hidden box are silent. " +
 		"The last box's child button says \"Nested child\".",
 	"speak-as": " To listen: normal says the number as a whole, spell-out spells C, A, L, L, O, K, digits reads 5, 5, 5, 0, 1, 4, 2, " +
 		"and literal-punctuation says \"comma\" and \"exclamation mark\". The status line shows the words.",
