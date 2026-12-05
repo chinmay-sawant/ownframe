@@ -32,6 +32,8 @@ github.com/brianvoe/gofakeit/v7 v7.18.0 h1:vn3tb6OKRUazCkzhotd8xEwz/mhkLFbDoR8OU
 github.com/brianvoe/gofakeit/v7 v7.18.0/go.mod h1:QXuPeBw164PJCzCUZVmgpgHJ3Llj49jSLVkKPMtxtxA=
 github.com/chinmay-sawant/blinkless v0.1.13 h1:OwZB5aLzs5DYcrQYQZp6EoWBqFOxpIYdDOlkbdjGS1I=
 github.com/chinmay-sawant/blinkless v0.1.13/go.mod h1:AndgpwyhPKxh9/YXVvSwYbirByQzQrikZI/xchqeC18=
+github.com/chinmay-sawant/blinkless v0.1.14-0.20261205140508-bc15bc305eeb h1:21K3EFVMmXAukjCZG3lVaPznuuR1HveEbJ6Dv9dfZyE=
+github.com/chinmay-sawant/blinkless v0.1.14-0.20261205140508-bc15bc305eeb/go.mod h1:AndgpwyhPKxh9/YXVvSwYbirByQzQrikZI/xchqeC18=
 github.com/chinmay-sawant/ownframe v0.0.13 h1:5pV0wtEV3xw2SLjoMPhACtqCThoIkGaIv4xIhaDpHMo=
 github.com/chinmay-sawant/ownframe v0.0.13/go.mod h1:XririGA8VzZQ36f97ldoWUO+VrG3uqLCeMJoHYme2cs=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
