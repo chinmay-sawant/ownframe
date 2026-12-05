@@ -54,10 +54,13 @@ The badge on a row says what you can see, not only what the catalog says:
 - **implemented**: the picture or behavior in the window shows the property, and a
   test checks it.
 - **exported**: blinkless parses the property and exports it on `Box.Declared`, but
-  nothing in the window acts on it. Only a few rows stay here (see `exportedOnly` in
-  `status.go`): the rhythm and line-grid
-  family, `min-intrinsic-sizing`, `frame-sizing`, the MathML properties and a few
-  scroll properties.
+  nothing in the window acts on it. Only a few scroll properties stay here (see
+  `exportedOnly` in `status.go`).
+- **experimental learning**: the 16 properties of the rhythm and line grid, draft sizing
+  and MathML tabs (`experimentalLearning` in `status.go`). Each row draws a picture of what
+  the property does, from the exported values (`flex-line-count` from real engine layout),
+  and the examples are still being worked out, so the rows are not counted as implemented
+  or exported.
 - **partial**: the engine lays the property out but the window painter does not draw it.
 
 Two tabs show a property by drawing a picture from the exported values:

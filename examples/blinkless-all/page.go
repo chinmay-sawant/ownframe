@@ -54,7 +54,7 @@ body{margin:0;padding:16px 262px 16px 16px;background:#f6f4ee;color:#1f2937;font
 .row .wide{flex:0 0 100%;width:100%;box-sizing:border-box}
 .demo{margin:8px 0 0 0;padding:10px 12px;background:#faf8f2;border:1px solid #e6e1d2;border-radius:6px}
 .st{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;margin-left:6px}
-.st.implemented{background:#bbf7d0}.st.exported{background:#dbeafe;color:#1e40af}.st.partial{background:#fde68a}.st.unsupported{background:#fecaca}
+.st.implemented{background:#bbf7d0}.st.exported{background:#dbeafe;color:#1e40af}.st.partial{background:#fde68a}.st.unsupported{background:#fecaca}.st.experimental-learning{background:#e9d5ff;color:#6b21a8}
 `
 
 // pinned is the block that stays at the top of the window while the open
@@ -109,9 +109,9 @@ func (a *App) header() string {
 	b.WriteString(`<div class="head">`)
 	fmt.Fprintf(&b, `<p>The catalog lists %d CSS properties. %d are implemented (%.1f%%). `+
 		`This window covers %d of them on %d tabs: %d properties on %d hand-built tabs, and the rest on generated tabs. `+
-		`%d implemented, %d exported, %d partial, %d unsupported.</p>`,
+		`%d implemented, %d exported, %d partial, %d unsupported, %d experimental learning.</p>`,
 		total, impl, pct, len(names), len(a.tabs), handProps, handTabs,
-		tally[StatusImplemented], tally[StatusExported], tally[StatusPartial], tally[StatusUnsupported])
+		tally[StatusImplemented], tally[StatusExported], tally[StatusPartial], tally[StatusUnsupported], tally[StatusExperimentalLearning])
 	b.WriteString(`<p>A family is a group of properties that one example covers. ` +
 		`Two example boxes can stand for eight properties, so the tab count is the number of ` +
 		`properties, not the number of boxes. Each row says which ones it also covers.</p>`)

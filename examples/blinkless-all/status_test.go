@@ -20,6 +20,12 @@ func TestStatusTablesHaveNoOverlap(t *testing.T) {
 		}
 	}
 
+	for name := range experimentalLearning {
+		if exportedOnly[name] || painterDeclines[name] || opOnly[name] {
+			t.Errorf("%q is experimental learning and also in another status table", name)
+		}
+	}
+
 	for name := range opOnly {
 		if exportedOnly[name] {
 			t.Errorf("%q is listed in both opOnly and exportedOnly", name)
@@ -32,17 +38,16 @@ func TestExportedBadgeSplit(t *testing.T) {
 
 	app := newTestApp(t)
 
-	for _, name := range []string{"block-step", "math-depth", "overflow-anchor"} {
+	for _, name := range []string{"overflow-anchor", "scroll-axis-lock"} {
 		if got := app.rowStatus(name); got != StatusExported {
 			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusExported)
 		}
 	}
 
 	for _, name := range []string{
-		"flex-line-count", "fill-color", "stroke-color", "fill-break", "stroke-break",
+		"fill-color", "stroke-color", "fill-break", "stroke-break",
 		"scrollbar-color", "scrollbar-width", "scrollbar-gutter",
 		"scroll-behavior", "scroll-snap-type", "overscroll-behavior",
-		"interpolate-size",
 		"cue", "cue-before", "cue-after", "pause", "pause-before", "pause-after",
 		"rest", "rest-before", "rest-after", "speak", "speak-as", "voice-family",
 		"voice-balance", "voice-duration", "voice-pitch", "voice-range", "voice-rate",
@@ -51,6 +56,25 @@ func TestExportedBadgeSplit(t *testing.T) {
 		if got := app.rowStatus(name); got != StatusImplemented {
 			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusImplemented)
 		}
+	}
+}
+
+func TestExperimentalLearningBadge(t *testing.T) {
+	t.Parallel()
+
+	app := newTestApp(t)
+
+	for _, tab := range []string{"rhythm", "sizing", "mathml"} {
+		found, _ := app.findTab(tab)
+		for _, name := range found.Names() {
+			if got := app.rowStatus(name); got != StatusExperimentalLearning {
+				t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusExperimentalLearning)
+			}
+		}
+	}
+
+	if len(experimentalLearning) != 16 {
+		t.Errorf("%d properties are experimental learning, want the 16 of the three tabs", len(experimentalLearning))
 	}
 }
 
