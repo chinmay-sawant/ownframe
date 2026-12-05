@@ -36,7 +36,7 @@ func strokeReddest(t *testing.T, alpha string) int {
 
 	best := 0
 
-	for i := 0; i < len(pixels); i += 4 {
+	for i := 0; i+3 < len(pixels); i += 4 {
 		if pixels[i] > 200 && 255-int(pixels[i+1]) > best {
 			best = 255 - int(pixels[i+1])
 		}

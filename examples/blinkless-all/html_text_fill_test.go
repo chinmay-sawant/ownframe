@@ -65,7 +65,7 @@ func htmlFillPicture(t *testing.T) (*image.NRGBA, map[string]image.Rectangle) {
 	img := image.NewNRGBA(decoded.Bounds())
 	for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
 		for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
-			img.SetNRGBA(x, y, color.NRGBAModel.Convert(decoded.At(x, y)).(color.NRGBA))
+			img.SetNRGBA(x, y, nrgbaPixel(decoded, x, y))
 		}
 	}
 
@@ -474,7 +474,7 @@ func TestHTMLTextFillRowPaintsInTheTab(t *testing.T) {
 
 	for y := demo.Min.Y; y < demo.Max.Y; y++ {
 		for x := demo.Min.X; x < demo.Max.X; x++ {
-			if _, ok := breakGradient(color.NRGBAModel.Convert(decoded.At(x, y)).(color.NRGBA)); ok {
+			if _, ok := breakGradient(nrgbaPixel(decoded, x, y)); ok {
 				gradient++
 			}
 		}
@@ -490,7 +490,7 @@ func TestHTMLTextFillRowPaintsInTheTab(t *testing.T) {
 func htmlFillStripe(c [3]float64) int {
 	best, bestDist := -1, 60.0
 
-	for i, band := range fillStripeColors {
+	for i, band := range fillStripeColors() {
 		d := math.Abs(c[0]-float64(band.R)) + math.Abs(c[1]-float64(band.G)) + math.Abs(c[2]-float64(band.B))
 		if d < bestDist {
 			best, bestDist = i, d

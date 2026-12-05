@@ -17,6 +17,13 @@ import (
 // scrolled through Viewport, and zoomed through Viewport keeps the gradient on
 // the glyphs.
 
+// nrgbaAt reads one pixel as non-premultiplied RGBA.
+func nrgbaAt(img image.Image, x, y int) color.NRGBA {
+	c, _ := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+
+	return c
+}
+
 const textFillHTML = `<body style="margin:0;background:#fff"><p style="margin:0;position:absolute;left:8px;top:8px;` +
 	`width:214px;font-size:22px;font-weight:700;line-height:30px;fill-image:linear-gradient(90deg,#ef4444,#2563eb);` +
 	`fill-break:%s">Gradients paint wrapped words, and so on to the end</p></body>`
@@ -52,7 +59,7 @@ func textFillEnds(img image.Image, y0, y1 int) (float64, float64) {
 
 	for x := b.Min.X; x < b.Max.X; x++ {
 		for y := y0; y < y1; y++ {
-			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			c := nrgbaAt(img, x, y)
 			if int(c.R)+int(c.G)+int(c.B) < 600 {
 				if left < 0 {
 					left = x
@@ -70,7 +77,7 @@ func textFillEnds(img image.Image, y0, y1 int) (float64, float64) {
 
 		for x := x0; x <= x1; x++ {
 			for y := y0; y < y1; y++ {
-				if pos, ok := textFillGrad(color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)); ok {
+				if pos, ok := textFillGrad(nrgbaAt(img, x, y)); ok {
 					sum += pos
 					n++
 				}

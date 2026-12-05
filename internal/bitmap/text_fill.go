@@ -95,7 +95,7 @@ func applyTextGradient(dst, mask *image.NRGBA, gradient *layout.DisplayOp) {
 	// The mask carries the run alpha (opacity and antialiasing); keep the
 	// gradient color and scale only its alpha.
 	for i := 0; i+3 < len(painted.Pix) && i+3 < len(mask.Pix); i += 4 {
-		painted.Pix[i+3] = uint8(uint32(painted.Pix[i+3]) * uint32(mask.Pix[i+3]) / channelMax)
+		painted.Pix[i+3] = uint8(uint32(painted.Pix[i+3]) * uint32(mask.Pix[i+3]) / channelMax & channelMax)
 	}
 
 	draw.Draw(dst, rect, painted, rect.Min, draw.Over)

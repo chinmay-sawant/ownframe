@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"image"
-	"image/color"
 	"math"
 	"testing"
 
@@ -51,7 +50,7 @@ func fillInk(img image.Image, axis [2]float64) (image.Rectangle, float64, float6
 
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
-			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			c := nrgbaAt(img, x, y)
 			if int(c.R)+int(c.G)+int(c.B) > 700 {
 				continue
 			}

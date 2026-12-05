@@ -205,21 +205,21 @@ func speechCaseHTML(c speechCase, m navModel) string {
 
 // speechLayout lays the sources of cases out and returns the model the views
 // are drawn from.
-func speechLayout(cases []speechCase) (navModel, error) {
+func speechLayout(ctx context.Context, cases []speechCase) (navModel, error) {
 	var b strings.Builder
 
 	for _, c := range cases {
 		b.WriteString(speechSource(c))
 	}
 
-	return navLayout(context.Background(),
+	return navLayout(ctx,
 		`<!DOCTYPE html><html><body style="margin:0;font-size:14px">`+b.String()+`</body></html>`, navDemoWidth)
 }
 
 // speechRowHTML is a whole row: every case, then one readout of the exported
 // values the cases were drawn from.
 func speechRowHTML(cases []speechCase, props []string) string {
-	m0, err := speechLayout(cases)
+	m0, err := speechLayout(context.Background(), cases)
 	if err != nil {
 		return "<p>layout failed: " + html.EscapeString(err.Error()) + "</p>"
 	}

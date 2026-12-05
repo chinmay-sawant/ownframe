@@ -24,7 +24,6 @@ type speechDoc struct {
 	byID map[string]int
 }
 
-//nolint:gochecknoglobals // one painted page shared by the read-only tests
 var (
 	speechDocOnce sync.Once
 	speechDocVal  speechDoc
@@ -236,7 +235,7 @@ func TestSpeechTimelineBars(t *testing.T) {
 
 	const text = 1360 * speechPxPerMs
 
-	type bars struct{ pb, cb, rb, rest, ra, ca, pa float64 }
+	type bars struct{ pb, cb, rb, ra, ca, pa float64 }
 
 	check := func(id string, want bars) {
 		t.Helper()
@@ -556,7 +555,7 @@ func TestSpeechPicturesChangeWithTheValue(t *testing.T) {
 	ctx := context.Background()
 
 	render := func(c speechCase) []byte {
-		m, err := speechLayout([]speechCase{c})
+		m, err := speechLayout(ctx, []speechCase{c})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -577,7 +576,7 @@ func TestSpeechPicturesChangeWithTheValue(t *testing.T) {
 			t.Fatalf("%s fell back to a bitmap", c.ID)
 		}
 
-		return page.Probe().PNG()
+		return page.Probe().PNGWithContext(ctx)
 	}
 
 	for row, cases := range speechCases() {
@@ -607,7 +606,7 @@ func TestSpeechTabPicture(t *testing.T) {
 	}
 
 	if out := os.Getenv("OWNFRAME_SPEECH_PNG"); out != "" {
-		if err = os.WriteFile(out, png, 0o600); err != nil {
+		if err = os.WriteFile(out, png, 0o600); err != nil { //nolint:gosec // dev-only dump to a path the developer names in OWNFRAME_SPEECH_PNG
 			t.Fatal(err)
 		}
 	}

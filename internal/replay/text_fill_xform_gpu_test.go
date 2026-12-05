@@ -64,7 +64,7 @@ func blockMeans(img image.Image, w, h int) [][3]float64 {
 
 	for y := range h {
 		for x := range w {
-			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+			c, _ := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 			// Composite over white so a translucent edge compares like the page.
 			a := float64(c.A) / 255
 			i := (y/xformFillBlock)*bw + x/xformFillBlock
@@ -327,7 +327,7 @@ func xformFillDump(dir string, img image.Image, name string) {
 	if err != nil {
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	_ = png.Encode(f, img)
 }

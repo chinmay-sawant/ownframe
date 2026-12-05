@@ -47,7 +47,7 @@ func paintTextStroke(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, con
 	radius := width * pxPerPt / strokeHalfWidthDivisor
 
 	if opacity >= 1 {
-		paintStrokeRings(dst, op, face, content, x, y, radius, rgb, 255)
+		paintStrokeRings(dst, op, face, content, x, y, radius, rgb, channelMax)
 
 		return
 	}
@@ -65,7 +65,7 @@ func paintTextStroke(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, con
 	}
 
 	layer := image.NewNRGBA(bounds)
-	paintStrokeRings(layer, op, face, content, x, y, radius, rgb, 255)
+	paintStrokeRings(layer, op, face, content, x, y, radius, rgb, channelMax)
 
 	mask := image.NewUniform(color.Alpha{A: channel(opacity)})
 	draw.DrawMask(dst, bounds, layer, bounds.Min, mask, image.Point{}, draw.Over)

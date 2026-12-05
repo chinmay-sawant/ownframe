@@ -64,7 +64,7 @@ func breakLineEnds(t *testing.T, img image.Image, y0, y1 int) (left, right int, 
 
 	for x := b.Min.X; x < b.Max.X; x++ {
 		for y := y0; y < y1; y++ {
-			if color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A > 200 {
+			if nrgbaPixel(img, x, y).A > 200 {
 				if left < 0 {
 					left = x
 				}
@@ -85,7 +85,7 @@ func breakLineEnds(t *testing.T, img image.Image, y0, y1 int) (left, right int, 
 
 		for x := x0; x <= x1; x++ {
 			for y := y0; y < y1; y++ {
-				if pos, ok := breakGradient(color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)); ok {
+				if pos, ok := breakGradient(nrgbaPixel(img, x, y)); ok {
 					sum += pos
 					n++
 				}
@@ -132,7 +132,7 @@ func breakCheckModes(t *testing.T, pics []image.Image, base int, label string) {
 	ctl := pics[base]
 	for y := ctl.Bounds().Min.Y; y < ctl.Bounds().Max.Y; y++ {
 		for x := ctl.Bounds().Min.X; x < ctl.Bounds().Max.X; x++ {
-			if _, ok := breakGradient(color.NRGBAModel.Convert(ctl.At(x, y)).(color.NRGBA)); ok {
+			if _, ok := breakGradient(nrgbaPixel(ctl, x, y)); ok {
 				t.Fatalf("%s control has a gradient pixel at %d,%d", label, x, y)
 			}
 		}
@@ -208,8 +208,8 @@ func TestSvgPaintBreakShapeUnchanged(t *testing.T) {
 	}
 
 	// The control rect has a real gradient, so this is not an empty comparison.
-	if _, ok := breakGradient(color.NRGBAModel.Convert(pics[breakRectBase].At(
-		pics[breakRectBase].Bounds().Dx()/2, pics[breakRectBase].Bounds().Dy()/2)).(color.NRGBA)); !ok {
+	if _, ok := breakGradient(nrgbaPixel(pics[breakRectBase],
+		pics[breakRectBase].Bounds().Dx()/2, pics[breakRectBase].Bounds().Dy()/2)); !ok {
 		t.Error("the rect control is not painted with the gradient")
 	}
 }
@@ -239,4 +239,11 @@ func breakSame(a, b image.Image) bool {
 	}
 
 	return true
+}
+
+// nrgbaPixel reads one pixel as non-premultiplied RGBA.
+func nrgbaPixel(img image.Image, x, y int) color.NRGBA {
+	c, _ := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+
+	return c
 }

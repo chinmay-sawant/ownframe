@@ -53,7 +53,7 @@ func OffsetInOp(op *layout.DisplayOp, dxPx, pxPerPt float64) int {
 	// Binary search for the first prefix whose width >= dxPx.
 	lo, hi := 0, n
 	for lo < hi {
-		mid := lo + (hi-lo)/2
+		mid := lo + (hi-lo)>>1
 		w, _ := text.Measure(string(runes[:mid]), face, 0)
 		if w < dxPx {
 			lo = mid + 1

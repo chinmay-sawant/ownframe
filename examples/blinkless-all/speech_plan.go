@@ -28,9 +28,17 @@ const (
 	speechRangeMedium = 100.0 // Hz of spread around the pitch
 	speechVolumeStep  = 2.0   // percent of full scale per dB
 	speechBalanceStep = 20.0  // leftwards and rightwards shift
+
+	speechMsPerSec     = 1000.0 // milliseconds in a second
+	speechHzPerKHz     = 1000.0
+	speechPercent      = 100.0 // a percentage is a hundredth
+	speechMinRate      = 0.1   // voice-rate never drops below a tenth of normal
+	speechOctave       = 2.0   // one octave doubles the frequency
+	speechSemitones    = 12.0  // semitones in an octave
+	speechBalanceLimit = 100.0 // voice-balance runs from -100 (left) to 100 (right)
 )
 
-//nolint:gochecknoglobals // read-only keyword tables of the demo
+//nolint:gochecknoglobals,mnd // read-only keyword tables of the demo; the numbers are its documented choices
 var (
 	// speechStrengthMs is the length of the pause and rest strength keywords.
 	speechStrengthMs = map[string]float64{
@@ -182,7 +190,7 @@ func speechTimeMs(tok string) (float64, bool) {
 	}
 
 	if n, ok := speechNumber(t, "s"); ok {
-		return n * 1000, true
+		return n * speechMsPerSec, true
 	}
 
 	return 0, false
@@ -243,11 +251,11 @@ func speechRate(raw string) float64 {
 		if k, ok := speechRateKeyword[tok]; ok {
 			rate *= k
 		} else if pct, ok := speechNumber(tok, "%"); ok {
-			rate *= pct / 100
+			rate *= pct / speechPercent
 		}
 	}
 
-	return math.Max(rate, 0.1)
+	return math.Max(rate, speechMinRate)
 }
 
 // speechHz resolves voice-pitch or voice-range to hertz. "220Hz absolute" is
@@ -286,9 +294,9 @@ func speechHz(raw string, medium float64, keywords map[string]float64) float64 {
 		}
 
 		if st, ok := speechNumber(tok, "st"); ok {
-			hz *= math.Pow(2, st/12)
+			hz *= math.Pow(speechOctave, st/speechSemitones)
 		} else if pct, ok := speechNumber(tok, "%"); ok {
-			hz *= 1 + pct/100
+			hz *= 1 + pct/speechPercent
 		}
 	}
 
@@ -297,7 +305,7 @@ func speechHz(raw string, medium float64, keywords map[string]float64) float64 {
 
 func speechFreq(tok string) (float64, bool) {
 	if n, ok := speechNumber(tok, "khz"); ok {
-		return n * 1000, true
+		return n * speechHzPerKHz, true
 	}
 
 	return speechNumber(tok, "hz")
@@ -329,7 +337,7 @@ func speechVolume(raw string) float64 {
 		}
 	}
 
-	return math.Min(math.Max(pct, 0), 100)
+	return math.Min(math.Max(pct, 0), speechPercent)
 }
 
 // speechBalance is the stereo position from -100 (left) to +100 (right).
@@ -348,9 +356,9 @@ func speechBalance(raw, parentRaw string) float64 {
 	case "", "center":
 		v = 0
 	case "left":
-		v = -100
+		v = -speechBalanceLimit
 	case "right":
-		v = 100
+		v = speechBalanceLimit
 	case "leftwards":
 		v = base - speechBalanceStep
 	case "rightwards":
@@ -362,7 +370,7 @@ func speechBalance(raw, parentRaw string) float64 {
 		}
 	}
 
-	return math.Min(math.Max(v, -100), 100)
+	return math.Min(math.Max(v, -speechBalanceLimit), speechBalanceLimit)
 }
 
 // speechFamily splits a voice-family list. A quoted name is a named voice; an

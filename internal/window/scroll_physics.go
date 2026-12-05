@@ -293,8 +293,8 @@ func pickSnapPoint(pts []snapPoint, cur, target, viewSize int, strictness snapSt
 	// When actively scrolling in a direction, prefer snap points along the
 	// direction of travel so a small wheel step away from the current snap
 	// point never pulls the user backward and traps them on it.
-	best := target
-	bestDist := math.MaxInt
+	var best, bestDist int
+
 	dir := 0
 	if target > cur {
 		dir = 1

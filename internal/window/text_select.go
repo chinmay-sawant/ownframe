@@ -16,13 +16,21 @@ import (
 
 // textSelectColor is the translucent Chrome-like highlight tint painted over
 // selected page text. NRGBA premultiplies cleanly inside vector.FillRect.
-var textSelectColor = color.NRGBA{R: 59, G: 130, B: 246, A: 80}
+func textSelectColor() color.NRGBA {
+	const r, g, b, a = 59, 130, 246, 80
+
+	return color.NRGBA{R: r, G: g, B: b, A: a}
+}
 
 const (
 	textFallbackAscentRatio  = 0.8
 	textFallbackDescentRatio = 0.25
 	textLineMergeRatio       = 0.5
 	textSpaceGapPx           = 2.0
+	textLineScoreWeight      = 1000
+	textLineMergeMinPx       = 4
+	textMidlineRatio         = 0.5
+	textSymbolClass          = 2
 )
 
 // textSpan is one selectable DisplayOpText run cached in CSS pixels.
@@ -359,11 +367,13 @@ func (s *shell) isPressSelectable(px, py float64) bool {
 
 func textOpCSSBounds(op *layout.DisplayOp, pxPerPt float64) (x, y, w, h float64) {
 	var ascent float64
-	if op.Font != nil && op.Font.UnitsPerEm() > 0 {
+
+	switch {
+	case op.Font != nil && op.Font.UnitsPerEm() > 0:
 		ascent = float64(op.Font.Ascent()) * op.Size / float64(op.Font.UnitsPerEm())
-	} else if op.H > 0 {
+	case op.H > 0:
 		ascent = op.H - op.InkDescent
-	} else {
+	default:
 		ascent = op.Size * textFallbackAscentRatio
 	}
 
@@ -453,13 +463,14 @@ func (ts *textSelectState) hitNearest(px, py, vx, vy float64, fixed bool) (textP
 		if y >= sp.y && y <= sp.y+sp.h {
 			var dist float64
 			var r int
-			if x < sp.x {
+			switch {
+			case x < sp.x:
 				dist = sp.x - x
 				r = 0
-			} else if x > sp.x+sp.w {
+			case x > sp.x+sp.w:
 				dist = x - (sp.x + sp.w)
 				r = sp.runes
-			} else {
+			default:
 				dist = 0
 				r = textrun.OffsetInOp(sp.op, x-sp.x, ts.pxPerPt)
 			}
@@ -503,7 +514,7 @@ func (ts *textSelectState) hitNearest(px, py, vx, vy float64, fixed bool) (textP
 			dx = x - (sp.x + sp.w)
 		}
 
-		score := dy*1000 + dx
+		score := dy*textLineScoreWeight + dx
 		if score < bestDist {
 			bestDist = score
 			bestIdx = i
@@ -682,7 +693,7 @@ func runeClass(r rune) int {
 		return 1
 	}
 
-	return 2
+	return textSymbolClass
 }
 
 func sameVisualLine(a, b *textSpan) bool {
@@ -690,11 +701,9 @@ func sameVisualLine(a, b *textSpan) bool {
 		return false
 	}
 	tol := max(a.h, b.h) * textLineMergeRatio
-	if tol < 4 {
-		tol = 4
-	}
-	midA := a.y + a.h*0.5
-	midB := b.y + b.h*0.5
+	tol = max(tol, textLineMergeMinPx)
+	midA := a.y + a.h*textMidlineRatio
+	midB := b.y + b.h*textMidlineRatio
 
 	return math.Abs(midA-midB) <= tol
 }
@@ -867,7 +876,7 @@ func (s *shell) drawTextSelection(screen *ebiten.Image) {
 			screen,
 			float32(rect.Min.X), float32(rect.Min.Y),
 			float32(rect.Dx()), float32(rect.Dy()),
-			textSelectColor, false,
+			textSelectColor(), false,
 		)
 		s.frameNote(rect)
 	}

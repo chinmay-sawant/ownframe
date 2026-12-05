@@ -33,7 +33,7 @@ func defaultScrollDemoState() *scrollDemoState {
 		scrollbarGutter: "stable",
 		scrollBehavior:  "smooth",
 		snapType:        "none",
-		paddingTop:      120,
+		paddingTop:      scrollPaddingDefault,
 		overflowAnchor:  "auto",
 		activeMarker:    1,
 	}
@@ -290,7 +290,7 @@ func demoScrollPaddingLive(st *scrollDemoState) func() string {
 	return func() string {
 		var b strings.Builder
 		b.WriteString(`<div class="sc-bar"><span class="sc-lbl">body scroll-padding-top:</span>`)
-		for _, px := range scrollPaddingPresets {
+		for _, px := range scrollPaddingPresets() {
 			b.WriteString(scBtn(fmt.Sprintf("scroll-pad-%d", px), fmt.Sprintf("%dpx", px), st.paddingTop == px))
 		}
 		b.WriteString(`</div><div class="sc-bar"><span class="sc-lbl">snap:</span>`)
@@ -338,7 +338,7 @@ func demoScrollPaddingLive(st *scrollDemoState) func() string {
 	}
 }
 
-var scrollPaddingPresets = []int{0, 60, 120, 200}
+func scrollPaddingPresets() []int { return []int{0, 60, 120, 200} }
 
 func demoOverflowAnchorLive(st *scrollDemoState) func() string {
 	return func() string {
@@ -381,8 +381,8 @@ func demoScrollMarkerGroupLive(st *scrollDemoState) func() string {
 		var b strings.Builder
 		b.WriteString(`<div class="sc-bar"><span class="sc-lbl">Markers:</span>`)
 		b.WriteString(scBtn("scroll-mg-1", "01 Overview", st.activeMarker == 1))
-		b.WriteString(scBtn("scroll-mg-2", "02 Details", st.activeMarker == 2))
-		b.WriteString(scBtn("scroll-mg-3", "03 Summary", st.activeMarker == 3))
+		b.WriteString(scBtn("scroll-mg-2", "02 Details", st.activeMarker == scrollMarkerDetails))
+		b.WriteString(scBtn("scroll-mg-3", "03 Summary", st.activeMarker == scrollMarkerSummary))
 		b.WriteString(`</div>`)
 
 		cardStyle := func(n int) string {
@@ -394,8 +394,8 @@ func demoScrollMarkerGroupLive(st *scrollDemoState) func() string {
 
 		snip := `<div id="sc-mg" class="sc-snap-wrap" style="scroll-marker-group:before tabs;scroll-target-group:auto">` +
 			`<div id="sc-mg-1" class="sc-card" style="` + cardStyle(1) + `"><b>01 Overview</b> — First target panel linked to Marker 1.</div>` +
-			`<div id="sc-mg-2" class="sc-card" style="` + cardStyle(2) + `"><b>02 Details</b> — Second target panel linked to Marker 2.</div>` +
-			`<div id="sc-mg-3" class="sc-card" style="` + cardStyle(3) + `"><b>03 Summary</b> — Third target panel linked to Marker 3.</div>` +
+			`<div id="sc-mg-2" class="sc-card" style="` + cardStyle(scrollMarkerDetails) + `"><b>02 Details</b> — Second target panel linked to Marker 2.</div>` +
+			`<div id="sc-mg-3" class="sc-card" style="` + cardStyle(scrollMarkerSummary) + `"><b>03 Summary</b> — Third target panel linked to Marker 3.</div>` +
 			`</div>`
 
 		b.WriteString(navShow(snip, func(m navModel) string {
@@ -561,10 +561,6 @@ func scrollPageToBox(page *ownframe.Page, id string, clearance int) {
 	}
 }
 
-func demoScrollSimple(id, prop, style string) func() string {
-	return demoScrollMulti(id, style, []string{prop})
-}
-
 func demoScrollMulti(id, style string, props []string) func() string {
 	return demoScrollInherit(id, style, props, nil)
 }
@@ -606,3 +602,9 @@ func demoScrollInherit(id, style string, props, childProps []string) func() stri
 		})
 	}
 }
+
+const (
+	scrollPaddingDefault = 120 // px of scroll-padding-top the live demo starts with
+	scrollMarkerDetails  = 2   // the second scroll marker, "02 Details"
+	scrollMarkerSummary  = 3   // the third scroll marker, "03 Summary"
+)

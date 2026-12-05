@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -43,7 +44,7 @@ func demoSizingFlexLineCount() string {
 			ys := map[int]bool{}
 			for i := 1; i <= 5; i++ {
 				if idx := m.ByID(fmt.Sprintf("%s-%d", prefix, i)); idx >= 0 {
-					ys[int(m.Items[idx].Y+0.5)] = true
+					ys[int(math.Round(m.Items[idx].Y))] = true
 				}
 			}
 

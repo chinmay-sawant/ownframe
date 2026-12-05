@@ -21,6 +21,18 @@ const (
 	speechHzPx       = 0.6 // at 0.6px per Hz
 	speechHzW        = 240 // speechHzMax * speechHzPx
 	speechBarH       = 12
+	speechBarSlot    = 16 // height of a bar row; a bar centers inside it
+	speechCueMinH    = 3
+	speechRateMax    = 2.0 // the rate meter is full at twice normal speed
+	speechHzStep     = 100
+	speechVolumeHot  = 90 // volume above this is drawn red
+	speechVolumeWarm = 70 // volume above this is drawn amber
+	speechKnobW      = 12 // width of the balance marker
+	speechBalSpan    = 200
+	speechCenterPad  = 2
+	speechBalZones   = 3 // left, center, right
+	speechStressBase = 4
+	speechStressStep = 6
 
 	speechColorPause = "#64748b"
 	speechColorCue   = "#f59e0b"
@@ -58,7 +70,7 @@ func spRow(label string, trackW int, track, val string) string {
 
 func spBar(id string, offset, w float64, color string, h int) string {
 	return fmt.Sprintf(`<div id="%s" style="margin-left:%.1fpx;margin-top:%dpx;width:%.1fpx;height:%dpx;background:%s;border-radius:2px"></div>`,
-		id, offset, (16-h)/2, w, h, color)
+		id, offset, (speechBarSlot-h)>>1, w, h, color)
 }
 
 // spMeter is one row with a bar filled to frac of the track.
@@ -97,7 +109,7 @@ func speechCueText(c speechCue) string {
 
 // speechCueHeight is the bar height of a cue: 12px at 0 dB, 1px per dB.
 func speechCueHeight(c speechCue) int {
-	return int(math.Min(math.Max(float64(speechBarH)+c.DB, 3), 16))
+	return int(math.Min(math.Max(float64(speechBarH)+c.DB, speechCueMinH), speechBarSlot))
 }
 
 // speechTimelineView lays the plan out in time, in the order CSS Speech
@@ -179,12 +191,12 @@ func speechRuler(id string, totalMs float64) string {
 	var b strings.Builder
 
 	for s := 0; s < 6; s++ {
-		fmt.Fprintf(&b, `<div class="sp-tick" style="width:%.0fpx">%ds</div>`, 1000*speechPxPerMs, s)
+		fmt.Fprintf(&b, `<div class="sp-tick" style="width:%.0fpx">%ds</div>`, speechMsPerSec*speechPxPerMs, s)
 	}
 
 	return fmt.Sprintf(`<div class="sp-row"><div class="sp-lbl">time</div><div style="display:flex;width:%dpx">%s</div>`+
 		`<div id="%s-total" class="sp-val">total %.2f s</div></div>`,
-		speechTimelineW, b.String(), id, totalMs/1000)
+		speechTimelineW, b.String(), id, totalMs/speechMsPerSec)
 }
 
 // speechLengthView compares the spoken text at normal rate with the plan:
@@ -217,7 +229,7 @@ func speechRateView(id string, p speechPlan) string {
 		val += " (unset: normal)"
 	}
 
-	return spMeter(id+"-rate", "voice-rate", p.Rate/2, color, val, speechMeterW)
+	return spMeter(id+"-rate", "voice-rate", p.Rate/speechRateMax, color, val, speechMeterW)
 }
 
 // speechPitchView draws the pitch as a bar and the range as a band on the same
@@ -238,8 +250,8 @@ func speechPitchView(id string, p speechPlan) string {
 
 	var ticks strings.Builder
 
-	for hz := 0; hz < speechHzMax; hz += 100 {
-		fmt.Fprintf(&ticks, `<div class="sp-tick" style="width:%.0fpx">%d Hz</div>`, 100*speechHzPx, hz)
+	for hz := 0; hz < speechHzMax; hz += speechHzStep {
+		fmt.Fprintf(&ticks, `<div class="sp-tick" style="width:%.0fpx">%d Hz</div>`, speechHzStep*speechHzPx, hz)
 	}
 
 	pv, rv := fmt.Sprintf("%.0f Hz", p.Pitch), fmt.Sprintf("%.0f Hz wide", p.Range)
@@ -263,16 +275,18 @@ func speechVolumeView(id string, p speechPlan) string {
 	switch {
 	case !p.VolumeSet:
 		color = speechColorOff
-	case p.Volume > 90:
+	case p.Volume > speechVolumeHot:
 		color = "#dc2626"
-	case p.Volume > 70:
+	case p.Volume > speechVolumeWarm:
 		color = "#f59e0b"
 	}
 
 	var ticks strings.Builder
 
-	for _, k := range []string{"x-soft", "soft", "medium", "loud", "x-loud"} {
-		fmt.Fprintf(&ticks, `<div class="sp-tick" style="width:%dpx;text-align:right;border-left:0;border-right:1px solid #94a3b8;padding-right:2px">%s</div>`, speechMeterW/5, k)
+	keys := []string{"x-soft", "soft", "medium", "loud", "x-loud"}
+
+	for _, k := range keys {
+		fmt.Fprintf(&ticks, `<div class="sp-tick" style="width:%dpx;text-align:right;border-left:0;border-right:1px solid #94a3b8;padding-right:2px">%s</div>`, speechMeterW/len(keys), k)
 	}
 
 	val := fmt.Sprintf("%.0f%% of full scale", p.Volume)
@@ -280,14 +294,14 @@ func speechVolumeView(id string, p speechPlan) string {
 		val += " (unset: medium)"
 	}
 
-	return spMeter(id+"-vol", "voice-volume", p.Volume/100, color, val, speechMeterW) +
+	return spMeter(id+"-vol", "voice-volume", p.Volume/speechPercent, color, val, speechMeterW) +
 		fmt.Sprintf(`<div class="sp-row"><div class="sp-lbl"></div><div style="display:flex;width:%dpx">%s</div></div>`, speechMeterW, ticks.String())
 }
 
 // speechBalanceView puts a marker on a left to right track and shows the gain
 // each stereo channel keeps.
 func speechBalanceView(id string, p speechPlan) string {
-	pos := (p.Balance + 100) / 200 * (speechMeterW - 12)
+	pos := (p.Balance + speechBalanceLimit) / speechBalSpan * (speechMeterW - speechKnobW)
 	color := "#0d9488"
 
 	if !p.BalanceSet {
@@ -296,9 +310,9 @@ func speechBalanceView(id string, p speechPlan) string {
 
 	left, right := 1.0, 1.0
 	if p.Balance > 0 {
-		left = 1 - p.Balance/100
+		left = 1 - p.Balance/speechBalanceLimit
 	} else {
-		right = 1 + p.Balance/100
+		right = 1 + p.Balance/speechBalanceLimit
 	}
 
 	val := fmt.Sprintf("%+.0f", p.Balance)
@@ -306,22 +320,22 @@ func speechBalanceView(id string, p speechPlan) string {
 		val += " (unset: center)"
 	}
 
-	third := speechMeterW / 3
+	third := speechMeterW / speechBalZones
 
 	axis := fmt.Sprintf(`<div class="sp-row"><div class="sp-lbl"></div><div style="display:flex;width:%dpx;font-size:9px;color:#64748b">`+
 		`<div style="width:%dpx">left</div><div style="width:%dpx;text-align:center">center</div>`+
-		`<div style="width:%dpx;text-align:right">right</div></div></div>`, speechMeterW, third, third+2, third-2)
+		`<div style="width:%dpx;text-align:right">right</div></div></div>`, speechMeterW, third, third+speechCenterPad, third-speechCenterPad)
 
-	return spRow("voice-balance", speechMeterW, spBar(id+"-bal", pos, 12, color, speechBarH), val) + axis +
-		spMeter(id+"-bal-left", "left channel", left, "#0ea5e9", fmt.Sprintf("%.0f%%", left*100), speechMeterW) +
-		spMeter(id+"-bal-right", "right channel", right, "#f97316", fmt.Sprintf("%.0f%%", right*100), speechMeterW)
+	return spRow("voice-balance", speechMeterW, spBar(id+"-bal", pos, speechKnobW, color, speechBarH), val) + axis +
+		spMeter(id+"-bal-left", "left channel", left, "#0ea5e9", fmt.Sprintf("%.0f%%", left*speechPercent), speechMeterW) +
+		spMeter(id+"-bal-right", "right channel", right, "#f97316", fmt.Sprintf("%.0f%%", right*speechPercent), speechMeterW)
 }
 
 // speechStressView shows the accent height of voice-stress and a word styled
 // by it.
 func speechStressView(id string, p speechPlan) string {
 	level := speechStressLevel[p.Stress]
-	h := 4 + level*6
+	h := speechStressBase + level*speechStressStep
 
 	size, weight, color := 12, "normal", "#0f172a"
 

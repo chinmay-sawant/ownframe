@@ -26,20 +26,24 @@ const (
 const fillStripesAsset = "fill-stripes"
 
 // fillStripeColors are the bands of the fill-stripes image, left to right.
-var fillStripeColors = [4]color.NRGBA{
-	{R: 0xf5, G: 0x9e, B: 0x0b, A: 0xff}, // amber
-	{R: 0xdb, G: 0x27, B: 0x77, A: 0xff}, // pink
-	{R: 0x7c, G: 0x3a, B: 0xed, A: 0xff}, // violet
-	{R: 0x08, G: 0x91, B: 0xb2, A: 0xff}, // cyan
+//
+//nolint:mnd // the band colors are the data of the demo image
+func fillStripeColors() [4]color.NRGBA {
+	return [4]color.NRGBA{
+		{R: 0xf5, G: 0x9e, B: 0x0b, A: 0xff}, // amber
+		{R: 0xdb, G: 0x27, B: 0x77, A: 0xff}, // pink
+		{R: 0x7c, G: 0x3a, B: 0xed, A: 0xff}, // violet
+		{R: 0x08, G: 0x91, B: 0xb2, A: 0xff}, // cyan
+	}
 }
 
 // fillStripesPNG encodes the fill-stripes image: 32x8 pixels, four bands.
 func fillStripesPNG() ([]byte, error) {
-	const bandW, height = 8, 8
+	const bandW, height, bandCount = 8, 8, 4
 
-	img := image.NewNRGBA(image.Rect(0, 0, bandW*len(fillStripeColors), height))
+	img := image.NewNRGBA(image.Rect(0, 0, bandW*bandCount, height))
 
-	for band, c := range fillStripeColors {
+	for band, c := range fillStripeColors() {
 		for y := range height {
 			for x := range bandW {
 				img.SetNRGBA(band*bandW+x, y, c)

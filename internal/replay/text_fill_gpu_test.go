@@ -272,7 +272,7 @@ func textFillDump(dir string, pixels []byte, w, h int, zoom float64) {
 	if err != nil {
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	_ = png.Encode(f, img)
 }
