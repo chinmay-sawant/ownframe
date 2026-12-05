@@ -184,6 +184,8 @@ func navInitial(snippet string, m navModel) string {
 	sc := &navScreen{base: s.base, out: map[string]navView{}}
 	s.draw(sc, m, now)
 
+	views := make(map[string]navView, len(sc.out))
+
 	for id, v := range sc.out {
 		// A focus ring is not authored style: the session builds styles on the
 		// markup's own, so a ring written into it would never come off.
@@ -191,20 +193,33 @@ func navInitial(snippet string, m navModel) string {
 			v.Style = ""
 		}
 
-		snippet = navPatchMarkup(snippet, id, v)
+		views[id] = v
 	}
 
-	return snippet
+	return navPatchMarkup(snippet, views)
 }
 
-// navPatchMarkup sets the style attribute, and for a text leaf the text, of
-// the element with this id.
-func navPatchMarkup(doc, id string, v navView) string {
-	re := regexp.MustCompile(`(<[a-zA-Z]+[^>]*\sid="` + regexp.QuoteMeta(id) + `"[^>]*>)([^<]*)`)
+// reStartTag matches a start tag that has an id, with the text that follows it
+// up to the next tag. It is compiled once: a tab with thousands of elements
+// would otherwise compile it, and read the whole page, once per id.
+var reStartTag = regexp.MustCompile(`(<[a-zA-Z]+[^>]*\sid="([^"]*)"[^>]*>)([^<]*)`)
 
-	return re.ReplaceAllStringFunc(doc, func(match string) string {
-		sub := re.FindStringSubmatch(match)
-		tag, text := sub[1], sub[2]
+// navPatchMarkup sets the style attribute, and for a text leaf the text, of
+// each element whose id has a view. It reads the markup once.
+func navPatchMarkup(doc string, views map[string]navView) string {
+	if len(views) == 0 {
+		return doc
+	}
+
+	return reStartTag.ReplaceAllStringFunc(doc, func(match string) string {
+		sub := reStartTag.FindStringSubmatch(match)
+
+		v, ok := views[sub[2]]
+		if !ok {
+			return match
+		}
+
+		tag, text := sub[1], sub[3]
 
 		if v.Style != "" {
 			tag = reStyle.ReplaceAllString(tag, ` style="`+v.Style+`"`)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"html"
 	"math"
 	"regexp"
 	"strconv"
@@ -217,5 +218,55 @@ func TestRoundingHelpers(t *testing.T) {
 
 	if a, b := mmSize(0), mmSize(1); math.Abs(b/a-mmScale) > 1e-9 {
 		t.Errorf("one depth step scales by %v, want %v", b/a, mmScale)
+	}
+}
+
+// patchOneByOne is how navInitial used to patch the markup: one regexp per id,
+// each reading the whole page. It stays here as the reference for the one-pass
+// version.
+func patchOneByOne(doc, id string, v navView) string {
+	re := regexp.MustCompile(`(<[a-zA-Z]+[^>]*\sid="` + regexp.QuoteMeta(id) + `"[^>]*>)([^<]*)`)
+
+	return re.ReplaceAllStringFunc(doc, func(match string) string {
+		sub := re.FindStringSubmatch(match)
+		tag, text := sub[1], sub[2]
+
+		if v.Style != "" {
+			tag = reStyle.ReplaceAllString(tag, ` style="`+v.Style+`"`)
+		}
+
+		if v.HasText {
+			text = html.EscapeString(v.Text)
+		}
+
+		return tag + text
+	})
+}
+
+// TestNavPatchMarkupMatchesTheOneByOnePatch checks the one-pass patch writes the
+// same markup as patching each id on its own.
+func TestNavPatchMarkupMatchesTheOneByOnePatch(t *testing.T) {
+	doc := `<div id="a" style="color:red">one</div><p>x</p><span class="k" id="b">two &amp; more</span>` +
+		`<button id="c" style="left:1px;top:2px">go</button><input id="d" value="v"><div id="e">untouched</div>`
+
+	views := map[string]navView{
+		"a": {Style: "color:blue"},
+		"b": {HasText: true, Text: "<new> & text"},
+		"c": {Style: "left:9px", HasText: true, Text: "stop"},
+		"d": {Style: "width:5px"},
+		"z": {Style: "never:there"},
+	}
+
+	want := doc
+	for id, v := range views {
+		want = patchOneByOne(want, id, v)
+	}
+
+	if got := navPatchMarkup(doc, views); got != want {
+		t.Errorf("one-pass patch differs:\n got %s\nwant %s", got, want)
+	}
+
+	if got := navPatchMarkup(doc, nil); got != doc {
+		t.Errorf("no views changed the markup: %s", got)
 	}
 }

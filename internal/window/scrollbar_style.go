@@ -77,30 +77,35 @@ func (s *shell) scrollbarGutterInsets() (left, right int) {
 
 // viewportDeclared looks up a viewport-propagating CSS property from html
 // first, then body, then an untagged root box (used by synthetic tests).
+//
+// html and body come before every other element of a document, so the walk
+// stops at body: the scrollbar style is read several times a frame, and a page
+// of thousands of boxes whose html and body declare nothing would otherwise be
+// walked to its end each time.
 func viewportDeclared(boxes []layout.Box, prop string) string {
 	var bodyVal, fallback string
 
-	for _, b := range boxes {
-		if len(b.Declared) == 0 {
-			continue
+	for i := range boxes {
+		b := &boxes[i]
+		isBody := strings.EqualFold(b.Tag, "body")
+
+		if v := strings.TrimSpace(b.Declared[prop]); v != "" {
+			switch {
+			case strings.EqualFold(b.Tag, "html"):
+				return v
+			case isBody:
+				if bodyVal == "" {
+					bodyVal = v
+				}
+			case b.Tag == "":
+				if fallback == "" {
+					fallback = v
+				}
+			}
 		}
 
-		v := strings.TrimSpace(b.Declared[prop])
-		if v == "" {
-			continue
-		}
-
-		switch strings.ToLower(b.Tag) {
-		case "html":
-			return v
-		case "body":
-			if bodyVal == "" {
-				bodyVal = v
-			}
-		case "":
-			if fallback == "" {
-				fallback = v
-			}
+		if isBody {
+			break
 		}
 	}
 

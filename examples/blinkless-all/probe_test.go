@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/chinmay-sawant/ownframe"
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/chinmay-sawant/ownframe"
 )
 
 // TestProbeExportedValues lays out one snippet and prints every box with the
@@ -115,4 +117,26 @@ func TestProbeRowPicture(t *testing.T) {
 	}
 
 	t.Fatalf("no row %q", prop)
+}
+
+// TestProbeTabBuildTime prints how long opening each tab takes, so a change to
+// the page builder can be compared: OWNFRAME_PROBE_BUILD=rhythm,speech,sizing
+func TestProbeTabBuildTime(t *testing.T) {
+	spec := os.Getenv("OWNFRAME_PROBE_BUILD")
+	if spec == "" {
+		t.Skip("set OWNFRAME_PROBE_BUILD to a comma list of tab ids")
+	}
+
+	app := newTestApp(t)
+
+	for _, id := range strings.Split(spec, ",") {
+		start := time.Now()
+
+		page, err := app.NewPage(context.Background(), id, 1000, 800)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Logf("%-10s opened in %6d ms, %d boxes", id, time.Since(start).Milliseconds(), len(page.Boxes()))
+	}
 }
