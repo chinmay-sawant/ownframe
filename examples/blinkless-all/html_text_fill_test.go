@@ -5,6 +5,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"math"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe"
 )
 
@@ -20,7 +22,7 @@ import (
 // paragraph, so they check the painted picture and not the caption.
 
 // htmlFillPageW is wide enough for four 214px paragraphs in a row.
-const htmlFillPageW, htmlFillPageH = 1000, 900
+const htmlFillPageW, htmlFillPageH = 1000, 1500
 
 // htmlFillPicture renders the row's demo and returns the page picture and the
 // box of every paragraph by id, in picture pixels.
@@ -612,5 +614,319 @@ func TestHTMLTextFillShadowKeepsOneGradient(t *testing.T) {
 
 	if slate < 300 {
 		t.Errorf("the shadowed paragraph has %d slate shadow pixels, want a flat shadow", slate)
+	}
+}
+
+// htmlFillSolidInk is the mean color of the solid ink of a box over a backdrop
+// of one color: the quarter of the pixels farthest from it. A box with no pixel
+// that far from the backdrop gives -1 channels.
+func htmlFillSolidInk(img *image.NRGBA, box image.Rectangle, backdrop [3]float64) [3]float64 {
+	type pixel struct {
+		c    [3]float64
+		dist float64
+	}
+
+	var ink []pixel
+
+	for y := box.Min.Y; y < box.Max.Y; y++ {
+		for x := box.Min.X; x < box.Max.X; x++ {
+			c := img.NRGBAAt(x, y)
+			got := [3]float64{float64(c.R), float64(c.G), float64(c.B)}
+			dist := math.Abs(got[0]-backdrop[0]) + math.Abs(got[1]-backdrop[1]) + math.Abs(got[2]-backdrop[2])
+
+			if dist > 60 {
+				ink = append(ink, pixel{got, dist})
+			}
+		}
+	}
+
+	if len(ink) == 0 {
+		return [3]float64{-1, -1, -1}
+	}
+
+	sort.Slice(ink, func(a, b int) bool { return ink[a].dist > ink[b].dist })
+
+	top := ink[:max(1, len(ink)/4)]
+
+	var sum [3]float64
+
+	for _, p := range top {
+		sum[0] += p.c[0]
+		sum[1] += p.c[1]
+		sum[2] += p.c[2]
+	}
+
+	n := float64(len(top))
+
+	return [3]float64{sum[0] / n, sum[1] / n, sum[2] / n}
+}
+
+var htmlFillBGRGB = [3]float64{0xf8, 0xfa, 0xfc}
+
+// htmlFillWindow is the ink color of the columns [x0, x1) and rows [y0, y1) of
+// a paragraph box, in CSS px from its top-left corner.
+func htmlFillWindow(img *image.NRGBA, box image.Rectangle, x0, x1, y0, y1 int) [3]float64 {
+	scale := float64(box.Dx()) / htmlFillW
+
+	win := image.Rect(
+		box.Min.X+int(float64(x0)*scale), box.Min.Y+int(float64(y0)*scale),
+		box.Min.X+int(float64(x1)*scale), box.Min.Y+int(float64(y1)*scale),
+	)
+
+	return htmlFillSolidInk(img, win.Intersect(box), htmlFillBGRGB)
+}
+
+// htmlFillSlate is the color the no-repeat, cover and contain cells keep where
+// the image does not reach.
+var htmlFillSlate = [3]float64{0x33, 0x41, 0x55}
+
+func htmlFillIsColor(got, want [3]float64) bool {
+	return math.Abs(got[0]-want[0])+math.Abs(got[1]-want[1])+math.Abs(got[2]-want[2]) < 45
+}
+
+// TestHTMLTextFillTileRepeat: fill-size:32px 16px with fill-repeat:repeat
+// restarts the four 8px bands every 32px, so the band under a column follows
+// the column across the whole width of every line.
+func TestHTMLTextFillTileRepeat(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+	box := boxes["tf-tile"]
+
+	for col := range 6 {
+		got := htmlFillWindow(img, box, col*8+2, col*8+6, 0, 120)
+		if band := htmlFillStripe(got); band != col%4 {
+			t.Errorf("column %d (%d px from the left): band %d (color %v), want band %d", col, col*8, band, got, col%4)
+		}
+	}
+
+	// The same paragraph with the image stretched shows each band once over
+	// the widest line: the tiling is what repeats it.
+	stretched := htmlFillWindow(img, boxes["tf-url"], 2, 6, 0, 120)
+	again := htmlFillWindow(img, boxes["tf-url"], 8*8+2, 8*8+6, 0, 120)
+
+	if htmlFillStripe(stretched) == htmlFillStripe(again) && htmlFillStripe(stretched) >= 0 {
+		t.Errorf("the stretched control shows band %d at 2px and at 66px, want different bands", htmlFillStripe(again))
+	}
+}
+
+// TestHTMLTextFillNoRepeatPosition: one 100px by 30px tile at 20px, 30px shows
+// the four 25px bands across the second line, and every other glyph keeps the
+// slate color of the element.
+func TestHTMLTextFillNoRepeatPosition(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+	box := boxes["tf-norepeat"]
+
+	// Rows 40 to 56 are the body of the second line, inside the tile.
+	for band := range 4 {
+		x0 := 20 + band*25
+		got := htmlFillWindow(img, box, x0+3, x0+22, 40, 56)
+
+		if htmlFillStripe(got) != band {
+			t.Errorf("tile band %d (x %d..%d): color %v reads as band %d", band, x0, x0+25, got, htmlFillStripe(got))
+		}
+	}
+
+	for _, probe := range []struct {
+		what           string
+		x0, x1, y0, y1 int
+	}{
+		{"first line above the tile", 0, 214, 0, 24},
+		{"second line left of the tile", 0, 17, 40, 56},
+		{"second line right of the tile", 126, 214, 40, 56},
+		{"last line below the tile", 0, 214, 96, 118},
+	} {
+		if got := htmlFillWindow(img, box, probe.x0, probe.x1, probe.y0, probe.y1); !htmlFillIsColor(got, htmlFillSlate) {
+			t.Errorf("%s: ink %v, want the element's slate %v", probe.what, got, htmlFillSlate)
+		}
+	}
+}
+
+// TestHTMLTextFillCoverContain: the 4:1 image at fill-size:cover fills the
+// paragraph height, so the paragraph shows only its left bands, 116px wide
+// each. At contain the whole image fits the paragraph width, 53px tall, so
+// only the top lines show it and the lines below keep the slate color.
+func TestHTMLTextFillCoverContain(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+
+	cover := boxes["tf-cover"]
+	if got := htmlFillStripe(htmlFillWindow(img, cover, 6, 100, 0, 120)); got != 0 {
+		t.Errorf("cover, left of the paragraph: band %d, want amber (0)", got)
+	}
+
+	if got := htmlFillStripe(htmlFillWindow(img, cover, 132, 205, 0, 120)); got != 1 {
+		t.Errorf("cover, right of the paragraph: band %d, want pink (1)", got)
+	}
+
+	// Every line has bands: the image reaches the bottom of the paragraph.
+	if got := htmlFillStripe(htmlFillWindow(img, cover, 6, 60, 96, 118)); got != 0 {
+		t.Errorf("cover, last line: band %d, want amber (0)", got)
+	}
+
+	contain := boxes["tf-contain"]
+
+	// The image fits the width of the widest line, the union box of the
+	// paragraph, so a band is a quarter of that line.
+	widest := 0
+
+	for _, l := range htmlFillLines(t, img, boxes["tf-control"], 3) {
+		widest = max(widest, l.right-l.left)
+	}
+
+	for band := range 3 {
+		centre := int((float64(band) + 0.5) * float64(widest) / 4)
+		if got := htmlFillStripe(htmlFillWindow(img, contain, centre-6, centre+6, 6, 28)); got != band {
+			t.Errorf("contain, first line at x %d: band %d, want %d", centre, got, band)
+		}
+	}
+
+	for _, probe := range []struct {
+		what   string
+		y0, y1 int
+	}{{"third line", 68, 88}, {"last line", 96, 118}} {
+		if got := htmlFillWindow(img, contain, 0, 214, probe.y0, probe.y1); !htmlFillIsColor(got, htmlFillSlate) {
+			t.Errorf("contain, %s below the image: ink %v, want slate %v", probe.what, got, htmlFillSlate)
+		}
+	}
+}
+
+// TestHTMLTextFillSpaceSeparatedColors: the space-separated forms paint the
+// same flat colors as the comma and hex forms.
+func TestHTMLTextFillSpaceSeparatedColors(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+
+	if got, want := htmlFillInkColor(img, boxes["tf-rgb-space"]), [3]float64{8, 145, 178}; !htmlFillIsColor(got, want) {
+		t.Errorf("fill-color:rgb(8 145 178) text is %v, want teal %v", got, want)
+	}
+
+	// The same teal as the hex cell.
+	if a, b := htmlFillInkColor(img, boxes["tf-rgb-space"]), htmlFillInkColor(img, boxes["tf-color"]); !htmlFillIsColor(a, b) {
+		t.Errorf("rgb(8 145 178) text %v differs from fill-color:#0891b2 text %v", a, b)
+	}
+
+	if got, want := htmlFillInkColor(img, boxes["tf-hsl-space"]), [3]float64{124, 58, 237}; !htmlFillIsColor(got, want) {
+		t.Errorf("fill-color:hsl(262 83%% 58%%) text is %v, want violet %v", got, want)
+	}
+}
+
+// TestHTMLTextFillAlphaOverBackdrop: a translucent fill-color lets the green
+// box show through the glyphs. Half black over green is dark green, half white
+// is pale green; an ignored alpha would paint solid black and solid white.
+func TestHTMLTextFillAlphaOverBackdrop(t *testing.T) {
+	img, boxes := htmlFillPicture(t)
+	green := [3]float64{0x16, 0xa3, 0x4a}
+
+	black := htmlFillSolidInk(img, boxes["tf-alpha-black"], green)
+	if want := [3]float64{11, 81, 37}; !htmlFillIsColor(black, want) {
+		t.Errorf("rgba(0,0,0,.5) text is %v over green, want about %v", black, want)
+	}
+
+	white := htmlFillSolidInk(img, boxes["tf-alpha-white"], green)
+	if want := [3]float64{139, 209, 165}; !htmlFillIsColor(white, want) {
+		t.Errorf("rgb(255 255 255 / 50%%) text is %v over green, want about %v", white, want)
+	}
+
+	// The display list carries the alpha, so the picture is not a painter accident.
+	page, err := ownframe.New(ownframe.Config{
+		HTML: shapesHead() + `<body style="margin:8px">` + demoHTMLTextFill() + `</body>`, Width: htmlFillPageW, Height: htmlFillPageH,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = page.Redraw(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	translucent := 0
+
+	for _, op := range page.Probe().Display().Ops {
+		if op.Kind == layout.DisplayOpText && op.Text != "" {
+			if o := op.Opacity(); o > 0.49 && o < 0.51 {
+				translucent++
+			}
+		}
+	}
+
+	if translucent < 8 {
+		t.Errorf("%d text runs have opacity 0.5, want the 8 lines of the two alpha cells", translucent)
+	}
+}
+
+// TestHTMLTextStrokeAlphaReachesTheDisplay: the engine carries the alpha of a
+// stroke color on the op (TextStrokeAlpha), and the software painter draws the
+// outline with it: a 25% red outline over a white page is pink, a 100% one red.
+func TestHTMLTextStrokeAlphaReachesTheDisplay(t *testing.T) {
+	outline := func(alpha string) (float64, *image.NRGBA) {
+		t.Helper()
+
+		page, err := ownframe.New(ownframe.Config{
+			HTML: `<body style="margin:8px;background:#fff"><p style="margin:0;font-size:40px;color:#fff;` +
+				`-webkit-text-stroke-width:3px;stroke-color:rgb(220 38 38 / ` + alpha + `)">outline</p></body>`,
+			Width: 300, Height: 100,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err = page.Redraw(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+
+		got := 0.0
+
+		for _, op := range page.Probe().Display().Ops {
+			if op.Kind == layout.DisplayOpText && op.Text != "" {
+				got = op.TextStrokeAlpha()
+
+				if _, c, ok := op.TextStroke(); !ok || math.Abs(c[0]-220.0/255) > 0.01 {
+					t.Errorf("outline color %v ok=%v, want the red of rgb(220 38 38)", c, ok)
+				}
+			}
+		}
+
+		img, err := png.Decode(bytes.NewReader(page.Probe().PNG()))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		out := image.NewNRGBA(img.Bounds())
+		draw.Draw(out, out.Bounds(), img, img.Bounds().Min, draw.Src)
+
+		return got, out
+	}
+
+	// reddest is the strongest red any pixel of the picture reaches, as the
+	// distance of green from white: opaque red is far from white, 25% red close.
+	reddest := func(img *image.NRGBA) int {
+		best := 0
+
+		for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+			for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+				c := img.NRGBAAt(x, y)
+				if int(c.R) > 200 && 255-int(c.G) > best {
+					best = 255 - int(c.G)
+				}
+			}
+		}
+
+		return best
+	}
+
+	faint, faintImg := outline("25%")
+	if faint < 0.24 || faint > 0.26 {
+		t.Errorf("outline alpha %.3f, want 0.25", faint)
+	}
+
+	solid, solidImg := outline("100%")
+	if solid != 1 {
+		t.Errorf("outline alpha %.3f, want 1", solid)
+	}
+
+	weak, strong := reddest(faintImg), reddest(solidImg)
+	if strong < 150 {
+		t.Fatalf("the opaque outline reaches only %d of red, the test cannot tell the difference", strong)
+	}
+
+	if weak > strong/2 {
+		t.Errorf("a 25%% outline is as red as an opaque one (%d against %d): the painter ignores the stroke alpha", weak, strong)
 	}
 }

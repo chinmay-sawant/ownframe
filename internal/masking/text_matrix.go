@@ -68,11 +68,15 @@ func ReplayableTextRotation(op *layout.DisplayOp) bool {
 }
 
 // quarterTurn returns the exact rotation matrix for a whole multiple of 90
-// degrees, clockwise in the y-down canvas like the software painter's
-// cos/sin matrix. Exact coefficients keep glyph pixels on the grid that a
-// floating-point cos(90) would nudge off it.
+// degrees. RotateDeg is the engine's glyph angle in the y-up sense: a
+// negative angle turns the glyphs clockwise on the page, so the -90 that
+// writing-mode: vertical-rl and vertical-lr emit reads top to bottom from the
+// run's origin, down inside its box. The matrix is the y-down canvas form of
+// that turn, the one the software painter's cos/sin matrix gives. Exact
+// coefficients keep glyph pixels on the grid that a floating-point cos(90)
+// would nudge off it.
 func quarterTurn(deg float32) (layout.Matrix2D, bool) {
-	turn := math.Mod(float64(deg), fullTurnDeg)
+	turn := math.Mod(-float64(deg), fullTurnDeg)
 	if turn < 0 {
 		turn += fullTurnDeg
 	}

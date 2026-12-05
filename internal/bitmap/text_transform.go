@@ -171,8 +171,23 @@ func paintQuarterTurnText(dst, src *image.NRGBA, srcBounds image.Rectangle, matr
 	}
 }
 
+// projectedText returns the linear map of a run the engine drew through a 3D
+// transform: the op sits at the projected baseline origin and carries the
+// linear part of the projection with XformSet false, the map the window
+// painter applies through masking.TextMatrix. It is false for an upright run,
+// a quarter turn, a synthetic oblique and a baked transform, which have their
+// own paths here.
+func projectedText(op *layout.DisplayOp) (layout.Matrix2D, bool) {
+	if op.XformSet || op.RotateDeg != 0 || op.FakeOblique {
+		return layout.Matrix2D{}, false
+	}
+
+	return masking.TextMatrix(op)
+}
+
 func paintTextOp(dst *image.NRGBA, op *layout.DisplayOp, faces *faceCache) error {
-	if !op.XformSet && op.RotateDeg == 0 && !op.FakeOblique {
+	projection, projected := projectedText(op)
+	if !projected && !op.XformSet && op.RotateDeg == 0 && !op.FakeOblique {
 		return paintText(dst, op, faces)
 	}
 	if op.XformSet && op.RotateDeg == 0 && !op.FakeOblique {
@@ -209,7 +224,10 @@ func paintTextOp(dst *image.NRGBA, op *layout.DisplayOp, faces *faceCache) error
 	if !op.XformSet {
 		m.A, m.B, m.C, m.D, m.E, m.F = 1, 0, 0, 1, 0, 0
 	}
-	rotMod := math.Mod(float64(op.RotateDeg), degreesFullTurn)
+	// RotateDeg is the engine's y-up angle: -90 turns the glyphs clockwise on
+	// the page (vertical-rl reads top to bottom), so negate it for the y-down
+	// canvas, as masking.TextMatrix does for the display-list painters.
+	rotMod := math.Mod(-float64(op.RotateDeg), degreesFullTurn)
 	if rotMod < 0 {
 		rotMod += degreesFullTurn
 	}
@@ -227,7 +245,7 @@ func paintTextOp(dst *image.NRGBA, op *layout.DisplayOp, faces *faceCache) error
 			c, s = 0, -1
 		}
 	} else {
-		angle := float64(op.RotateDeg) * math.Pi / degreesInHalfCircle
+		angle := -float64(op.RotateDeg) * math.Pi / degreesInHalfCircle
 		c, s = math.Cos(angle), math.Sin(angle)
 	}
 	shear := 0.0
@@ -235,12 +253,15 @@ func paintTextOp(dst *image.NRGBA, op *layout.DisplayOp, faces *faceCache) error
 		shear = fakeObliqueShear
 	}
 	a, bv, cv, d := c, s, c*shear-s, s*shear+c
+	if projected {
+		a, bv, cv, d = projection.A, projection.B, projection.C, projection.D
+	}
 	x, y := op.X*pxPerPt, op.Y*pxPerPt
 	tx, ty := x-a*x-cv*y, y-bv*x-d*y
 	matrix := f64.Aff3{m.A*a + m.C*bv, m.A*cv + m.C*d, m.A*tx + m.C*ty + m.E*pxPerPt,
 		m.B*a + m.D*bv, m.B*cv + m.D*d, m.B*tx + m.D*ty + m.F*pxPerPt}
 
-	if !op.XformSet && !op.FakeOblique && isQuarterTurn {
+	if !op.XformSet && !op.FakeOblique && !projected && isQuarterTurn {
 		paintQuarterTurnText(dst, tmp, tight, matrix)
 		return nil
 	}

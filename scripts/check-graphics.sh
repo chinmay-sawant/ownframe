@@ -78,6 +78,9 @@ run_test ./internal/replay TestGPUZoomedDrawMatchesLargerLayout
 run_test ./internal/replay TestGPUTextFillBreakModes
 run_test ./internal/replay TestGPUTextFillTransformed
 run_test ./internal/replay TestGPUTextFillCache
+run_test ./internal/replay TestGPUTextFillPerspective
+run_test ./internal/replay TestGPUTextFillVertical
+run_test ./internal/replay TestGPUTextStrokeAlpha
 run_test ./internal/replay TestGPURectBatchParity
 run_test ./internal/replay TestGPUTieEdgesMatchLegacyFill
 run_test ./examples/builder/jmap-mail TestScrollbarThumbStaysOnePiece

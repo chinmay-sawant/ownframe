@@ -63,7 +63,7 @@ The badge on a row says what you can see, not only what the catalog says:
 Two tabs show a property by drawing a picture from the exported values:
 
 - **SVG fill and stroke** (`tab_svg_paint.go`, `svg_paint_demo.go`): blinkless paints
-  `fill-color`, `fill-image`, `stroke-color`, `stroke-image`, `fill-break`, `stroke-break` (on SVG text with several lines, and on wrapped HTML text through a CSS gradient, a `url()` image or a plain color, with a gradient surviving `text-shadow`: `html_text_fill_demo.go`), `stroke-align`,
+  `fill-color`, `fill-image`, `stroke-color`, `stroke-image`, `fill-break`, `stroke-break` (on SVG text with several lines, and on wrapped HTML text through a CSS gradient, a `url()` image or a plain color, with a gradient surviving `text-shadow`, an image sized, placed and tiled by `fill-size`, `fill-position`, `fill-repeat` and `fill-origin`, space-separated `rgb()` and `hsl()` colors, and the alpha of a fill color over a colored box: `html_text_fill_demo.go`), `stroke-align`,
   `stroke-alignment`, the dash adjust, justify and corner properties, and the fill and
   stroke repeat, size, position and origin longhands (tiles of a gradient paint). Each
   row shows a control picture next to the property picture, with a thin black line at

@@ -277,8 +277,11 @@ func (renderer *Renderer) drawTextStroke(
 		return
 	}
 
+	// The outline has its own alpha (stroke-color); the op's Alpha is the fill's.
+	// stroked is a copy of *op, so it keeps the element opacity.
 	stroked := *op
 	stroked.R, stroked.G, stroked.B = color[0], color[1], color[2]
+	stroked.Alpha = 1
 
 	radius := width * pxPerPt / strokeHalfWidthDivisor
 	rings := []float64{radius}
@@ -287,13 +290,48 @@ func (renderer *Renderer) drawTextStroke(
 		rings = append(rings, radius/innerRingDivisor)
 	}
 
-	for _, ring := range rings {
-		for step := range strokeRingPoints {
-			angle := 2 * math.Pi * float64(step) / strokeRingPoints
-			renderer.drawTextRun(dst, face, content, x+ring*math.Cos(angle), y+ring*math.Sin(angle), &stroked)
+	drawRings := func(target *ebiten.Image, ox, oy float64) {
+		for _, ring := range rings {
+			for step := range strokeRingPoints {
+				angle := 2 * math.Pi * float64(step) / strokeRingPoints
+				renderer.drawTextRun(target, face, content, ox+ring*math.Cos(angle), oy+ring*math.Sin(angle), &stroked)
+			}
 		}
 	}
+
+	alpha := op.TextStrokeAlpha()
+	if alpha >= 1 {
+		drawRings(dst, x, y)
+
+		return
+	}
+
+	// The outline is many shifted copies of the run. Drawn translucent they
+	// would stack and come out nearly opaque, so draw them opaque on a scratch
+	// layer and lay the layer down once at the outline's alpha.
+	pad := radius + op.Size*pxPerPt*strokeLayerPadScale
+	rect := image.Rect(
+		int(math.Floor(x-pad)), int(math.Floor(y-pad)),
+		int(math.Ceil(x+op.W*pxPerPt+pad)), int(math.Ceil(y+pad)),
+	).Intersect(dst.Bounds())
+
+	if rect.Empty() {
+		return
+	}
+
+	layer := renderer.gradText.scratch.get(rect.Dx(), rect.Dy())
+	defer renderer.gradText.scratch.put(layer)
+
+	drawRings(layer.view, x-float64(rect.Min.X), y-float64(rect.Min.Y))
+
+	opts := &ebiten.DrawImageOptions{GeoM: translateGeo(float64(rect.Min.X), float64(rect.Min.Y))}
+	opts.ColorScale.ScaleAlpha(float32(alpha))
+	dst.DrawImage(layer.view, opts)
 }
+
+// strokeLayerPadScale is how many font sizes of room the translucent outline
+// layer keeps above and below the baseline and past the run's ends.
+const strokeLayerPadScale = 1.5
 
 // textProjection preserves the engine's already projected baseline while
 // applying its remaining linear projection to the glyphs. Unlike a retained
