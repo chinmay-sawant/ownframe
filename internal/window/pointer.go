@@ -195,6 +195,7 @@ func (s *shell) touch(clicked bool, frameW, frameH int) error {
 		if y < 0 {
 			continue
 		}
+		x, y = s.pagePoint(x, y)
 		now = append(now, touchPos{id: id, x: x, y: y})
 	}
 

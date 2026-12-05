@@ -60,8 +60,14 @@ the page too, and does not scroll it. `Config.DisableWheelZoom` turns that
 zoom off, and the wheel scrolls. `Config.DisableKeyZoom` turns the keyboard
 chords off and leaves them to the page, so an app can run its own layout
 zoom on the same keys. The zoom stays between 0.25 and 4,
-the same range a pinch uses, and it scales the painted page without
-changing the layout, so a click still lands on the box under the pointer.
+the same range a pinch uses. It is a layout zoom, as in a browser or an
+editor: the page lays out again at the window size divided by the zoom, so
+every element changes size and the text reflows. The window then paints that
+layout at its own resolution, so glyphs and shapes are rasterized at their final
+size and stay sharp. A click still lands on the box under the pointer, and CSS
+pixels, `vw`, `vh`, and media queries see the smaller viewport. Scrollbars, the
+text selection, devtools, and menus draw in layout pixels and scale with the
+page; the custom titlebar keeps its size.
 
 Tab and Shift+Tab move focus when the screen has a focusable control; an
 id-bearing button counts. The window calls `FocusNext` or `FocusPrev`, the page

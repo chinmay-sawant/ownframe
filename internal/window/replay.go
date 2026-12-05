@@ -495,12 +495,8 @@ func (s *shell) drawReplayScaled(dst *ebiten.Image, display *layout.Display) {
 	op.Filter = ebiten.FilterLinear
 
 	if s.stretched() {
-		op.GeoM.Scale(
-			float64(viewW)/float64(w)*s.zoom(),
-			float64(viewH)/float64(h)*s.zoom(),
-		)
+		op.GeoM.Scale(float64(viewW)/float64(w), float64(viewH)/float64(h))
 	} else {
-		op.GeoM.Scale(s.zoom(), s.zoom())
 		op.GeoM.Translate(-float64(s.scrollX), -float64(s.scrollY))
 	}
 

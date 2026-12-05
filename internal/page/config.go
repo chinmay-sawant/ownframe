@@ -60,10 +60,10 @@ type Config struct {
 	// Wheel and keyboard zoom remain available unless LockView,
 	// DisableWheelZoom, or DisableKeyZoom is also set.
 	DisableTouchZoom bool
-	// DisableWheelZoom keeps Ctrl+wheel and Command+wheel from scaling the
+	// DisableWheelZoom keeps Ctrl+wheel and Command+wheel from zooming the
 	// page. The wheel scrolls. Keyboard zoom is unchanged.
 	DisableWheelZoom bool
-	// DisableKeyZoom keeps Ctrl+=, Ctrl++, Ctrl+-, and Ctrl+0 from scaling
+	// DisableKeyZoom keeps Ctrl+=, Ctrl++, Ctrl+-, and Ctrl+0 from zooming
 	// the page. The window still consumes those chords. Wheel zoom is
 	// unchanged.
 	DisableKeyZoom bool

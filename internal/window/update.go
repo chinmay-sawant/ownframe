@@ -614,12 +614,14 @@ func (s *shell) syncStickyViewport() {
 		return
 	}
 	width, height := s.viewSize()
-	zoom := s.zoom()
-	observer.SetScrollViewport(float64(s.scrollX)/zoom, float64(s.scrollY)/zoom, float64(width)/zoom, float64(height)/zoom)
+	observer.SetScrollViewport(float64(s.scrollX), float64(s.scrollY), float64(width), float64(height))
 }
 
-// zoom returns the page zoom: the pinch scale times the keyboard or wheel
-// zoom, clamped to a usable range. A shell that never zoomed reads 1.
+// zoom returns the page zoom the user asked for: the pinch scale times the
+// keyboard or wheel zoom, clamped to a usable range. A shell that never
+// zoomed reads 1. Layout turns it into a smaller logical canvas, so the page
+// lays out at window size divided by the zoom and the window scales the
+// result back up. Every other size in the shell is already in layout pixels.
 func (s *shell) zoom() float64 {
 	if s.viewLocked() {
 		return 1
@@ -664,8 +666,7 @@ func clampZoom(z float64) float64 {
 	return z
 }
 
-// contentAt maps a window point into the page for the current scroll and
-// pinch zoom.
+// contentAt maps a window point into the page for the current scroll.
 func (s *shell) contentAt(x, y, frameW, frameH int) (float64, float64) {
 	s.syncStickyViewport()
 	if s.viewLocked() {
@@ -675,21 +676,10 @@ func (s *shell) contentAt(x, y, frameW, frameH int) (float64, float64) {
 
 	viewW, viewH := s.viewSize()
 
-	return contentPointZoom(
-		x, y, s.scrollX, s.scrollY, s.zoom(), s.stretched(),
+	return contentPoint(
+		x, y, s.scrollX, s.scrollY, s.stretched(),
 		frameW, frameH, viewW, viewH,
 	)
-}
-
-// contentPointZoom maps a cursor into the painted page and divides out the
-// pinch zoom, so a click stays on the glyph under the finger.
-func contentPointZoom(x, y, scrollX, scrollY int, zoom float64, stretched bool, frameW, frameH, screenW, screenH int) (float64, float64) {
-	px, py := contentPoint(x, y, scrollX, scrollY, stretched, frameW, frameH, screenW, screenH)
-	if zoom <= 0 {
-		zoom = 1
-	}
-
-	return px / zoom, py / zoom
 }
 
 // zoomStep is one keyboard zoom press or one wheel notch.

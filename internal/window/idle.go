@@ -548,6 +548,8 @@ func (s *shell) idleCleanFrame() bool {
 	case surfaceTiles:
 		return s.partial.mode == repaintBlit && !s.partial.whole && s.partial.buf != nil &&
 			!s.renderer.LayersActive(s.display)
+	case surfaceZoomed:
+		return s.zoomClean
 	default:
 		return false
 	}

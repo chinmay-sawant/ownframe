@@ -23,10 +23,6 @@ func (s *shell) imeScreenRect(box layout.Box) image.Rectangle {
 			sx *= float64(viewW) / float64(w)
 			sy *= float64(viewH) / float64(h)
 		}
-	default:
-		// Page.IMEContext has already subtracted the CSS scroll offset.
-		ox = float64(s.scrollX) * (sx - 1)
-		oy = float64(s.scrollY) * (sy - 1)
 	}
 	oy += float64(s.titlebarInset())
 	return image.Rect(int(math.Floor(box.X*sx+ox)), int(math.Floor(box.Y*sy+oy)),

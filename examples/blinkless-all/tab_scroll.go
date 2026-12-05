@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"strconv"
 	"strings"
 
 	"github.com/chinmay-sawant/ownframe"
@@ -19,6 +20,7 @@ type scrollDemoState struct {
 	scrollbarGutter string
 	scrollBehavior  string
 	snapType        string
+	paddingTop      int
 	overflowAnchor  string
 	anchorBanner    bool
 	activeMarker    int
@@ -31,6 +33,7 @@ func defaultScrollDemoState() *scrollDemoState {
 		scrollbarGutter: "stable",
 		scrollBehavior:  "smooth",
 		snapType:        "none",
+		paddingTop:      120,
 		overflowAnchor:  "auto",
 		activeMarker:    1,
 	}
@@ -49,8 +52,8 @@ const scrollTabExtraCSS = `
 `
 
 func (st *scrollDemoState) bodyStyle() string {
-	return fmt.Sprintf("scrollbar-color:%s;scrollbar-width:%s;scrollbar-gutter:%s;scroll-behavior:%s;scroll-snap-type:%s;scroll-padding-top:120px",
-		st.scrollbarColor, st.scrollbarWidth, st.scrollbarGutter, st.scrollBehavior, st.snapType)
+	return fmt.Sprintf("scrollbar-color:%s;scrollbar-width:%s;scrollbar-gutter:%s;scroll-behavior:%s;scroll-snap-type:%s;scroll-padding-top:%dpx",
+		st.scrollbarColor, st.scrollbarWidth, st.scrollbarGutter, st.scrollBehavior, st.snapType, st.paddingTop)
 }
 
 func (st *scrollDemoState) headCSS() string {
@@ -109,9 +112,9 @@ func scrollTab(st *scrollDemoState) Tab {
 				"scroll-padding-block", "scroll-padding-block-start", "scroll-padding-block-end",
 				"scroll-padding-inline", "scroll-padding-inline-start", "scroll-padding-inline-end",
 			},
-			Note:     "Sets scrollport snap insets; this tab also applies scroll-padding-top: 120px on body so snapped cards clear the fixed header.",
-			Validate: "Inspect the scrollport inset diagram and confirm all 11 physical and logical scroll-padding properties expand cleanly in the readout.",
-			Demo:     demoScrollPaddingLive()},
+			Note:     "Sets scrollport snap insets; this tab also applies scroll-padding-top: 120px on body so snapped cards clear the fixed header; presets change that value live.",
+			Validate: "Turn snap on (y proximity or mandatory), pick a scroll-padding-top preset, then click Card 1/2/3. The red line marks the inset: the snapped card's top edge must stop on it. With snap none the padding has no effect. The readout still lists all 11 properties.",
+			Demo:     demoScrollPaddingLive(st)},
 		{Name: "overflow-anchor",
 			Note:     "Controls scroll anchoring adjustment when content above the viewport changes.",
 			Validate: "Toggle overflow-anchor: auto vs none and click 'Insert 80px banner above'. With auto, the page compensates scroll so the anchor card stays steady; with none, the banner pushes the card down.",
@@ -283,14 +286,37 @@ func demoScrollMarginLive() func() string {
 	}
 }
 
-func demoScrollPaddingLive() func() string {
+func demoScrollPaddingLive(st *scrollDemoState) func() string {
 	return func() string {
+		var b strings.Builder
+		b.WriteString(`<div class="sc-bar"><span class="sc-lbl">body scroll-padding-top:</span>`)
+		for _, px := range scrollPaddingPresets {
+			b.WriteString(scBtn(fmt.Sprintf("scroll-pad-%d", px), fmt.Sprintf("%dpx", px), st.paddingTop == px))
+		}
+		b.WriteString(`</div><div class="sc-bar"><span class="sc-lbl">snap:</span>`)
+		b.WriteString(scBtn("scroll-padsnap-none", "none", st.snapType == "none"))
+		b.WriteString(scBtn("scroll-padsnap-prox", "y proximity", st.snapType == "y proximity"))
+		b.WriteString(scBtn("scroll-padsnap-mand", "y mandatory", st.snapType == "y mandatory"))
+		b.WriteString(`<span class="sc-lbl" style="margin-left:8px">Jump:</span>`)
+		b.WriteString(scJumpBtn("scroll-jump-card1", "Card 1"))
+		b.WriteString(scJumpBtn("scroll-jump-card2", "Card 2"))
+		b.WriteString(scJumpBtn("scroll-jump-card3", "Card 3"))
+		b.WriteString(scJumpBtn("scroll-jump-top", "Top ↑"))
+		b.WriteString(`</div>`)
+		if st.snapType == "none" {
+			b.WriteString(`<div class="sc-box" style="background:#fef2f2;border:1px solid #ef4444;margin:0 0 6px 0"><b>Snap is none:</b> scroll-padding only shifts snap positions, so choose y proximity or y mandatory to see it.</div>`)
+		}
+		// Fixed guide line at the inset: a snapped card's top edge lands here.
+		fmt.Fprintf(&b, `<div id="sc-pad-guide" style="position:fixed;top:%dpx;left:16px;right:262px;height:0;border-top:2px dashed #dc2626;z-index:12"></div>`+
+			`<div id="sc-pad-tag" style="position:fixed;top:%dpx;left:16px;z-index:12;padding:1px 6px;background:#dc2626;color:#fff;font-size:11px;border-radius:0 0 4px 0">scroll-padding-top: %dpx</div>`,
+			st.paddingTop, st.paddingTop, st.paddingTop)
+
 		snip := `<div id="sc-sp" style="scroll-padding:8px 12px 16px 20px;scroll-padding-block:6px 10px;scroll-padding-inline:4px 8px;padding:8px 12px 16px 20px;background:#e0f2fe;border:2px solid #0284c7;border-radius:6px;font-size:12px">` +
 			`<div style="padding:8px 10px;background:#fff;border:1px dashed #0284c7;border-radius:4px">` +
 			`<b>Scrollport snap inset (scroll-padding: 8px 12px 16px 20px; block: 6px 10px; inline: 4px 8px)</b><br>` +
-			`This tab also sets <code>scroll-padding-top: 120px</code> on <code>body</code> so snapped cards land below the fixed header.</div></div>`
+			`Body <code>scroll-padding-top</code> is ` + fmt.Sprint(st.paddingTop) + `px. Use the Card buttons to jump to the snap cards in the scroll-snap-type demo.</div></div>`
 
-		return navShow(snip, func(m navModel) string {
+		b.WriteString(navShow(snip, func(m navModel) string {
 			idx := m.ByID("sc-sp")
 			if idx < 0 {
 				return resLine("box sc-sp missing")
@@ -306,9 +332,13 @@ func demoScrollPaddingLive() func() string {
 			}
 
 			return resLine("exported: %s", strings.Join(parts, ", "))
-		})
+		}))
+
+		return b.String()
 	}
 }
+
+var scrollPaddingPresets = []int{0, 60, 120, 200}
 
 func demoOverflowAnchorLive(st *scrollDemoState) func() string {
 	return func() string {
@@ -433,13 +463,13 @@ func (a *App) handleScrollAction(ctx context.Context, page *ownframe.Page, actio
 	case "scroll-beh-auto":
 		st.scrollBehavior = "auto"
 		reload = true
-	case "scroll-snap-none":
+	case "scroll-snap-none", "scroll-padsnap-none":
 		st.snapType = "none"
 		reload = true
-	case "scroll-snap-prox":
+	case "scroll-snap-prox", "scroll-padsnap-prox":
 		st.snapType = "y proximity"
 		reload = true
-	case "scroll-snap-mand":
+	case "scroll-snap-mand", "scroll-padsnap-mand":
 		st.snapType = "y mandatory"
 		reload = true
 	case "scroll-oa-auto":
@@ -467,33 +497,40 @@ func (a *App) handleScrollAction(ctx context.Context, page *ownframe.Page, actio
 		if err := page.Load(ctx, preserveSideScroll(page, a.Page("scroll")), ownframe.LoadOptions{ReplaceCurrent: true}); err != nil {
 			return true, err
 		}
-		scrollPageToBox(page, "sc-mg-1")
+		scrollPageToBox(page, "sc-mg-1", st.paddingTop)
 		return true, nil
 	case "scroll-mg-2":
 		st.activeMarker = 2
 		if err := page.Load(ctx, preserveSideScroll(page, a.Page("scroll")), ownframe.LoadOptions{ReplaceCurrent: true}); err != nil {
 			return true, err
 		}
-		scrollPageToBox(page, "sc-mg-2")
+		scrollPageToBox(page, "sc-mg-2", st.paddingTop)
 		return true, nil
 	case "scroll-mg-3":
 		st.activeMarker = 3
 		if err := page.Load(ctx, preserveSideScroll(page, a.Page("scroll")), ownframe.LoadOptions{ReplaceCurrent: true}); err != nil {
 			return true, err
 		}
-		scrollPageToBox(page, "sc-mg-3")
+		scrollPageToBox(page, "sc-mg-3", st.paddingTop)
 		return true, nil
+	case "scroll-pad-0", "scroll-pad-60", "scroll-pad-120", "scroll-pad-200":
+		px, _ := strconv.Atoi(strings.TrimPrefix(action, "scroll-pad-"))
+		st.paddingTop = px
+		reload = true
 	case "scroll-jump-top":
 		page.ScrollTo(0, 0)
 		return true, nil
 	case "scroll-jump-snap", "scroll-jump-card1":
-		scrollPageToBox(page, "sc-snap-1")
+		scrollPageToBox(page, "sc-snap-1", st.paddingTop)
+		return true, nil
+	case "scroll-jump-card2":
+		scrollPageToBox(page, "sc-snap-2", st.paddingTop)
 		return true, nil
 	case "scroll-jump-card3":
-		scrollPageToBox(page, "sc-snap-3")
+		scrollPageToBox(page, "sc-snap-3", st.paddingTop)
 		return true, nil
 	case "scroll-jump-margin":
-		scrollPageToBox(page, "sc-mb")
+		scrollPageToBox(page, "sc-mb", st.paddingTop)
 		return true, nil
 	default:
 		return false, nil
@@ -512,11 +549,12 @@ func (a *App) handleScrollAction(ctx context.Context, page *ownframe.Page, actio
 	return true, nil
 }
 
-func scrollPageToBox(page *ownframe.Page, id string) {
-	const headerClearance = 120
+// scrollPageToBox scrolls so the box's top edge sits clearance px below the
+// viewport top, matching body scroll-padding-top so snap agrees with the jump.
+func scrollPageToBox(page *ownframe.Page, id string, clearance int) {
 	for _, b := range page.Boxes() {
 		if b.ID == id {
-			target := max(0, int(b.Y)-headerClearance)
+			target := max(0, int(b.Y)-clearance)
 			page.ScrollTo(0, target)
 			return
 		}

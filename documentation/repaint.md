@@ -241,7 +241,7 @@ callback keeps the frame clock running.
   tick that patches ops is marked dirty by the inner screen's `Tick` and stays on the
   tile path. A no-op tick blits the buffer. `page.Probe().UseFrameDirty` is an alias.
   The window calls the inner screen.
-- A stretched or zoomed page. `internal/window/replay_scale.go` replays the
+- A stretched page, which waits on a relayout after a window or dock drag. A zoom change relayouts the page and does not stretch it. `internal/window/replay_scale.go` replays the
   whole list into a canvas-sized buffer each frame and scales it to the
   window.
 - `page.Probe().PNG()` paints the retained display on the first request after a redraw and caches the encoded picture. It does not use window tiles. Paint damage, including tick-only edits, invalidates the encoded picture; see [screen.md](screen.md#png-and-the-web-page).

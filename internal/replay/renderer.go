@@ -21,6 +21,7 @@ type Renderer struct {
 	layers   layerStore
 	backdrop backdropState
 	batch    rectBatch
+	zoom     *zoomView
 }
 
 // clipImage returns dst clipped to rect and registers the clip with the

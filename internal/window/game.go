@@ -47,6 +47,8 @@ func newShell(ctx context.Context, app host.Screen) *shell {
 		pendingH:   height,
 		screenW:    width,
 		screenH:    height,
+		outerW:     width,
+		outerH:     height,
 		perf:       perfEnabled(app),
 		a11yOrigin: ebiten.WindowPosition,
 		// Drag tracing stays out of shipped builds: the build tag gates
@@ -117,10 +119,29 @@ type shell struct {
 	pendingH        int
 	screenW         int
 	screenH         int
-	scrollX         int
-	scrollY         int
-	scrollMotion    touchScrollMotion
-	smoothScroll    smoothScrollState
+	// outerW and outerH are the page area in real window pixels. pendingW
+	// and screenW are in layout pixels: that area divided by the zoom.
+	// Window placement, maximize, and resize calls take the real size.
+	outerW int
+	outerH int
+	// zoomDst is the real-resolution page surface while a zoomed frame draws;
+	// zoomLayer is the layout-sized layer the chrome draws into and Draw
+	// scales onto it. Both are nil at 100% zoom.
+	zoomDst   *ebiten.Image
+	zoomLayer *ebiten.Image
+	// zoomPaint is what the last zoomed page paint drew, and zoomClean says
+	// the next one would draw the same pixels, so the window may idle.
+	zoomPaint zoomPaintKey
+	zoomClean bool
+	// laidZoom is the zoom the last Layout call applied.
+	laidZoom float64
+	// zoomSwitched marks a zoom change the next resize commits at once,
+	// without waiting out the drag throttle.
+	zoomSwitched bool
+	scrollX      int
+	scrollY      int
+	scrollMotion touchScrollMotion
+	smoothScroll smoothScrollState
 	// redrawX/Y are offsets the display was built with.
 	redrawX  int
 	redrawY  int

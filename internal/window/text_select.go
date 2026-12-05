@@ -775,12 +775,7 @@ func endsWithSpace(s string) bool {
 
 // viewportPoint converts page-space (px, py) to viewport-space CSS pixels.
 func (s *shell) viewportPoint(px, py float64) (float64, float64) {
-	zoom := s.zoom()
-	if zoom <= 0 {
-		zoom = 1
-	}
-
-	return px - float64(s.scrollX)/zoom, py - float64(s.scrollY)/zoom
+	return px - float64(s.scrollX), py - float64(s.scrollY)
 }
 
 // hoverOverSelectableText reports whether the pointer is directly over a
@@ -813,11 +808,6 @@ func (s *shell) drawTextSelection(screen *ebiten.Image) {
 		return
 	}
 
-	zoom := s.zoom()
-	if zoom <= 0 {
-		zoom = 1
-	}
-
 	start, end := s.textSel.ordered()
 	for i := start.span; i <= end.span; i++ {
 		sp := &s.textSel.spans[i]
@@ -848,10 +838,10 @@ func (s *shell) drawTextSelection(screen *ebiten.Image) {
 			continue
 		}
 
-		sx := x0 * zoom
-		sy := sp.y * zoom
-		sw := (x1 - x0) * zoom
-		sh := sp.h * zoom
+		sx := x0
+		sy := sp.y
+		sw := x1 - x0
+		sh := sp.h
 
 		if !sp.fixed {
 			sx -= float64(s.scrollX)
@@ -860,13 +850,13 @@ func (s *shell) drawTextSelection(screen *ebiten.Image) {
 
 		rect := frameRect(sx, sy, sw, sh)
 		if sp.clipped {
-			cx := sp.cx * zoom
-			cy := sp.cy * zoom
+			cx := sp.cx
+			cy := sp.cy
 			if !sp.fixed {
 				cx -= float64(s.scrollX)
 				cy -= float64(s.scrollY)
 			}
-			rect = rect.Intersect(frameRect(cx, cy, sp.cw*zoom, sp.ch*zoom))
+			rect = rect.Intersect(frameRect(cx, cy, sp.cw, sp.ch))
 		}
 		rect = rect.Intersect(bounds)
 		if rect.Empty() {

@@ -440,3 +440,58 @@ func scrollTabIntoView(t *testing.T, ctx context.Context, page *ownframe.Page, i
 
 	t.Fatalf("could not scroll %s into view", id)
 }
+
+func TestScrollPaddingPresetsReloadBodyInset(t *testing.T) {
+	app := newTestApp(t)
+	ctx := context.Background()
+
+	page, err := app.NewPage(ctx, "scroll", 1200, 3000)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	click := func(id string) {
+		t.Helper()
+		for _, b := range page.Boxes() {
+			if b.ID == id {
+				if clickErr := page.Click(ctx, b.X+b.W/2, b.Y+b.H/2); clickErr != nil {
+					t.Fatalf("click %s: %v", id, clickErr)
+				}
+				return
+			}
+		}
+		t.Fatalf("button %q not found", id)
+	}
+	bodyPad := func() string {
+		for _, b := range page.Probe().Display().Boxes {
+			if b.Tag == "body" {
+				return b.Declared["scroll-padding-top"]
+			}
+		}
+		return ""
+	}
+	guideTop := func() float64 {
+		for _, b := range page.Boxes() {
+			if b.ID == "sc-pad-guide" {
+				return b.Y
+			}
+		}
+		t.Fatal("sc-pad-guide missing")
+		return 0
+	}
+
+	if got := bodyPad(); got != "120px" {
+		t.Fatalf("initial body scroll-padding-top = %q, want 120px", got)
+	}
+	click("btn-scroll-pad-60")
+	if got := bodyPad(); got != "60px" {
+		t.Fatalf("after 60px preset body scroll-padding-top = %q, want 60px", got)
+	}
+	if got := guideTop(); got != 60 {
+		t.Fatalf("guide line top = %v, want 60 (pinned at the inset)", got)
+	}
+	click("btn-scroll-padsnap-mand")
+	if app.scrollDemo.snapType != "y mandatory" {
+		t.Fatalf("snapType = %q, want y mandatory", app.scrollDemo.snapType)
+	}
+}

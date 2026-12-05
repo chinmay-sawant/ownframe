@@ -20,6 +20,7 @@ const (
 	surfaceBackdrop
 	surfaceViewport
 	surfaceTiles
+	surfaceZoomed
 )
 
 type surfaceFrame struct {
@@ -42,9 +43,11 @@ func (s *shell) drawContent(dst *ebiten.Image) {
 		frame.mode = surfaceBitmapView
 	case s.display == nil:
 		frame.mode = surfaceBitmap
+	case s.zoomDst != nil:
+		frame.mode = surfaceZoomed
 	case s.viewportSticky:
 		frame.mode = surfaceSticky
-	case s.stretched() || s.zoom() != 1:
+	case s.stretched():
 		frame.mode = surfaceScaled
 	default:
 		frame = s.replaySurface()
@@ -143,6 +146,10 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 	case surfaceTiles:
 		s.drawTileSurface(dst, frame, s.frameStale(dst) || !sameSurface)
 		return
+	case surfaceZoomed:
+		// The page paints onto the window itself; dst is the transparent chrome layer.
+		s.drawZoomedPage(display)
+		return
 	}
 
 	dst.Fill(s.pageBackground())
@@ -152,15 +159,16 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 	case surfaceBitmapView:
 		dst.DrawImage(s.bitmapView.img, nil)
 	case surfaceBitmap:
-		s.drawBitmapPage(dst, s.zoom())
+		s.drawBitmapPage(dst)
 	case surfaceSticky:
-		if s.zoom() == 1 && !s.stretched() {
+		if !s.stretched() {
 			s.directReplay(dst, display)
 		} else {
 			s.drawReplayScaled(dst, display)
 		}
 	case surfaceScaled:
 		s.drawReplayScaled(dst, s.display)
+
 	case surfaceDirect:
 		if frame.bypass {
 			s.bypass.take(frame.damage, s.visibleRect())
@@ -222,12 +230,11 @@ func (s *shell) blitFitted(dst *ebiten.Image, w, h int, scale, ox, oy float64, p
 func (s *shell) stickyDisplay() *layout.Display {
 	s.syncStickyViewport()
 	width, height := s.viewSize()
-	zoom := s.zoom()
 	return layout.StickyView(
 		s.display,
-		float64(s.scrollX)/zoom,
-		float64(s.scrollY)/zoom,
-		float64(width)/zoom,
-		float64(height)/zoom,
+		float64(s.scrollX),
+		float64(s.scrollY),
+		float64(width),
+		float64(height),
 	)
 }

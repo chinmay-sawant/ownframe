@@ -366,7 +366,7 @@ func parseFilterBlurLength(arg string) (float64, bool) {
 	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n < 0 {
 		return 0, false
 	}
-	return n * scale, true
+	return n * scale * zoomScale(), true
 }
 
 func filterBlurShaderRadius(blurPx float64) float64 {

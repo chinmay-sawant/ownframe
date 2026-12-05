@@ -595,7 +595,9 @@ func chunkSig(d *layout.Display, c *chunkRun, content image.Rectangle) (uint64, 
 		return 0, image.Rectangle{}
 	}
 
-	return h, box
+	// The ops are in layout points, so the same run bakes different pixels at
+	// another zoom; the pixel scale keeps those bakes apart.
+	return mixF(h, pxPerPt), box
 }
 
 // runWriteGen is the cheap op-write generation for one run: the tick-writable

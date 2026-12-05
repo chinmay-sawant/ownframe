@@ -37,7 +37,7 @@ func sampleTextDisplay() *layout.Display {
 
 func TestTextSelectionDragAndCopy(t *testing.T) {
 	clipboard.UseMemory(true)
-	t.Cleanup(func() { clipboard.UseMemory(false) })
+	t.Cleanup(func() { clipboard.UseMemory(true) })
 	clipboard.Write("")
 
 	s := &shell{
@@ -263,7 +263,7 @@ func TestTextSelectionSurvivesLivePatchRedraw(t *testing.T) {
 
 func TestTextSelectionEndToEndWithRealPage(t *testing.T) {
 	clipboard.UseMemory(true)
-	t.Cleanup(func() { clipboard.UseMemory(false) })
+	t.Cleanup(func() { clipboard.UseMemory(true) })
 	clipboard.Write("")
 
 	ctx := context.Background()
