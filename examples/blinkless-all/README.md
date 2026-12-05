@@ -1,7 +1,8 @@
 # blinkless-all
 
-One window for every implemented CSS property in the catalog. Six hand-built
-tabs hold the 61 properties that blinkless had not yet implemented. Generated
+One window for every implemented CSS property in the catalog. Twelve hand-built
+tabs hold 150 properties: the ones that needed a custom example, mostly the
+v0.1.14 draft properties. Generated
 tabs hold the remaining implemented properties, grouped by area (layout and
 box, borders and corners, text, animation and timelines, background and mask,
 effects and transforms, SVG paint, `-webkit-` aliases, other), at most 20 rows
@@ -20,8 +21,8 @@ and the readout comes from the layout alone. The `font-variant*` family,
 quarter-turned glyphs; only other glyph rotations still fall back.
 
 The top of the window states the catalog counts: how many properties the
-catalog lists, how many are implemented, and how many of these 61 are
-implemented, partial or unsupported now. The numbers come from
+catalog lists, how many are implemented, and how many of the properties on the hand-built
+tabs are implemented, exported, partial or unsupported now. The numbers come from
 `blinkless/testdata/css/catalog/properties.json`, so they move when a row is
 flipped.
 
@@ -38,7 +39,42 @@ covers.
 | Fragmentation and generated content | 7 |
 | Reading order and misc | 5 |
 | SVG leftovers | 5 |
+| Scroll and scrollbars | 34 |
+| SVG fill and stroke | 20 |
+| Speech and aural | 19 |
+| Rhythm and line grid | 9 |
+| Draft sizing and values | 4 |
+| MathML layout | 3 |
 | Generated tabs (`all-*`) | the other implemented properties |
+
+## Status badges
+
+The badge on a row says what you can see, not only what the catalog says:
+
+- **implemented**: the picture or behavior in the window shows the property, and a
+  test checks it.
+- **exported**: blinkless parses the property and exports it on `Box.Declared`, but
+  nothing in the window acts on it. Only a few rows stay here (see `exportedOnly` in
+  `status.go`): `fill-break`, `stroke-break` (a break only matters for a box split
+  across lines or pages, and an SVG shape is never split), the rhythm and line-grid
+  family, `min-intrinsic-sizing`, `frame-sizing`, the MathML properties and a few
+  scroll properties.
+- **partial**: the engine lays the property out but the window painter does not draw it.
+
+Two tabs show a property by drawing a picture from the exported values:
+
+- **SVG fill and stroke** (`tab_svg_paint.go`, `svg_paint_demo.go`): blinkless paints
+  `fill-color`, `fill-image`, `stroke-color`, `stroke-image`, `stroke-align`,
+  `stroke-alignment`, the dash adjust, justify and corner properties, and the fill and
+  stroke repeat, size, position and origin longhands (tiles of a gradient paint). Each
+  row shows a control picture next to the property picture, with a thin black line at
+  the shape's true edge where the alignment matters.
+- **Speech and aural** (`tab_speech.go`, `speech_plan.go`, `speech_view.go`): the
+  window plays no audio. Each row draws the speech plan, a timeline of pause, cue and
+  rest bars around the spoken text with meters for pitch, rate, volume, balance and
+  stress, from the engine's exported values. The millisecond, hertz and percent values
+  for keywords such as `strong` or `fast` are this demo's own choice, listed in each
+  row's description, because CSS Speech leaves them to the implementation.
 
 Each tab button loads a page that holds only that tab's section. The other
 sections are not in the document, so nothing of them is laid out or painted.

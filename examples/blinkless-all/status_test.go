@@ -32,7 +32,7 @@ func TestExportedBadgeSplit(t *testing.T) {
 
 	app := newTestApp(t)
 
-	for _, name := range []string{"speak", "block-step", "fill-break", "math-depth", "overflow-anchor"} {
+	for _, name := range []string{"block-step", "fill-break", "math-depth", "overflow-anchor"} {
 		if got := app.rowStatus(name); got != StatusExported {
 			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusExported)
 		}
@@ -43,6 +43,10 @@ func TestExportedBadgeSplit(t *testing.T) {
 		"scrollbar-color", "scrollbar-width", "scrollbar-gutter",
 		"scroll-behavior", "scroll-snap-type", "overscroll-behavior",
 		"interpolate-size",
+		"cue", "cue-before", "cue-after", "pause", "pause-before", "pause-after",
+		"rest", "rest-before", "rest-after", "speak", "speak-as", "voice-family",
+		"voice-balance", "voice-duration", "voice-pitch", "voice-range", "voice-rate",
+		"voice-stress", "voice-volume",
 	} {
 		if got := app.rowStatus(name); got != StatusImplemented {
 			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusImplemented)

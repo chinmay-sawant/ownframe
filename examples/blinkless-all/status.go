@@ -51,44 +51,17 @@ var exportedOnly = map[string]bool{
 	"line-snap":         true,
 	"box-snap":          true,
 
-	// SVG fill & stroke extensions (tab_svg_paint.go; fill-color/image and stroke-color/image are implemented)
-	"fill-break":          true,
-	"fill-origin":         true,
-	"fill-position":       true,
-	"fill-repeat":         true,
-	"fill-size":           true,
-	"stroke-align":        true,
-	"stroke-alignment":    true,
-	"stroke-break":        true,
-	"stroke-origin":       true,
-	"stroke-position":     true,
-	"stroke-repeat":       true,
-	"stroke-size":         true,
-	"stroke-dash-corner":  true,
-	"stroke-dash-justify": true,
-	"stroke-dashadjust":   true,
-	"stroke-dashcorner":   true,
+	// SVG fill & stroke extensions (tab_svg_paint.go): everything but the two
+	// break properties is painted and wears the implemented badge. Nothing is
+	// drawn for fill-break and stroke-break: a break only matters for a box
+	// split across lines or pages, and an SVG shape is never split.
+	"fill-break":   true,
+	"stroke-break": true,
 
-	// Speech & aural (tab_speech.go)
-	"cue":            true,
-	"cue-before":     true,
-	"cue-after":      true,
-	"pause":          true,
-	"pause-before":   true,
-	"pause-after":    true,
-	"rest":           true,
-	"rest-before":    true,
-	"rest-after":     true,
-	"speak":          true,
-	"speak-as":       true,
-	"voice-family":   true,
-	"voice-balance":  true,
-	"voice-duration": true,
-	"voice-pitch":    true,
-	"voice-range":    true,
-	"voice-rate":     true,
-	"voice-stress":   true,
-	"voice-volume":   true,
+	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
+	// speech plan from the exported values and wear the implemented badge,
+	// because speech_test.go asserts each painted bar, marker and chip. No
+	// audio is played; every Note on the tab says so.
 
 	// MathML layout (tab_mathml.go)
 	"math-depth": true,

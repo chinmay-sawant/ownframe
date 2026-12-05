@@ -1,82 +1,57 @@
 package main
 
-import (
-	"context"
-	"fmt"
-	"html"
-	"strings"
-)
-
-// svgPaintTab is the "SVG fill and stroke extensions" tab: 20 properties.
+// svgPaintTab is the "SVG fill and stroke extensions" tab: 20 properties in
+// 8 rows. Every row but the last draws the property next to a control picture;
+// the last row (fill-break, stroke-break) has no picture to draw.
 func svgPaintTab() Tab {
 	return Tab{ID: "svg-paint", Title: "SVG fill and stroke", Props: []Prop{
 		{Name: "fill-color",
-			Covers: []string{"fill-image"},
-			Note:   "fill-color paints the SVG fill when no ordinary fill is set; fill-image url(#id) wins over fill-color.",
-			Demo:   demoSvgPaintFill},
-		{Name: "fill-break",
-			Covers: []string{"fill-origin", "fill-position", "fill-repeat", "fill-size"},
-			Note:   "Fill layer box, position, repeat, size, and break longhands are validated, inherited, and exported.",
-			Demo: demoSvgPaintDeclared("sp-fl",
-				"fill-break:clone;fill-origin:stroke-box;fill-position:left 10px top 20%;fill-repeat:no-repeat;fill-size:cover",
-				[]string{"fill-break", "fill-origin", "fill-position", "fill-repeat", "fill-size"})},
+			Covers:      []string{"fill-image"},
+			Note:        "Paints an SVG shape's fill from a color or a url(#id) gradient, when no ordinary fill is set.",
+			Description: "fill-color takes one color. fill-image takes a paint: none, a color, or url(#id) of a gradient in the same svg. fill-image wins over fill-color; an ordinary fill wins over both.",
+			Validate:    "Left: the rect is red (fill-color). Middle: the same rect is blue to green, so fill-image beat fill-color. Right: it is plain green, so the ordinary fill beat both.",
+			Demo:        demoSvgPaintFill},
 		{Name: "stroke-color",
-			Covers: []string{"stroke-image"},
-			Note:   "stroke-color paints the SVG stroke when no ordinary stroke is set; stroke-image url(#id) wins over stroke-color.",
-			Demo:   demoSvgPaintStroke},
+			Covers:      []string{"stroke-image"},
+			Note:        "Paints an SVG shape's stroke from a color or a url(#id) gradient, when no ordinary stroke is set.",
+			Description: "stroke-color takes a color list, stroke-image a paint list; the first item paints. stroke-image wins over stroke-color; an ordinary stroke wins over both.",
+			Validate:    "Left: the outline is blue. Middle: the outline fades blue to green, so stroke-image won. Right: the outline is plain green, so the ordinary stroke won.",
+			Demo:        demoSvgPaintStroke},
 		{Name: "stroke-align",
-			Covers: []string{"stroke-alignment", "stroke-break", "stroke-origin", "stroke-position", "stroke-repeat", "stroke-size"},
-			Note:   "Stroke alignment, break, origin, position, repeat, and size longhands are validated, inherited, and exported.",
-			Demo: demoSvgPaintDeclared("sp-sa",
-				"stroke-align:inset;stroke-alignment:outer;stroke-break:slice;stroke-origin:match-parent;stroke-position:center;stroke-repeat:repeat space;stroke-size:10px auto",
-				[]string{"stroke-align", "stroke-alignment", "stroke-break", "stroke-origin", "stroke-position", "stroke-repeat", "stroke-size"})},
+			Covers:      []string{"stroke-alignment"},
+			Note:        "Moves a wide stroke off the shape's edge: inset or inner puts all of it inside, outset or outer puts all of it outside. Painted on closed shapes (rect, circle, ellipse, polygon, closed path).",
+			Description: "stroke-align: center | inset | outset. stroke-alignment: center | inner | outer. inset is inner and outset is outer; center is the ordinary stroke.",
+			Validate:    "Every picture has a thin black line on the shape's true edge. Control: the red stroke straddles the line. Inset and inner: the red band lies entirely inside the line, so the outside of the red matches the line. Outset and outer: the red band lies entirely outside the line, so the pale fill reaches the line.",
+			Demo:        demoSvgPaintAlign},
+		{Name: "stroke-dash-justify",
+			Covers:      []string{"stroke-dashadjust"},
+			Note:        "Fits a dashed stroke to its path: stretch or compress the dashes, the gaps or both until a whole number of dashes fits and the path starts and ends on a dash.",
+			Description: "stroke-dash-justify: none | [stretch | compress] || [dashes | gaps]. stroke-dashadjust is the earlier spelling and applies when stroke-dash-justify is not set. It needs a stroke-dasharray.",
+			Validate:    "Each line has a black tick at both ends. Control: the last dash is cut short or missing at the right tick. Every other line starts on a dash at the left tick and ends on a full dash at the right tick; stretch gaps and compress gaps change only the gaps, stretch dashes and compress dashes change only the dashes.",
+			Demo:        demoSvgPaintJustify},
 		{Name: "stroke-dash-corner",
-			Covers: []string{"stroke-dash-justify", "stroke-dashadjust", "stroke-dashcorner"},
-			Note:   "Stroke dash corner and justification longhands are validated, inherited, and exported.",
-			Demo: demoSvgPaintDeclared("sp-sd",
-				"stroke-dash-corner:4px;stroke-dash-justify:stretch dashes;stroke-dashadjust:compress gaps;stroke-dashcorner:none",
-				[]string{"stroke-dash-corner", "stroke-dash-justify", "stroke-dashadjust", "stroke-dashcorner"})},
+			Covers:      []string{"stroke-dashcorner"},
+			Note:        "On a dashed shape with corners, stretches the nearest dash over a corner that would fall in a gap, when a dash end is within the given length.",
+			Description: "stroke-dash-corner: none | <length>. stroke-dashcorner is the earlier spelling and applies when stroke-dash-corner is not set. It needs a stroke-dasharray.",
+			Validate:    "Control: the top-right and bottom-right corners sit in the middle of a gap and the bottom-left corner has a dash that ends right at it, so all three look cut open; the top-left corner is joined by the first and last dash. With 5px each of the three gets a longer dash that wraps around it. Both spellings draw the same picture.",
+			Demo:        demoSvgPaintCorner},
+		{Name: "fill-repeat",
+			Covers:      []string{"fill-size", "fill-position", "fill-origin"},
+			Note:        "Repeats a url(#id) gradient fill as tiles. fill-size sets the tile, fill-repeat how it repeats, fill-position where the first tile sits, fill-origin which box the tiles are measured from.",
+			Description: "fill-repeat: repeat | space | round | no-repeat | repeat-x | repeat-y. fill-size: auto | cover | contain | length-percentage, one or two. fill-position: a position. fill-origin: fill-box | stroke-box | content-box | padding-box | border-box. A plain color fill has nothing to repeat and is unchanged.",
+			Validate:    "Control: the blue to green fade runs once. The 31px size shows the fade four times. No-repeat leaves most of the shape empty and position center moves the lone tile to the middle. Space leaves gaps, round has no gap and no cut tile. Stroke-box shifts where the tile seams fall by half the stroke width.",
+			Demo:        demoSvgPaintFillTiles},
+		{Name: "stroke-repeat",
+			Covers:      []string{"stroke-size", "stroke-position", "stroke-origin"},
+			Note:        "Repeats a url(#id) gradient stroke as tiles, with the same size, repeat, position and origin rules as the fill.",
+			Description: "stroke-repeat, stroke-size, stroke-position and stroke-origin take the same values as the fill- ones. The tiles paint only where the stroke is.",
+			Validate:    "Control: one orange to purple fade over the shape. The 28px size restarts the fade every 28px along the stroke. No-repeat leaves one tile of stroke and nothing elsewhere, and position right bottom moves that tile to the far corner. The stroke never paints inside the shape.",
+			Demo:        demoSvgPaintStrokeTiles},
+		{Name: "fill-break",
+			Covers:      []string{"stroke-break"},
+			Note:        "Parsed, inherited and exported, but nothing paints: a break only matters for a box split across lines or pages, and an SVG shape is never split.",
+			Description: "fill-break and stroke-break: bounding-box | slice | clone.",
+			Validate:    "Both pictures are identical. That is the correct result; the badge reads exported because ownframe has nothing to draw for these two.",
+			Demo:        demoSvgPaintBreak},
 	}, Head: shapesHead}
-}
-
-func demoSvgPaintFill() string {
-	grad := `<defs><linearGradient id="spg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>`
-	svgInner := grad +
-		`<rect x="10" y="12" width="110" height="60" style="fill-color:#dc2626"/>` +
-		`<rect x="150" y="12" width="110" height="60" style="fill-color:#dc2626;fill-image:url(#spg)"/>`
-
-	return svgShow("sp-fc", "fill-color", "fill-color:#dc2626;fill-image:url(#spg)", svgInner,
-		"left: fill-color #dc2626 (red); right: fill-image url(#spg) wins over fill-color")
-}
-
-func demoSvgPaintStroke() string {
-	grad := `<defs><linearGradient id="sps" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>`
-	svgInner := grad +
-		`<rect x="14" y="16" width="106" height="54" fill="none" stroke-width="5" style="stroke-color:#1d4ed8"/>` +
-		`<rect x="154" y="16" width="106" height="54" fill="none" stroke-width="5" style="stroke-color:#1d4ed8;stroke-image:url(#sps)"/>`
-
-	return svgShow("sp-sc", "stroke-color", "stroke-color:#1d4ed8;stroke-image:url(#sps)", svgInner,
-		"left: stroke-color #1d4ed8; right: stroke-image url(#sps) wins over stroke-color")
-}
-
-func demoSvgPaintDeclared(id, style string, props []string) func() string {
-	return func() string {
-		label := strings.ReplaceAll(style, ";", "; ")
-		markup := fmt.Sprintf(`<div style="display:block;width:100%%;margin:0 0 8px 0"><div id="%s" style="%s;font-size:12px;padding:6px 8px;background:#f1efe7;width:100%%;box-sizing:border-box;overflow-wrap:anywhere">%s</div></div>`,
-			id, html.EscapeString(style), html.EscapeString(label))
-
-		d, err := shapesLayout(context.Background(), markup)
-		if err != nil {
-			return markup + "<p>layout failed: " + html.EscapeString(err.Error()) + "</p>"
-		}
-
-		decl := declaredByID(d)[id]
-		parts := make([]string, 0, len(props))
-
-		for _, p := range props {
-			parts = append(parts, fmt.Sprintf("%s=%q", p, decl[p]))
-		}
-
-		return markup + shapesRes("exported: %s", strings.Join(parts, ", "))
-	}
 }
