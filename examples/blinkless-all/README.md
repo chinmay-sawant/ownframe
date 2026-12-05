@@ -68,12 +68,48 @@ Two tabs show a property by drawing a picture from the exported values:
   stroke repeat, size, position and origin longhands (tiles of a gradient paint). Each
   row shows a control picture next to the property picture, with a thin black line at
   the shape's true edge where the alignment matters.
-- **Speech and aural** (`tab_speech.go`, `speech_plan.go`, `speech_view.go`): the
-  window plays no audio. Each row draws the speech plan, a timeline of pause, cue and
-  rest bars around the spoken text with meters for pitch, rate, volume, balance and
-  stress, from the engine's exported values. The millisecond, hertz and percent values
-  for keywords such as `strong` or `fast` are this demo's own choice, listed in each
-  row's description, because CSS Speech leaves them to the implementation.
+- **Speech and aural** (`tab_speech.go`, `speech_plan.go`, `speech_view.go`,
+  `speech_script.go`, `speech_mix.go`, `speech_backends.go`, `speech_session.go`): each
+  row draws the speech plan from the engine's exported values (a timeline of pause, cue
+  and rest bars around the spoken text, with meters for pitch, rate, volume, balance and
+  stress) and every box has a **Play** button that says it aloud. No microphone or voice
+  input is involved. The millisecond, hertz and percent values for keywords such as
+  `strong` or `fast` are this demo's own choice, listed in each row's description,
+  because CSS Speech leaves them to the implementation. See "Speech on your machine".
+
+### Speech on your machine
+
+The tab finds the voice of the machine it runs on and shows which one in a line above
+each row. If none is found the line says what to install and the Play buttons stay grey.
+
+| System | Speaks with | Plays with | To install |
+| --- | --- | --- | --- |
+| Linux | **espeak-ng** (or `espeak`) | `paplay`, `pw-play`, `aplay` or `ffplay` | `sudo apt install espeak-ng pulseaudio-utils` |
+| Windows | **System.Speech (SAPI)** through PowerShell | WPF `MediaPlayer` (`Media.SoundPlayer` as the fallback) | nothing |
+| macOS | **say** | `afplay` | nothing |
+| WSL (no `espeak-ng`) | **Windows SAPI** through `powershell.exe` of the Windows side | Windows WPF `MediaPlayer` | nothing; sound comes out of Windows |
+| Android | not wired: needs the `TextToSpeech` bridge in `examples/android-host` | | |
+
+The engine only turns words into audio. The demo mixes the rest itself so it sounds the
+same everywhere: pause and rest are silence (a tick marks the clip's start and end when
+there is a gap), a cue is a tone, `voice-volume` is a gain, `voice-balance` pans the voice
+between the two channels, `speak` and `speak-as` choose the words, and `voice-duration`
+asks the engine again at the rate that fits. The engine applies `voice-rate`,
+`voice-pitch`, `voice-stress` and `voice-family`; `voice-range` only has an effect on
+macOS. While a clip plays, its box is outlined and a red playhead sweeps across it, on
+the same time ruler as the bars (the playhead follows how long each step really sounds,
+not the nominal length the plan draws). The row's status line says what is happening:
+"Preparing the voice ...", "Playing: ... Voice: <the voice that spoke>. Saying: <the
+words handed to the voice>", "Finished", "Cannot play: ..." or "Nothing to play: ...", so
+a press never looks dead and `speak-as` and `voice-family` can be checked by reading the
+words and the voice name. The voice-balance row has a **Check L/R** button that says
+"Left" in the left speaker and "Right" in the right one, to tell a stereo machine from a
+mono one before judging the balance. `voice-family` tries its entries in order: a quoted
+name that is not installed falls through to the next entry (such as `female`), not to the
+default voice. The Play button of a
+skipped element (`speak: never`) is silent on purpose. In `-web` mode the sound plays on
+the machine that runs the server. To speak through this machine's real voice without the
+window, run `OWNFRAME_SPEECH_LIVE=1 go test -run TestSpeechLive -v ./examples/blinkless-all`.
 
 Each tab button loads a page that holds only that tab's section. The other
 sections are not in the document, so nothing of them is laid out or painted.

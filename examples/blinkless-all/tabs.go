@@ -76,15 +76,15 @@ func (t Tab) Names() []string {
 
 // allTabs is the tab order. Each tab lives in its own tab_<id>.go file.
 func allTabs() []Tab {
-	return allTabsWith(defaultScrollDemoState())
+	return allTabsWith(defaultScrollDemoState(), newSpeechSession(speechRealEnv()))
 }
 
-func allTabsWith(scrollSt *scrollDemoState) []Tab {
+func allTabsWith(scrollSt *scrollDemoState, speech *speechSession) []Tab {
 	handTop := []Tab{
 		navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab(),
 	}
 	handBottom := []Tab{
-		scrollTab(scrollSt), svgPaintTab(), speechTab(), rhythmTab(), sizingTab(), mathmlTab(),
+		scrollTab(scrollSt), svgPaintTab(), speechTab(speech), rhythmTab(), sizingTab(), mathmlTab(),
 	}
 	for i := range handBottom {
 		handBottom[i].Tag = "v0.1.14"

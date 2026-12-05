@@ -7,6 +7,8 @@ type App struct {
 	cat        *Catalog
 	tabs       []Tab
 	scrollDemo *scrollDemoState
+	// speech plays the Speech and aural tab through the machine's own voice.
+	speech *speechSession
 }
 
 // NewApp loads the catalog at path and the tabs.
@@ -17,7 +19,8 @@ func NewApp(catalog string) (*App, error) {
 	}
 
 	st := defaultScrollDemoState()
-	a := &App{cat: cat, tabs: allTabsWith(st), scrollDemo: st}
+	sp := newSpeechSession(speechRealEnv())
+	a := &App{cat: cat, tabs: allTabsWith(st, sp), scrollDemo: st, speech: sp}
 
 	for _, t := range a.tabs {
 		for _, n := range t.Names() {

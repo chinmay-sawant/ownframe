@@ -106,7 +106,7 @@ func run(width, height int, tab, pngOut, web, snapshot string, perf bool) error 
 		fmt.Fprintf(os.Stderr, "blinkless-all: window snapshot at http://%s/frame.png\n", snapshot)
 	}
 
-	attachLive(page, hub)
+	attachLive(app, page, hub)
 
 	return ownframe.RunWithOptions(ctx, page, ownframe.WindowOptions{NoAudio: true, Perf: perf})
 }
@@ -168,6 +168,9 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 		Click: a.tabClick(page),
 	})
 
+	// The tick moves the speech playhead while a clip plays; it does nothing otherwise.
+	page.SetTick(a.speechTick(page))
+
 	if err = page.Redraw(ctx); err != nil {
 		return nil, err
 	}
@@ -178,6 +181,10 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 func (a *App) tabClick(page *ownframe.Page) func(context.Context, ownframe.Box) error {
 	return func(ctx context.Context, b ownframe.Box) error {
 		if handled, err := a.handleScrollAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleSpeechAction(ctx, page, b.Action); handled || err != nil {
 			return err
 		}
 

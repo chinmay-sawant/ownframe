@@ -57,9 +57,10 @@ var exportedOnly = map[string]bool{
 	// and stroke-image paint a gradient on wrapped HTML text (html_text_fill_test.go).
 
 	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
-	// speech plan from the exported values and wear the implemented badge,
-	// because speech_test.go asserts each painted bar, marker and chip. No
-	// audio is played; every Note on the tab says so.
+	// speech plan from the exported values, and each box has a Play button that
+	// says the plan through the machine's own voice (speech_session.go). They
+	// wear the implemented badge because speech_test.go asserts each painted bar,
+	// marker and chip and speech_play_test.go asserts what each Play button plays.
 
 	// MathML layout (tab_mathml.go)
 	"math-depth": true,

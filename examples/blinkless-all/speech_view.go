@@ -45,11 +45,15 @@ const (
 
 // speechViewCSS is shared by every row of the tab.
 const speechViewCSS = `<style>` +
-	`.sp-case{margin:0 0 10px 0;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff}` +
-	`.sp-cap{font-family:monospace;font-size:11px;color:#334155;margin:0 0 4px 0}` +
+	`.sp-case{position:relative;margin:0 0 8px 0;padding:6px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff}` +
+	`.sp-cap{display:flex;align-items:center;font-family:monospace;font-size:11px;color:#334155;margin:0 0 4px 0}` +
+	`.sp-captxt{flex:1 1 auto;min-width:0}` +
+	`.sp-on{border:1px solid #e11d48;background:#fff1f2}` +
+	`.sp-head{position:absolute;left:109px;top:22px;bottom:4px;width:2px;background:#e11d48;visibility:hidden}` +
+	`.sp-head-on{visibility:visible}` +
 	`.sp-src{padding:3px 8px;background:#fefce8;border:1px solid #fde047;font-size:12px;margin:0 0 4px 0}` +
 	`.sp-kid{margin:3px 0 0 18px;padding:2px 6px;background:#fef9c3;border:1px dashed #facc15;font-size:11px}` +
-	`.sp-sub{font-size:11px;color:#475569;margin:6px 0 2px 0}` +
+	`.sp-sub{display:flex;align-items:center;font-size:11px;color:#475569;margin:6px 0 2px 0}` +
 	`.sp-row{display:flex;align-items:center;margin:1px 0;min-height:16px}` +
 	`.sp-lbl{flex:0 0 auto;width:100px;font-family:monospace;font-size:11px;color:#334155}` +
 	`.sp-track{flex:0 0 auto;height:16px;background:#f1f5f9;border-radius:3px;overflow:hidden}` +
@@ -57,6 +61,11 @@ const speechViewCSS = `<style>` +
 	`.sp-tick{flex:0 0 auto;box-sizing:border-box;border-left:1px solid #94a3b8;padding-left:2px;font-size:9px;color:#64748b}` +
 	`.sp-chip{display:inline-block;padding:2px 8px;margin:2px 4px 2px 0;border-radius:10px;font-family:monospace;font-size:11px}` +
 	`.sp-off{color:#94a3b8;text-decoration:line-through}` +
+	`.sp-status{display:flex;align-items:center;margin:0 0 6px 0;padding:3px 8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px}` +
+	`.sp-engine{flex:1 1 auto;min-width:0;height:26px;overflow:hidden;font-size:11px;color:#312e81}` +
+	`.sp-play{display:block;flex:0 0 auto;margin:0 0 0 8px;padding:0 10px;border-radius:3px;background:#4f46e5;color:#fff;font-size:10px;line-height:13px;font-weight:bold}` +
+	`.sp-play-off{background:#cbd5e1;color:#64748b}` +
+	`.sp-stop{margin:0 0 0 8px;background:#be123c}` +
 	`</style>`
 
 // speechView draws one aspect of a plan. id prefixes every box id.

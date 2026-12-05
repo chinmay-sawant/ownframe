@@ -106,12 +106,21 @@ func webKeyName(key string) (name string, ok bool) {
 func attachWebLive(app *App, page *ownframe.Page) {
 	in := &webInput{}
 	r := &liveRunner{page: page, sessions: liveSessions(), clock: wallClock{}, src: in.source()}
+
+	// The live runner owns the page tick here, so the speech playhead rides on it.
+	speechTick := app.speechTick(page)
+	r.beforeFrame = func() { _ = speechTick(context.Background()) }
+
 	r.attach()
 
 	h := webHandlers(page, in)
 	origClick := h.Click
 	h.Click = func(ctx context.Context, b ownframe.Box) error {
 		if handled, err := app.handleScrollAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := app.handleSpeechAction(ctx, page, b.Action); handled || err != nil {
 			return err
 		}
 
