@@ -96,8 +96,8 @@ func svgGreenish(img image.Image, w, x, y float64) bool {
 
 func TestSvgPaintTabShape(t *testing.T) {
 	tab := svgPaintTab()
-	if tab.Count() != 20 || len(tab.Props) != 8 {
-		t.Fatalf("svg-paint covers %d properties in %d rows, want 20 in 8", tab.Count(), len(tab.Props))
+	if tab.Count() != 20 || len(tab.Props) != 9 {
+		t.Fatalf("svg-paint covers %d properties in %d rows, want 20 in 9", tab.Count(), len(tab.Props))
 	}
 
 	for _, p := range tab.Props {

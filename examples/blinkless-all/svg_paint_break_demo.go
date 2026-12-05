@@ -50,5 +50,5 @@ func demoSvgPaintBreakText() string {
 		shape("", "control: a rect with a gradient fill and stroke"),
 		shape("fill-break:slice;stroke-break:clone", "a rect is one fragment: slice and clone change nothing"),
 	) + shapesRes("%s", "painted for SVG text with several lines; a shape or a one-line text has one fragment and looks the same; "+
-		"wrapped HTML text does not paint fill-image or stroke-image, so there is no picture for it")
+		"wrapped HTML text takes the same breaks in the fill-image row")
 }

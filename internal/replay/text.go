@@ -45,6 +45,10 @@ func (renderer *Renderer) drawText(dst *ebiten.Image, op *layout.DisplayOp, dx, 
 	x := op.X*pxPerPt + dx
 	y := op.Y*pxPerPt + dy - face.Metrics().HAscent
 
+	if renderer.drawGradientText(dst, face, content, x, y, dx, dy, op) {
+		return
+	}
+
 	renderer.drawTextStroke(dst, face, content, x, y, op)
 
 	if !strings.ContainsRune(content, '\t') && renderer.cachedTextRun(dst, op, face, content, x, y) {

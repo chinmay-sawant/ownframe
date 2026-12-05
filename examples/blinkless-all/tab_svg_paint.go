@@ -1,18 +1,17 @@
 package main
 
 // svgPaintTab is the "SVG fill and stroke extensions" tab: 20 properties in
-// 8 rows. Every row but the last draws the property next to a control picture;
-// the last row (fill-break, stroke-break) paints on SVG text with several lines.
+// 9 rows. Most rows draw the property next to a control picture; the
+// fill-break row paints on SVG text with several lines, and the last row
+// (fill-image, stroke-image) paints a gradient on wrapped HTML text.
 func svgPaintTab() Tab {
 	return Tab{ID: "svg-paint", Title: "SVG fill and stroke", Props: []Prop{
 		{Name: "fill-color",
-			Covers:      []string{"fill-image"},
 			Note:        "Paints an SVG shape's fill from a color or a url(#id) gradient, when no ordinary fill is set.",
-			Description: "fill-color takes one color. fill-image takes a paint: none, a color, or url(#id) of a gradient in the same svg. fill-image wins over fill-color; an ordinary fill wins over both.",
+			Description: "fill-color takes one color. fill-image takes a paint: none, a color, or url(#id) of a gradient in the same svg (on HTML text it takes a CSS gradient, see the fill-image row). fill-image wins over fill-color; an ordinary fill wins over both.",
 			Validate:    "Left: the rect is red (fill-color). Middle: the same rect is blue to green, so fill-image beat fill-color. Right: it is plain green, so the ordinary fill beat both.",
 			Demo:        demoSvgPaintFill},
 		{Name: "stroke-color",
-			Covers:      []string{"stroke-image"},
 			Note:        "Paints an SVG shape's stroke from a color or a url(#id) gradient, when no ordinary stroke is set.",
 			Description: "stroke-color takes a color list, stroke-image a paint list; the first item paints. stroke-image wins over stroke-color; an ordinary stroke wins over both.",
 			Validate:    "Left: the outline is blue. Middle: the outline fades blue to green, so stroke-image won. Right: the outline is plain green, so the ordinary stroke won.",
@@ -49,9 +48,10 @@ func svgPaintTab() Tab {
 			Demo:        demoSvgPaintStrokeTiles},
 		{Name: "fill-break",
 			Covers:      []string{"stroke-break"},
-			Note:        "Places a gradient fill or stroke across the lines of an SVG text with several lines: one gradient over all of them, the lines laid end to end, or a whole copy per line. A shape or a one-line text is one fragment, so nothing changes there. HTML text paints no fill-image, so wrapped HTML text has no picture.",
+			Note:        "Places a gradient fill or stroke across the lines of an SVG text with several lines: one gradient over all of them, the lines laid end to end, or a whole copy per line. A shape or a one-line text is one fragment, so nothing changes there.",
 			Description: "fill-break and stroke-break: bounding-box | slice | clone. They act on a text with fill-image or stroke-image set to a url(#id) gradient and more than one line (a tspan with its own x or y starts a line). bounding-box is the initial value.",
 			Validate:    "Red to blue gradient. Top four: control is flat grey. bounding-box paints one gradient over both lines, so the short second line stays red to purple. slice lays the lines end to end, so the first line ends in purple and the second line carries on from there to blue. clone gives each line the whole red to blue gradient. Next four: the same for stroke-break on a thin outline over a pale fill. Last two: a rect with the same gradient looks identical with and without the break, because a shape is one fragment.",
 			Demo:        demoSvgPaintBreakText},
+		htmlTextFillRow(),
 	}, Head: shapesHead}
 }

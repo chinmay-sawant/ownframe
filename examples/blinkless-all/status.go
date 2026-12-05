@@ -53,7 +53,8 @@ var exportedOnly = map[string]bool{
 
 	// SVG fill & stroke extensions (tab_svg_paint.go): all 20 properties are
 	// painted and wear the implemented badge. fill-break and stroke-break paint
-	// on an SVG text with several lines (svg_paint_break_test.go).
+	// on an SVG text with several lines (svg_paint_break_test.go), and fill-image
+	// and stroke-image paint a gradient on wrapped HTML text (html_text_fill_test.go).
 
 	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
 	// speech plan from the exported values and wear the implemented badge,

@@ -19,6 +19,7 @@ This matrix is the 1.0 language. Most holes are blinkless. The motion rows below
 | `var()` | yes; theme sheets can define custom properties ([theming.md](theming.md)) |
 | `rgb()`, `hsl()` | yes in templates and theme sheets ([theming.md](theming.md)) |
 | `linear-gradient` | yes; engine rasterizes to `OpImage` |
+| `fill-image`, `stroke-image`, `fill-color`, `stroke-color`, `fill-break`, `stroke-break` on HTML text | gradient text: the engine hands each run a gradient image and its rectangle (`Op.TextFillImage`), and the replay and software painters draw the glyphs through it; a rotated or CSS-transformed run paints flat in the replay painter (see Gradient text below) |
 | `:hover`, `:focus`, `:focus-visible`, `:active`, `:checked` | host state for hover, focus, and active; `:checked` follows the control's `checked` attribute ([forms.md](forms.md)) |
 | CSS masks | first pass: border box, simple sizes, `repeat` variants (see CSS masks below) |
 | `@keyframes` on `transform` (2D), `opacity`, and colours | automatic from the window tick ([css-motion.md](css-motion.md)) |
@@ -87,6 +88,21 @@ Text set through a patch does not go through the emoji pass. The pass runs on th
 Detail is in [optimizations.md](optimizations.md). For compile-time HTML-to-Go code generation (`Config.Render` and typed `PatchBuilder` batches), see [codegen.md](codegen.md). The measured cost of an
 element patch against a full redraw is in
 [PATCH_COST.md](../examples/css-preview/PATCH_COST.md).
+
+## Gradient text
+
+`fill-image: linear-gradient(...)` (also radial and conic) paints the glyphs of an HTML element with a gradient, and `stroke-image` does the same for the `-webkit-text-stroke` outline. `fill-break` says how a wrapped paragraph takes it: `bounding-box` (the initial value) is one gradient over the box that holds every line, `slice` lays the lines end to end in one strip so each line shows the next slice, and `clone` gives each line a whole gradient. `fill-color` and `stroke-color` give flat colors, and an ordinary `color` or `-webkit-text-stroke-color` that is closer wins over them. The `examples/blinkless-all` tab "SVG fill and stroke" has a row for each case.
+
+How it is drawn:
+
+- blinkless puts the gradient on the text op as an image and a rectangle in layout points, stored relative to the op. Moving the op moves its gradient.
+- The replay painter (`internal/replay/text_fill.go`) draws the glyphs into a temporary mask the size of the run's ink, draws the gradient image into a second image at its rectangle, and keeps the gradient only under the glyphs. The mask goes through the text raster cache, so a repeated run bakes once. It allocates two images per gradient run per paint and frees them after; a page full of gradient runs pays that cost on each repaint.
+- The software painter (`internal/bitmap/text_fill.go`, behind `Probe().PNG()` and `-web` `/frame.png`) does the same on a pixel buffer. It decodes the gradient PNG for every run.
+- A gradient that does not decode paints the run in its flat color.
+- A run that is rotated (vertical writing) or has a CSS `transform` paints in its flat color in the replay painter, which draws transformed text through its own path. The software painter draws the gradient through the rotated glyphs.
+- A run with `text-shadow` forms a group of its own, so `bounding-box`, `slice` and `clone` agree for it. Shadows paint in the shadow color.
+
+Pictures that check this: `examples/blinkless-all/html_text_fill_test.go` (software painter on the whole demo), `internal/replay/text_fill_gpu_test.go` (replay painter at 1x and 2x, in `make graphics-check`), `internal/bitmap/text_fill_test.go`.
 
 ## CSS masks
 
