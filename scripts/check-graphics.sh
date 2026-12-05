@@ -72,7 +72,15 @@ run_test ./examples/builder/loglens TestSidebarHoverPixels
 run_test ./examples/builder/loglens TestCommandBackdropPixelsStableAcrossFrames
 run_test ./examples/builder/loglens TestThemeToggleMidTransitionPixels
 run_test ./internal/window TestDrawPaintsVerticalThumb
+run_test ./internal/window TestWindowZoomedFramePixels
 run_test ./internal/replay TestGPUVisibleParity
+run_test ./internal/replay TestGPUZoomedDrawMatchesLargerLayout
+run_test ./internal/replay TestGPUTextFillBreakModes
+run_test ./internal/replay TestGPUTextFillTransformed
+run_test ./internal/replay TestGPUTextFillCache
+run_test ./internal/replay TestGPUTextFillPerspective
+run_test ./internal/replay TestGPUTextFillVertical
+run_test ./internal/replay TestGPUTextStrokeAlpha
 run_test ./internal/replay TestGPURectBatchParity
 run_test ./internal/replay TestGPUTieEdgesMatchLegacyFill
 run_test ./examples/builder/jmap-mail TestScrollbarThumbStaysOnePiece

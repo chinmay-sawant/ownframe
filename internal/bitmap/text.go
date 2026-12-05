@@ -29,6 +29,20 @@ func paintText(dst *image.NRGBA, op *layout.DisplayOp, cache *faceCache) error {
 
 	content := layout.DisplayTransformText(op.Text, op.TextTransformValue())
 	x, y := origin(op)
+
+	if paintGradientText(dst, op, face, content, x, y) {
+		return nil
+	}
+
+	paintTextStroke(dst, op, face, content, x, y)
+	paintTextFill(dst, op, face, content, x, y)
+
+	return nil
+}
+
+// paintTextFill draws the glyphs of one run in the op color, twice one pixel
+// apart for fake bold.
+func paintTextFill(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, content string, x, y float64) {
 	draw := font.Drawer{
 		Dst: dst,
 		Src: image.NewUniform(color.NRGBA{
@@ -40,7 +54,6 @@ func paintText(dst *image.NRGBA, op *layout.DisplayOp, cache *faceCache) error {
 			Y: fixed.Int26_6(math.Round(y * pxPerPt * fixedPointScale)),
 		},
 	}
-	paintTextStroke(dst, op, face, content, x, y)
 	gap := op.TextAutospaceGap() * pxPerPt
 	runW := op.W * pxPerPt
 	drawString(&draw, content, op.LetterSpacing*pxPerPt, gap, runW)
@@ -49,5 +62,4 @@ func paintText(dst *image.NRGBA, op *layout.DisplayOp, cache *faceCache) error {
 		draw.Dot = fixed.Point26_6{X: fixed.Int26_6(math.Round(x*pxPerPt*fixedPointScale)) + fixed.I(1), Y: fixed.Int26_6(math.Round(y * pxPerPt * fixedPointScale))}
 		drawString(&draw, content, op.LetterSpacing*pxPerPt, gap, runW)
 	}
-	return nil
 }

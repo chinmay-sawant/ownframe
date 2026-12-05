@@ -295,7 +295,8 @@ func shapesLayout(ctx context.Context, markup string) (*layout.Display, error) {
 // shapesMask answers virtual demo assets: url(mask) returns a 20x20 PNG (opaque
 // left half, alpha 0.3 right half), mask-wide returns a 32x16 PNG for
 // image-orientation, mask-luminance.svg returns an SVG <mask> for mask-type,
-// and swatch.svg returns an env(--color) SVG for link-parameters.
+// swatch.svg returns an env(--color) SVG for link-parameters, and fill-stripes
+// returns the four-band PNG that the fill-image url() demo paints text with.
 func shapesMask(name string) ([]byte, error) {
 	if strings.HasPrefix(name, "mask-luminance.svg") {
 		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="2" viewBox="0 0 8 2"><defs><mask id="shape" mask-type="luminance"><rect width="4" height="2" fill="black"/><rect x="4" width="4" height="2" fill="white"/></mask></defs></svg>`), nil
@@ -303,6 +304,10 @@ func shapesMask(name string) ([]byte, error) {
 
 	if strings.HasPrefix(name, "swatch.svg") {
 		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="env(--color, #3498db)"/></svg>`), nil
+	}
+
+	if name == fillStripesAsset {
+		return fillStripesPNG()
 	}
 
 	if name == "mask-wide" {

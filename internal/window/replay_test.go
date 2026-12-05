@@ -214,7 +214,8 @@ type lockedScreen struct {
 func (l *lockedScreen) ViewLocked() bool { return true }
 
 // TestScaledPathKeepsLargePage checks that a large page draws through the
-// scaled buffer, so the zoom keeps its scale.
+// scaled buffer while a resize waits on its relayout, so the stretch keeps
+// its scale.
 func TestScaledPathKeepsLargePage(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +225,7 @@ func TestScaledPathKeepsLargePage(t *testing.T) {
 	s := newDirtyShell(screen)
 	dst := partialBuf(64, 64)
 
-	s.pageZoom = 1.25
+	s.screenW, s.screenH = 1600, 900
 	s.drawContent(dst)
 
 	if s.scaleBuf == nil {
@@ -1379,12 +1380,12 @@ func TestPaintSurfaceTransitions(t *testing.T) {
 
 	draw(surfaceTiles, false)
 	draw(surfaceTiles, true)
-	s.pageZoom = 1.25
+	s.screenW, s.screenH = 150, 150
 	draw(surfaceScaled, false)
 	if s.partial.tiles != nil || s.scaleBuf == nil {
-		t.Fatal("zoom should release tiles and use a scaling texture")
+		t.Fatal("a stretched frame should release tiles and use a scaling texture")
 	}
-	s.zoomReset()
+	s.screenW, s.screenH = 100, 100
 	draw(surfaceTiles, false)
 	if s.partial.paints == 0 || s.scaleBuf != nil {
 		t.Fatal("return to tiles should rebuild the grid and release the scaling texture")
@@ -1408,12 +1409,12 @@ func TestPaintSurfaceTransitions(t *testing.T) {
 		t.Fatal("unchanged backdrop should keep its painted texture")
 	}
 
-	// A zoom draw has the same texture dimensions as the backdrop in this
+	// A stretched draw has the same texture dimensions as the backdrop in this
 	// fixture. The next backdrop frame must paint, even with the same display,
 	// generation, scroll and no dirty rectangles.
-	s.pageZoom = 1.25
+	s.screenW, s.screenH = 150, 150
 	draw(surfaceScaled, false)
-	s.zoomReset()
+	s.screenW, s.screenH = 100, 100
 	draw(surfaceBackdrop, false)
 	draw(surfaceBackdrop, true)
 

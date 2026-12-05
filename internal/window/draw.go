@@ -19,6 +19,9 @@ func (s *shell) Draw(screen *ebiten.Image) {
 	content, compose := s.titlebarCanvas(screen)
 	defer compose()
 	screen = content
+	// A zoomed page paints at full resolution straight onto the window, and
+	// the chrome draws in layout pixels on a layer scaled up over it.
+	defer s.beginZoomedFrame(&screen)()
 	// Update syncs before the wheel handler, and that handler can redraw.
 	// Paint the display it produced. Replaying the previous one into the new
 	// damage leaves the tail of a moved thumb on the retained screen.
@@ -40,6 +43,7 @@ func (s *shell) Draw(screen *ebiten.Image) {
 
 	start := time.Now()
 	s.drawContent(screen)
+	s.drawTextSelection(screen)
 	s.drawScrollbars(screen)
 	s.dev.draw = time.Since(start)
 	if s.perf {
@@ -60,7 +64,7 @@ func (s *shell) Draw(screen *ebiten.Image) {
 // own pixels for a page larger than the window, scaled to the window
 // otherwise. A size that has not been laid out yet is scaled until the new
 // picture arrives.
-func (s *shell) drawBitmapPage(screen *ebiten.Image, zoom float64) {
+func (s *shell) drawBitmapPage(screen *ebiten.Image) {
 	img := s.img
 	if img == nil {
 		return
@@ -74,11 +78,6 @@ func (s *shell) drawBitmapPage(screen *ebiten.Image, zoom float64) {
 
 	var op ebiten.DrawImageOptions
 	if !s.stretched() {
-		if zoom != 1 {
-			op.Filter = ebiten.FilterLinear
-			op.GeoM.Scale(zoom, zoom)
-		}
-
 		op.GeoM.Translate(-float64(s.scrollX), -float64(s.scrollY))
 		screen.DrawImage(img, &op)
 
@@ -86,10 +85,7 @@ func (s *shell) drawBitmapPage(screen *ebiten.Image, zoom float64) {
 	}
 
 	op.Filter = ebiten.FilterLinear
-	op.GeoM.Scale(
-		float64(viewW)/float64(bounds.Dx())*zoom,
-		float64(viewH)/float64(bounds.Dy())*zoom,
-	)
+	op.GeoM.Scale(float64(viewW)/float64(bounds.Dx()), float64(viewH)/float64(bounds.Dy()))
 	screen.DrawImage(img, &op)
 }
 
@@ -270,7 +266,6 @@ type bitmapView struct {
 	img  *ebiten.Image
 	gen  uint64
 	area image.Rectangle
-	zoom float64
 }
 
 func (s *shell) prepareBitmapViewport() error {
@@ -286,12 +281,12 @@ func (s *shell) prepareBitmapViewport() error {
 	}
 	viewW, viewH := s.viewSize()
 	area := image.Rect(s.scrollX, s.scrollY, s.scrollX+viewW, s.scrollY+viewH)
-	gen, zoom := s.app.Generation(), s.zoom()
+	gen := s.app.Generation()
 	v := &s.bitmapView
-	if v.img != nil && v.gen == gen && v.area == area && v.zoom == zoom {
+	if v.img != nil && v.gen == gen && v.area == area {
 		return nil
 	}
-	img, err := bitmap.Viewport(raw.FallbackDisplay(), area, zoom)
+	img, err := bitmap.Viewport(raw.FallbackDisplay(), area, 1)
 	if err != nil {
 		return err
 	}
@@ -309,7 +304,7 @@ func (s *shell) prepareBitmapViewport() error {
 		return errViewportNotRGBA
 	}
 	v.img.WritePixels(pixels.Pix)
-	v.gen, v.area, v.zoom = gen, area, zoom
+	v.gen, v.area = gen, area
 	return nil
 }
 

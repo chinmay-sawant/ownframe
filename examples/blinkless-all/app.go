@@ -4,18 +4,20 @@ import "fmt"
 
 // App holds the catalog and the tabs. It builds one page per tab.
 type App struct {
-	cat  *Catalog
-	tabs []Tab
+	cat        *Catalog
+	tabs       []Tab
+	scrollDemo *scrollDemoState
 }
 
-// NewApp loads the catalog at path and the six tabs.
+// NewApp loads the catalog at path and the tabs.
 func NewApp(catalog string) (*App, error) {
 	cat, err := LoadCatalog(catalog)
 	if err != nil {
 		return nil, err
 	}
 
-	a := &App{cat: cat, tabs: allTabs()}
+	st := defaultScrollDemoState()
+	a := &App{cat: cat, tabs: allTabsWith(st), scrollDemo: st}
 
 	for _, t := range a.tabs {
 		for _, n := range t.Names() {

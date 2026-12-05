@@ -266,10 +266,17 @@ func (s *shell) tabKey(down bool, mods modifiers) (bool, error) {
 	return true, nil
 }
 
-// escape closes the context menu first, then clears keyboard focus.
+// escape closes the context menu first, then clears page text selection,
+// then clears keyboard focus.
 func (s *shell) escape() error {
 	if s.menu.open {
 		s.closeMenu()
+
+		return nil
+	}
+
+	if s.textSel.hasRange() {
+		s.textSel.clear()
 
 		return nil
 	}
@@ -391,6 +398,9 @@ func (s *shell) applyChord(chord chord) error {
 
 		return s.clip().Paste(s.ctx, text)
 	case chordSelectAll:
+		if !s.hasFocusedEditable() && s.textSel.selectAll(s.display, s.seq, s.displayLayerGen) {
+			return nil
+		}
 		return s.clip().SelectAll(s.ctx)
 	case chordUndo:
 		return s.clip().Undo(s.ctx)
@@ -412,8 +422,18 @@ func (s *shell) copy(cut bool) error {
 		text, ok, err = s.clip().Copy(s.ctx)
 	}
 
-	if err != nil || !ok || text == "" {
+	if err != nil {
 		return err
+	}
+
+	if (!ok || text == "") && !cut {
+		if selText := s.textSel.selectedText(); selText != "" {
+			text, ok = selText, true
+		}
+	}
+
+	if !ok || text == "" {
+		return nil
 	}
 
 	clipboard.Write(text)

@@ -5,6 +5,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"runtime"
+	"time"
 )
 
 const (
@@ -35,33 +36,70 @@ func scrollbarVisible(content, viewport int) bool {
 	return content > viewport && viewport > 0
 }
 
-// drawScrollbars overlays the thumbs a page larger than the window needs.
-// Only the thumb is painted, so the page background stays visible.
+// drawScrollbars overlays the scrollbars a page larger than the window needs
+// (and any reserved scrollbar-gutter strips). When scrollbar-color is auto,
+// only the thumb is painted so the page background stays visible.
 func (s *shell) drawScrollbars(dst *ebiten.Image) {
 	if !s.scrollbarsEnabled() {
 		return
 	}
 
+	style := s.scrollbarStyle()
+	if style.width <= 0 {
+		return
+	}
+
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
-	thick := float32(scrollbarThickness)
+	thick := float32(style.width)
+	vVisible := scrollbarVisible(contentH, viewH)
+	hVisible := scrollbarVisible(contentW, viewW)
 
-	if scrollbarVisible(contentH, viewH) {
-		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
+	if style.gutterStable {
+		gutterCol := style.trackColor
+		if !style.hasTrack {
+			gutterCol = devRGBA(scrollGutterDefaultHex)
+		}
+
+		if !vVisible {
+			rx := float32(viewW) - thick
+			vector.FillRect(dst, rx, 0, thick, float32(viewH), gutterCol, false)
+			s.frameNote(frameRect(float64(rx), 0, float64(thick), float64(viewH)))
+		}
+
+		if style.gutterBoth {
+			vector.FillRect(dst, 0, 0, thick, float32(viewH), gutterCol, false)
+			s.frameNote(frameRect(0, 0, float64(thick), float64(viewH)))
+		}
+	}
+
+	if vVisible {
 		x := float32(viewW) - thick
-		vector.FillRect(dst, x, pos, thick, length, scrollThumb, false)
+		if style.hasTrack {
+			vector.FillRect(dst, x, 0, thick, float32(viewH), style.trackColor, false)
+			s.frameNote(frameRect(float64(x), 0, float64(thick), float64(viewH)))
+		}
+
+		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
+		vector.FillRect(dst, x, pos, thick, length, style.thumbColor, false)
 		s.frameNote(frameRect(float64(x), float64(pos), float64(thick), float64(length)))
 	}
 
-	if scrollbarVisible(contentW, viewW) {
-		pos, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
+	if hVisible {
 		y := float32(viewH) - thick
-		vector.FillRect(dst, pos, y, length, thick, scrollThumb, false)
+		if style.hasTrack {
+			vector.FillRect(dst, 0, y, float32(viewW), thick, style.trackColor, false)
+			s.frameNote(frameRect(0, float64(y), float64(viewW), float64(thick)))
+		}
+
+		pos, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
+		vector.FillRect(dst, pos, y, length, thick, style.thumbColor, false)
 		s.frameNote(frameRect(float64(pos), float64(y), float64(length), float64(thick)))
 	}
 }
 
 func (s *shell) dragScrollbar(x, y int) {
+	s.smoothScroll.cancel()
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
 
@@ -124,17 +162,22 @@ func (s *shell) scrollbarGrab(x, y int) (int, float64, bool) {
 		return dragNone, 0, false
 	}
 
+	thick := s.scrollbarStyle().width
+	if thick <= 0 {
+		return dragNone, 0, false
+	}
+
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
 
-	if scrollbarVisible(contentH, viewH) && x >= viewW-scrollbarThickness {
+	if scrollbarVisible(contentH, viewH) && x >= viewW-thick {
 		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
 		if float64(y) >= float64(pos) && float64(y) <= float64(pos+length) {
 			return dragVertical, float64(y) - float64(pos), true
 		}
 	}
 
-	if scrollbarVisible(contentW, viewW) && y >= viewH-scrollbarThickness {
+	if scrollbarVisible(contentW, viewW) && y >= viewH-thick {
 		pos, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
 		if float64(x) >= float64(pos) && float64(x) <= float64(pos+length) {
 			return dragHorizontal, float64(x) - float64(pos), true
@@ -259,15 +302,25 @@ func (s *shell) applyScrollRequest() {
 
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
+	var targetX, targetY int
 	if req.Absolute {
-		s.scrollX, s.scrollY = clampScroll(req.X, req.Y, contentW, contentH, viewW, viewH)
+		targetX, targetY = clampScroll(req.X, req.Y, contentW, contentH, viewW, viewH)
+	} else {
+		targetX, targetY = clampScroll(
+			s.scrollX+req.X, s.scrollY+req.Y, contentW, contentH, viewW, viewH,
+		)
+	}
 
+	boxes := s.boxes()
+	targetX, targetY = resolveScrollSnap(boxes, s.scrollX, s.scrollY, targetX, targetY, viewW, viewH, contentW, contentH)
+
+	if isSmoothScroll(boxes) {
+		s.smoothScroll.start(s.scrollX, s.scrollY, targetX, targetY, time.Now())
 		return
 	}
 
-	s.scrollX, s.scrollY = clampScroll(
-		s.scrollX+req.X, s.scrollY+req.Y, contentW, contentH, viewW, viewH,
-	)
+	s.smoothScroll.cancel()
+	s.scrollX, s.scrollY = targetX, targetY
 }
 
 // syncScrollWindow reports offset changes to a virtualized page. The shell

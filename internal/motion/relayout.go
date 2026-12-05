@@ -523,6 +523,9 @@ func BindLayout(d *layout.Display, box layout.Box, start time.Time) (*Player, er
 		if !hasLayoutFrames(frames) {
 			continue
 		}
+		if allowsKeywordSizeInterpolation(box) {
+			resolveKeywordSizeFrames(frames, box)
+		}
 		effects = append(effects, Effect{
 			Frames: frames, Timing: timing(item), Trigger: item.Trigger,
 		})
@@ -550,6 +553,73 @@ func hasLayoutFrames(frames []Keyframe) bool {
 	}
 
 	return false
+}
+
+// allowsKeywordSizeInterpolation reports whether the box opts into
+// interpolating intrinsic size keywords (CSS interpolate-size: allow-keywords).
+func allowsKeywordSizeInterpolation(box layout.Box) bool {
+	if len(box.Declared) == 0 {
+		return false
+	}
+
+	return strings.EqualFold(strings.TrimSpace(box.Declared["interpolate-size"]), "allow-keywords")
+}
+
+// resolveKeywordSizeFrames converts intrinsic sizing keywords (auto,
+// min-content, max-content, fit-content, stretch) into the box's resolved CSS
+// pixel extent so interpolateLayout blends smoothly between 0px and auto when
+// interpolate-size: allow-keywords is active.
+func resolveKeywordSizeFrames(frames []Keyframe, box layout.Box) {
+	hasNumeric := map[string]bool{}
+	for i := range frames {
+		for j := range frames[i].Layout {
+			v := frames[i].Layout[j]
+			if len(v.Terms) == 1 && v.Terms[0].Keyword == "" {
+				hasNumeric[v.Property] = true
+			}
+		}
+	}
+
+	for i := range frames {
+		for j := range frames[i].Layout {
+			v := &frames[i].Layout[j]
+			if len(v.Terms) != 1 || !hasNumeric[v.Property] {
+				continue
+			}
+
+			kw := v.Terms[0].Keyword
+			if !isIntrinsicSizeKeyword(kw) {
+				continue
+			}
+
+			dim, ok := intrinsicBoxDimension(v.Property, box)
+			if !ok {
+				continue
+			}
+
+			v.Terms[0] = LayoutTerm{Number: dim, Unit: "px"}
+		}
+	}
+}
+
+func isIntrinsicSizeKeyword(kw string) bool {
+	switch kw {
+	case "auto", "min-content", "max-content", "fit-content", "stretch":
+		return true
+	default:
+		return false
+	}
+}
+
+func intrinsicBoxDimension(property string, box layout.Box) (float64, bool) {
+	switch property {
+	case "width", "min-width", "max-width", "inline-size":
+		return box.W, true
+	case "height", "min-height", "max-height", "block-size", "flex-basis":
+		return box.H, true
+	default:
+		return 0, false
+	}
 }
 
 // layoutProperty reports a property this phase animates through the engine's

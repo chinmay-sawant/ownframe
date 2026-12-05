@@ -157,7 +157,7 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 
 	// The demos name virtual assets answered through shapesMask during readout
 	// layout, so the painted page must answer them too.
-	for _, asset := range []string{"mask", "mask-wide", "mask-luminance.svg", "mask-luminance.svg#shape", "swatch.svg"} {
+	for _, asset := range []string{"mask", "mask-wide", "mask-luminance.svg", "mask-luminance.svg#shape", "swatch.svg", fillStripesAsset} {
 		if data, assetErr := shapesMask(asset); assetErr == nil {
 			page.SetImage(asset, data)
 		}
@@ -177,6 +177,10 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 
 func (a *App) tabClick(page *ownframe.Page) func(context.Context, ownframe.Box) error {
 	return func(ctx context.Context, b ownframe.Box) error {
+		if handled, err := a.handleScrollAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
 		id, ok := strings.CutPrefix(b.Action, actionPrefix)
 		if !ok {
 			return nil
@@ -186,8 +190,12 @@ func (a *App) tabClick(page *ownframe.Page) func(context.Context, ownframe.Box) 
 			return nil
 		}
 
-		return page.Load(ctx, a.Page(id))
+		return a.loadTab(ctx, page, id)
 	}
+}
+
+func (a *App) loadTab(ctx context.Context, page *ownframe.Page, id string) error {
+	return page.Load(ctx, preserveSideScroll(page, a.Page(id)))
 }
 
 // Default window size, in CSS pixels.

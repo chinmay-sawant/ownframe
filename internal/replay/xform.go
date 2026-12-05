@@ -370,6 +370,10 @@ func (renderer *Renderer) drawXformText(dst *ebiten.Image, op *layout.DisplayOp,
 	}
 	shiftLocal(&geom, 0, -face.Metrics().HAscent)
 
+	if renderer.drawXformGradientText(dst, face, content, geom, op) {
+		return
+	}
+
 	renderer.drawXformTextStroke(dst, face, content, geom, op)
 	renderer.drawXformTextSpaced(dst, content, face, geom, op)
 }

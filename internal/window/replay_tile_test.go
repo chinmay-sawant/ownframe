@@ -860,12 +860,12 @@ func TestLeavingViewportDemotesLayersAndClearsPromoted(t *testing.T) {
 		t.Fatalf("viewport->backdrop kept stale layers/promoted: active=%v promoted=%v", s.renderer.LayersActive(d), app.promoted)
 	}
 
-	// 4. Leaving viewport -> zoomed scaled path via drawContent.
+	// 4. Leaving viewport -> stretched scaled path via drawContent.
 	s, app, d, dst = makeViewportShell()
-	s.pageZoom = 1.5
+	s.screenW, s.screenH = 160, 160
 	s.drawContent(dst)
 	if s.renderer.LayersActive(d) || len(app.promoted) != 0 {
-		t.Fatalf("viewport->zoom kept stale layers/promoted: active=%v promoted=%v", s.renderer.LayersActive(d), app.promoted)
+		t.Fatalf("viewport->stretched kept stale layers/promoted: active=%v promoted=%v", s.renderer.LayersActive(d), app.promoted)
 	}
 }
 
