@@ -133,7 +133,7 @@ func bitmapOpBounds(op *layout.DisplayOp) (image.Rectangle, bool) {
 		}
 		return union, true
 	case layout.DisplayOpText, layout.DisplayOpBullet:
-		if op.XformSet || op.RotateDeg != 0 || op.FakeOblique {
+		if _, projected := projectedText(op); projected || op.XformSet || op.RotateDeg != 0 || op.FakeOblique {
 			return image.Rectangle{}, false
 		}
 		pad := op.Size * pxPerPt * textPadScale

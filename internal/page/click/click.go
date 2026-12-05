@@ -55,7 +55,7 @@ func Run(ctx context.Context, s Surface, pt Point) error {
 
 	box, ok := pt.Spot.Box, pt.Spot.OK
 	inner := box
-	if ok && box.ID == "" && pt.Spot.ID != "" {
+	if ok && box.ID == "" && box.Action == "" && pt.Spot.ID != "" {
 		box = s.BoxByID(pt.Spot.ID)
 	}
 	if ok && s.ConsumePress(box.ID) {

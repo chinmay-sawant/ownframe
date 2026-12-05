@@ -1,0 +1,152 @@
+package window
+
+import (
+	"context"
+	"image/color"
+	"testing"
+
+	"github.com/chinmay-sawant/blinkless/layout"
+)
+
+func TestResolveScrollbarStyleDefaults(t *testing.T) {
+	t.Parallel()
+
+	st := resolveScrollbarStyle(nil)
+	if st.width != scrollbarThickness {
+		t.Fatalf("width = %d, want %d", st.width, scrollbarThickness)
+	}
+	if st.thumbColor != scrollThumb {
+		t.Fatalf("thumbColor = %+v, want %+v", st.thumbColor, scrollThumb)
+	}
+	if st.hasTrack || st.gutterStable || st.gutterBoth {
+		t.Fatalf("unexpected defaults: %+v", st)
+	}
+}
+
+func TestResolveScrollbarStyleProperties(t *testing.T) {
+	t.Parallel()
+
+	boxes := []layout.Box{
+		{
+			Tag: "html",
+			Declared: map[string]string{
+				"scrollbar-color":  "#1e40af #e2e8f0",
+				"scrollbar-width":  "thin",
+				"scrollbar-gutter": "stable both-edges",
+			},
+		},
+	}
+
+	st := resolveScrollbarStyle(boxes)
+	if st.width != scrollbarThinThickness {
+		t.Errorf("width = %d, want %d", st.width, scrollbarThinThickness)
+	}
+
+	wantThumb := color.RGBA{R: 0x1e, G: 0x40, B: 0xaf, A: 0xff}
+	wantTrack := color.RGBA{R: 0xe2, G: 0xe8, B: 0xf0, A: 0xff}
+	if st.thumbColor != wantThumb {
+		t.Errorf("thumbColor = %+v, want %+v", st.thumbColor, wantThumb)
+	}
+	if st.trackColor != wantTrack || !st.hasTrack {
+		t.Errorf("trackColor = %+v (hasTrack=%v), want %+v", st.trackColor, st.hasTrack, wantTrack)
+	}
+	if !st.gutterStable || !st.gutterBoth {
+		t.Errorf("gutter = stable:%v both:%v, want true/true", st.gutterStable, st.gutterBoth)
+	}
+}
+
+func TestResolveScrollbarStyleHTMLOverridesBody(t *testing.T) {
+	t.Parallel()
+
+	boxes := []layout.Box{
+		{Tag: "html", Declared: map[string]string{"scrollbar-width": "thin"}},
+		{Tag: "body", Declared: map[string]string{"scrollbar-width": "none", "scrollbar-color": "red blue"}},
+	}
+
+	st := resolveScrollbarStyle(boxes)
+	if st.width != scrollbarThinThickness {
+		t.Errorf("width = %d, want %d (html wins over body)", st.width, scrollbarThinThickness)
+	}
+	if st.thumbColor != (color.RGBA{R: 0xff, A: 0xff}) {
+		t.Errorf("thumbColor = %+v, want red from body", st.thumbColor)
+	}
+	if st.trackColor != (color.RGBA{B: 0xff, A: 0xff}) {
+		t.Errorf("trackColor = %+v, want blue from body", st.trackColor)
+	}
+}
+
+func TestParseScrollbarColorsFormats(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		raw   string
+		thumb color.RGBA
+		track color.RGBA
+		ok    bool
+	}{
+		{"#f00 #0f0", color.RGBA{R: 0xff, A: 0xff}, color.RGBA{G: 0xff, A: 0xff}, true},
+		{"rgb(10, 20, 30) rgba(40, 50, 60, 0.5)", color.RGBA{R: 10, G: 20, B: 30, A: 0xff}, color.RGBA{R: 40, G: 50, B: 60, A: 128}, true},
+		{"rebeccapurple transparent", color.RGBA{R: 0x66, G: 0x33, B: 0x99, A: 0xff}, color.RGBA{}, true},
+		{"auto", color.RGBA{}, color.RGBA{}, false},
+		{"#123456", color.RGBA{}, color.RGBA{}, false},
+	}
+
+	for _, tc := range cases {
+		thumb, track, ok := parseScrollbarColors(tc.raw)
+		if ok != tc.ok {
+			t.Errorf("parseScrollbarColors(%q) ok = %v, want %v", tc.raw, ok, tc.ok)
+			continue
+		}
+		if ok && (thumb != tc.thumb || track != tc.track) {
+			t.Errorf("parseScrollbarColors(%q) = (%+v, %+v), want (%+v, %+v)", tc.raw, thumb, track, tc.thumb, tc.track)
+		}
+	}
+}
+
+func TestScrollbarGrabRespectsWidthAndNone(t *testing.T) {
+	t.Parallel()
+
+	newShellWithWidth := func(w string) *shell {
+		app := &fakeScreen{
+			width:  200,
+			height: 200,
+			boxes: []layout.Box{
+				{Tag: "html", Declared: map[string]string{"scrollbar-width": w}, X: 0, Y: 0, W: 200, H: 600},
+			},
+		}
+		return &shell{app: app, ctx: context.Background(), screenW: 200, screenH: 200}
+	}
+
+	// scrollbar-width: none hides the thumb from hit testing.
+	sNone := newShellWithWidth("none")
+	if _, _, ok := sNone.scrollbarGrab(199, 10); ok {
+		t.Fatal("scrollbar-width:none should not be grabbable")
+	}
+
+	// scrollbar-width: thin narrows the hit zone to 5 px (x >= 195).
+	sThin := newShellWithWidth("thin")
+	if _, _, ok := sThin.scrollbarGrab(193, 10); ok {
+		t.Fatal("x=193 should miss thin scrollbar (width 5)")
+	}
+	if axis, _, ok := sThin.scrollbarGrab(196, 10); !ok || axis != dragVertical {
+		t.Fatalf("x=196 should hit thin vertical scrollbar, got ok=%v axis=%d", ok, axis)
+	}
+}
+
+func TestScrollbarGutterInsets(t *testing.T) {
+	t.Parallel()
+
+	app := &fakeScreen{
+		width:  200,
+		height: 200,
+		boxes: []layout.Box{
+			{Tag: "html", Declared: map[string]string{"scrollbar-gutter": "stable both-edges", "scrollbar-width": "thin"}},
+		},
+	}
+	s := &shell{app: app, ctx: context.Background(), screenW: 200, screenH: 200}
+
+	left, right := s.scrollbarGutterInsets()
+	if left != scrollbarThinThickness || right != scrollbarThinThickness {
+		t.Fatalf("insets = (%d, %d), want (%d, %d)", left, right, scrollbarThinThickness, scrollbarThinThickness)
+	}
+}

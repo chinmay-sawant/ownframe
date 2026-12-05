@@ -204,6 +204,13 @@ linters:
       # and the precomputed window palette and scrollbar art.
       - linters: [gochecknoglobals]
         path: "internal/(fetch/(scheme|ssrf)\\.go|motion/easing\\.go|filepick/pick_linux\\.go|page/(patch|source)\\.go|replay/(blend|chunk_cache|group_shader|raster_cache|text_cache)\\.go|window/(context_menu|devtools_paint|draw|scrollbar)\\.go)"
+      # Paint-time zoom scale: pxPerPt carries the page zoom only while
+      # DrawZoomed paints. Only the Ebiten draw loop writes it, so the single
+      # writer needs no lock, and threading it through every replay helper
+      # would touch each draw call.
+      - linters: [gochecknoglobals]
+        path: "internal/replay/draw\\.go"
+        text: "pxPerPt is a global variable"
       # Intentional process clients: the desktop-cat media poster keeps one
       # hardened client (own timeouts, TLS 1.2 minimum), like fetch/scheme.go.
       - linters: [gochecknoglobals]

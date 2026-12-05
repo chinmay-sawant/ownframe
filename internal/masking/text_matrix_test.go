@@ -17,10 +17,12 @@ func TestTextMatrixHandlesQuarterAndFullTurns(t *testing.T) {
 		{360, layout.IdentityMatrix(), true},
 		{-360, layout.IdentityMatrix(), true},
 		{720, layout.IdentityMatrix(), true},
-		{90, layout.Matrix2D{A: 0, B: 1, C: -1, D: 0}, true},
+		// RotateDeg is the engine's y-up angle: negative turns clockwise on the
+		// page, so -90 (vertical-rl) maps the run's x axis to down the page.
+		{90, layout.Matrix2D{A: 0, B: -1, C: 1, D: 0}, true},
 		{180, layout.Matrix2D{A: -1, B: 0, C: 0, D: -1}, true},
-		{270, layout.Matrix2D{A: 0, B: -1, C: 1, D: 0}, true},
-		{-90, layout.Matrix2D{A: 0, B: -1, C: 1, D: 0}, true},
+		{270, layout.Matrix2D{A: 0, B: 1, C: -1, D: 0}, true},
+		{-90, layout.Matrix2D{A: 0, B: 1, C: -1, D: 0}, true},
 		{45, layout.Matrix2D{}, false},
 	}
 

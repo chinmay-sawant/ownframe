@@ -105,18 +105,7 @@ func (renderer *Renderer) cachedTextRun(dst *ebiten.Image, op *layout.DisplayOp,
 
 	left, top := int(math.Floor(x)), int(math.Floor(y))
 	offX, offY := x-float64(left), y-float64(top)
-	key := textRasterKey{
-		font:     op.Font,
-		content:  content,
-		language: op.TextLanguage(),
-		size:     op.Size,
-		spacing:  op.LetterSpacing * pxPerPt,
-		gap:      op.TextAutospaceGap() * pxPerPt,
-		features: op.FontFeatures(),
-		fakeBold: layout.DisplayFakeBold(op),
-		fx:       textPhase(offX),
-		fy:       textPhase(offY),
-	}
+	key := newTextRasterKey(op, content, offX, offY)
 
 	entry, ok := renderer.textRuns.lookup(key)
 	if !ok {
@@ -135,6 +124,24 @@ func (renderer *Renderer) cachedTextRun(dst *ebiten.Image, op *layout.DisplayOp,
 	}
 
 	return true
+}
+
+// newTextRasterKey names the run in device pixels. The size, spacing, and gap
+// are all scaled by the current pixel scale, so a run drawn at another zoom
+// never finds a raster baked at this one.
+func newTextRasterKey(op *layout.DisplayOp, content string, offX, offY float64) textRasterKey {
+	return textRasterKey{
+		font:     op.Font,
+		content:  content,
+		language: op.TextLanguage(),
+		size:     op.Size * pxPerPt,
+		spacing:  op.LetterSpacing * pxPerPt,
+		gap:      op.TextAutospaceGap() * pxPerPt,
+		features: op.FontFeatures(),
+		fakeBold: layout.DisplayFakeBold(op),
+		fx:       textPhase(offX),
+		fy:       textPhase(offY),
+	}
 }
 
 // textRasterMaxSide, textRasterMaxPixels, and textRasterPad bound one baked

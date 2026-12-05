@@ -1,0 +1,57 @@
+package main
+
+// svgPaintTab is the "SVG fill and stroke extensions" tab: 20 properties in
+// 9 rows. Most rows draw the property next to a control picture; the
+// fill-break row paints on SVG text with several lines, and the last row
+// (fill-image, stroke-image) paints a gradient on wrapped HTML text.
+func svgPaintTab() Tab {
+	return Tab{ID: "svg-paint", Title: "SVG fill and stroke", Props: []Prop{
+		{Name: "fill-color",
+			Note:        "Paints an SVG shape's fill from a color or a url(#id) gradient, when no ordinary fill is set.",
+			Description: "fill-color takes one color. fill-image takes a paint: none, a color, or url(#id) of a gradient in the same svg (on HTML text it takes a CSS gradient, see the fill-image row). fill-image wins over fill-color; an ordinary fill wins over both.",
+			Validate:    "Left: the rect is red (fill-color). Middle: the same rect is blue to green, so fill-image beat fill-color. Right: it is plain green, so the ordinary fill beat both.",
+			Demo:        demoSvgPaintFill},
+		{Name: "stroke-color",
+			Note:        "Paints an SVG shape's stroke from a color or a url(#id) gradient, when no ordinary stroke is set.",
+			Description: "stroke-color takes a color list, stroke-image a paint list; the first item paints. stroke-image wins over stroke-color; an ordinary stroke wins over both.",
+			Validate:    "Left: the outline is blue. Middle: the outline fades blue to green, so stroke-image won. Right: the outline is plain green, so the ordinary stroke won.",
+			Demo:        demoSvgPaintStroke},
+		{Name: "stroke-align",
+			Covers:      []string{"stroke-alignment"},
+			Note:        "Moves a wide stroke off the shape's edge: inset or inner puts all of it inside, outset or outer puts all of it outside. Painted on closed shapes (rect, circle, ellipse, polygon, closed path).",
+			Description: "stroke-align: center | inset | outset. stroke-alignment: center | inner | outer. inset is inner and outset is outer; center is the ordinary stroke.",
+			Validate:    "Every picture has a thin black line on the shape's true edge. Control: the red stroke straddles the line. Inset and inner: the red band lies entirely inside the line, so the outside of the red matches the line. Outset and outer: the red band lies entirely outside the line, so the pale fill reaches the line.",
+			Demo:        demoSvgPaintAlign},
+		{Name: "stroke-dash-justify",
+			Covers:      []string{"stroke-dashadjust"},
+			Note:        "Fits a dashed stroke to its path: stretch or compress the dashes, the gaps or both until a whole number of dashes fits and the path starts and ends on a dash.",
+			Description: "stroke-dash-justify: none | [stretch | compress] || [dashes | gaps]. stroke-dashadjust is the earlier spelling and applies when stroke-dash-justify is not set. It needs a stroke-dasharray.",
+			Validate:    "Top block, red lines with a black tick at each end and grey marks every 58 units (one dash and gap). Control: the last dash is cut to a short stub at the right tick. Every other line starts on a dash at the left tick and ends on a full dash at the right tick. Stretch and compress gaps change the white gaps (22 becomes 30 or 17); stretch and compress dashes change the red dashes (36 becomes 42 or 32); stroke-dashadjust changes both. Bottom block, blue rings, the dashes start at the black dot: the control has one dash longer than the rest where the last dash runs into the first; every justified ring has an even rhythm all the way round.",
+			Demo:        demoSvgPaintJustify},
+		{Name: "stroke-dash-corner",
+			Covers:      []string{"stroke-dashcorner"},
+			Note:        "On a dashed shape with corners, stretches the nearest dash over a corner that would fall in a gap, when a dash end is within the given length.",
+			Description: "stroke-dash-corner: none | <length>. stroke-dashcorner is the earlier spelling and applies when stroke-dash-corner is not set. It needs a stroke-dasharray.",
+			Validate:    "Control: the top-right and bottom-right corners sit in the middle of a gap and the bottom-left corner has a dash that ends right at it, so all three look cut open; the top-left corner is joined by the first and last dash. With 5px each of the three gets a longer dash that wraps around it. Both spellings draw the same picture.",
+			Demo:        demoSvgPaintCorner},
+		{Name: "fill-repeat",
+			Covers:      []string{"fill-size", "fill-position", "fill-origin"},
+			Note:        "Repeats a url(#id) gradient fill as tiles. fill-size sets the tile, fill-repeat how it repeats, fill-position where the first tile sits, fill-origin which box the tiles are measured from.",
+			Description: "fill-repeat: repeat | space | round | no-repeat | repeat-x | repeat-y. fill-size: auto | cover | contain | length-percentage, one or two. fill-position: a position. fill-origin: fill-box | stroke-box | content-box | padding-box | border-box. A plain color fill has nothing to repeat and is unchanged.",
+			Validate:    "Control: the blue to green fade runs once. The 31px size shows the fade four times. No-repeat leaves most of the shape empty and position center moves the lone tile to the middle. Space leaves gaps, round has no gap and no cut tile. Stroke-box shifts where the tile seams fall by half the stroke width.",
+			Demo:        demoSvgPaintFillTiles},
+		{Name: "stroke-repeat",
+			Covers:      []string{"stroke-size", "stroke-position", "stroke-origin"},
+			Note:        "Repeats a url(#id) gradient stroke as tiles, with the same size, repeat, position and origin rules as the fill.",
+			Description: "stroke-repeat, stroke-size, stroke-position and stroke-origin take the same values as the fill- ones. The tiles paint only where the stroke is.",
+			Validate:    "Control: one orange to purple fade over the shape. The 28px size restarts the fade every 28px along the stroke. No-repeat leaves one tile of stroke and nothing elsewhere, and position right bottom moves that tile to the far corner. The stroke never paints inside the shape.",
+			Demo:        demoSvgPaintStrokeTiles},
+		{Name: "fill-break",
+			Covers:      []string{"stroke-break"},
+			Note:        "Places a gradient fill or stroke across the lines of an SVG text with several lines: one gradient over all of them, the lines laid end to end, or a whole copy per line. A shape or a one-line text is one fragment, so nothing changes there.",
+			Description: "fill-break and stroke-break: bounding-box | slice | clone. They act on a text with fill-image or stroke-image set to a url(#id) gradient and more than one line (a tspan with its own x or y starts a line). bounding-box is the initial value.",
+			Validate:    "Red to blue gradient. Top four: control is flat grey. bounding-box paints one gradient over both lines, so the short second line stays red to purple. slice lays the lines end to end, so the first line ends in purple and the second line carries on from there to blue. clone gives each line the whole red to blue gradient. Next four: the same for stroke-break on a thin outline over a pale fill. Last two: a rect with the same gradient looks identical with and without the break, because a shape is one fragment.",
+			Demo:        demoSvgPaintBreakText},
+		htmlTextFillRow(),
+	}, Head: shapesHead}
+}

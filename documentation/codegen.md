@@ -1,5 +1,7 @@
 # Compile-time HTML code generation (`ownframegen`)
 
+Prefer `ownframegen` (`cmd/ownframegen`) over raw `html/template` for ownframe apps. Current benchmarks show it is much faster than runtime template execution, avoids `html/template` reflection, and pairs with `RetainState: true` for typed in-place DOM patching.
+
 `cmd/ownframegen` compiles `.html` templates into plain Go source files before your binary builds. The generated code writes HTML directly into a `strings.Builder` without `html/template` reflection, exposes a fluent builder for your view struct, extracts static element IDs and `data-action` names as typed Go constants, and emits a fluent `PatchBuilder` for batched `Page.PatchElements` calls.
 
 A complete runnable app and benchmark suite live in [examples/codegen](../examples/codegen).
@@ -177,10 +179,22 @@ Inside this repository's `examples/` workspace, use a relative path so `go gener
 
 | Flag | Default | Description |
 |---|---|---|
-| `-in` | required | Input `.html` file, glob pattern, or directory of `.html` files. |
+| `-in` | required | Input `.html` file, comma-separated files, glob pattern, or directory of `.html` files. |
 | `-out` | `<stem>_gen.go` | Output `.go` file path, or `-` to write to stdout. |
 | `-pkg` | `main` | Go package name for the generated file. |
 | `-type` | `<FileStem>View` | Generated view struct name (single-file input only). |
+| `-bind` | none | Compile full Go `html/template` syntax against an existing Go struct type instead of generating a new view struct. |
+| `-bind-dir` | `-out` directory | Directory containing the Go package that defines the `-bind` struct. |
+| `-func` | `Render<bind>` | Generated render function prefix when using `-bind` mode. |
+
+### Binding to an existing Go struct (`-bind`)
+
+If your package already defines its own view struct and uses full Go `html/template` syntax, pass `-bind` to compile the template directly against that type:
+
+```sh
+go run github.com/chinmay-sawant/ownframe/cmd/ownframegen \
+  -in view.html -out view_render_gen.go -pkg app -bind View
+```
 
 ## Template syntax
 

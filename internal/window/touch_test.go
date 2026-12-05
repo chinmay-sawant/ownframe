@@ -267,15 +267,10 @@ func TestPinchScale(t *testing.T) {
 	}
 }
 
-func TestContentPointZoom(t *testing.T) {
+// TestContentAtIgnoresZoom checks contentAt takes a pointer already in layout
+// pixels (cursorPosition divides the zoom out), so only the scroll offsets it.
+func TestContentAtIgnoresZoom(t *testing.T) {
 	t.Parallel()
-
-	// A box at content (50, 60) draws at screen (75, 90) under a 1.5 zoom.
-	// A click there maps back to the box.
-	x, y := contentPointZoom(75, 90, 0, 0, 1.5, false, 200, 200, 200, 200)
-	if x != 50 || y != 60 {
-		t.Fatalf("point = %v, %v", x, y)
-	}
 
 	s := &shell{
 		app:     &fakeScreen{width: 200, height: 200},
@@ -283,8 +278,8 @@ func TestContentPointZoom(t *testing.T) {
 	}
 	s.fingers.zoom = 2
 
-	x, y = s.contentAt(30, 40, 200, 200)
-	if x != 20 || y != 30 {
+	x, y := s.contentAt(30, 40, 200, 200)
+	if x != 40 || y != 60 {
 		t.Fatalf("scrolled point = %v, %v", x, y)
 	}
 }

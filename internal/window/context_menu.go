@@ -46,26 +46,27 @@ func (s *shell) menuRows(x, y int) []host.MenuItem {
 
 	id := ""
 	px, py := s.contentPointAt(x, y)
+	var items []host.MenuItem
 	if menu, ok := s.app.(interface {
 		ContextMenuAt(x, y float64) []host.MenuItem
 	}); ok {
-		return menu.ContextMenuAt(px, py)
-	}
-	if box, ok := s.boxAt(px, py); ok {
-		id = box.ID
-	}
+		items = menu.ContextMenuAt(px, py)
+	} else {
+		if box, ok := s.boxAt(px, py); ok {
+			id = box.ID
+		}
 
-	if menu, ok := s.app.(host.ContextMenuFor); ok {
-		if items := menu.ContextMenuFor(id); len(items) > 0 {
-			return items
+		if menu, ok := s.app.(host.ContextMenuFor); ok {
+			items = menu.ContextMenuFor(id)
+		}
+		if len(items) == 0 {
+			if menu, ok := s.app.(host.ContextMenu); ok {
+				items = menu.ContextMenu()
+			}
 		}
 	}
 
-	if menu, ok := s.app.(host.ContextMenu); ok {
-		return menu.ContextMenu()
-	}
-
-	return nil
+	return s.applyTextSelectionMenu(items)
 }
 
 // closeMenu hides the menu.
@@ -205,6 +206,9 @@ func (s *shell) menuAction(id string) error {
 
 		return s.clip().Paste(s.ctx, text)
 	case "select-all":
+		if !s.hasFocusedEditable() && s.textSel.selectAll(s.display, s.seq, s.displayLayerGen) {
+			return nil
+		}
 		return s.clip().SelectAll(s.ctx)
 	case "undo":
 		return s.clip().Undo(s.ctx)

@@ -95,6 +95,6 @@ bumped.
 ## Known gaps
 
 - The GPU window itself is not captured by any route; `/debug/frame.png` is the CPU painter's view.
-- `/debug/frame.png` draws at 1x, ignoring page zoom, and returns 503 in image-fallback mode.
+- `/debug/frame.png` draws the layout at 1x, so at a zoom other than 100% it shows the page laid out at the zoomed size, not scaled up, and returns 503 in image-fallback mode.
 - `z-index` on the chat panel regions blanked own-code's panel (see the skill). The cause in the
   engine or host was not investigated.

@@ -40,6 +40,9 @@ func (p Prop) Names() []string {
 type Tab struct {
 	ID    string
 	Title string
+	// Tag is an optional short label (such as "v0.1.14") shown on the tab
+	// button and as a section heading above consecutive tabs with that tag.
+	Tag string
 	// Props lists the examples on this tab. Every property of the group
 	// appears once, either as a Name or inside a Covers list.
 	Props []Prop
@@ -73,16 +76,38 @@ func (t Tab) Names() []string {
 
 // allTabs is the tab order. Each tab lives in its own tab_<id>.go file.
 func allTabs() []Tab {
-	tabs := []Tab{navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab()}
+	return allTabsWith(defaultScrollDemoState())
+}
+
+func allTabsWith(scrollSt *scrollDemoState) []Tab {
+	handTop := []Tab{
+		navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab(),
+	}
+	handBottom := []Tab{
+		scrollTab(scrollSt), svgPaintTab(), speechTab(), rhythmTab(), sizingTab(), mathmlTab(),
+	}
+	for i := range handBottom {
+		handBottom[i].Tag = "v0.1.14"
+	}
 
 	taken := map[string]bool{}
-	for _, t := range tabs {
+	for _, t := range handTop {
 		for _, n := range t.Names() {
 			taken[n] = true
 		}
 	}
 
-	tabs = append(tabs, genTabs(taken)...)
+	for _, t := range handBottom {
+		for _, n := range t.Names() {
+			taken[n] = true
+		}
+	}
+
+	gen := genTabs(taken)
+	tabs := make([]Tab, 0, len(handTop)+len(gen)+len(handBottom))
+	tabs = append(tabs, handTop...)
+	tabs = append(tabs, gen...)
+	tabs = append(tabs, handBottom...)
 	fillFields(tabs)
 
 	return tabs
@@ -110,7 +135,11 @@ func fillFields(tabs []Tab) {
 			}
 
 			if p.Validate == "" && p.ValidateFn == nil {
-				p.Validate = "Read the picture and the readout under the row. They must agree with the note, and the status badge must read implemented."
+				if exportedOnly[p.Name] {
+					p.Validate = "Read the readout under the row. It must match the exported value; the status badge reads exported until ownframe consumes it."
+				} else {
+					p.Validate = "Read the picture and the readout under the row. They must agree with the note, and the status badge must read implemented."
+				}
 			}
 		}
 	}

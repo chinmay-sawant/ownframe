@@ -1089,10 +1089,10 @@ func restoreRectMatches(actual, want workarea) bool { return actual == want }
 
 func (s *shell) cursorPosition() (int, int) {
 	if x, y, ok := s.nativeCursor.cursor(); ok {
-		return x, y - s.titlebarInset()
+		return s.pagePoint(x, y-s.titlebarInset())
 	}
 	x, y := ebiten.CursorPosition()
-	return x, y - s.titlebarInset()
+	return s.pagePoint(x, y-s.titlebarInset())
 }
 
 const workareaSettleInterval = 100 * time.Millisecond

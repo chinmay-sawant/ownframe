@@ -421,8 +421,17 @@ func visitVisible(display *layout.Display, rect image.Rectangle, draw func(int))
 	}
 }
 
-// pxPerPt is the CSS pixel length of one layout point at zoom 1.
-const pxPerPt = 96.0 / 72.0
+// basePxPerPt is the CSS pixel length of one layout point at zoom 1.
+const basePxPerPt = 96.0 / 72.0
+
+// pxPerPt is the device pixel length of one layout point. It equals
+// basePxPerPt except while DrawZoomed paints, when it carries the page zoom
+// so text, rects, borders, and images are drawn at the scaled size and stay
+// sharp. Only the Ebiten loop draws, so the single writer needs no lock.
+var pxPerPt = basePxPerPt
+
+// zoomScale is the page zoom DrawZoomed is painting at, or 1.
+func zoomScale() float64 { return pxPerPt / basePxPerPt }
 
 // colorChannelMax is the full-scale value of a 16-bit color channel, the
 // divisor that maps color.RGBA's channel range to the vector color scale.

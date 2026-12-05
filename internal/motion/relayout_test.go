@@ -758,3 +758,52 @@ func TestStepLayoutDoesNotSpinOnDelayedAnimation(t *testing.T) {
 		t.Fatal("delayed layout animation must stay active for future frames")
 	}
 }
+
+func TestBindLayoutInterpolateSizeAllowKeywords(t *testing.T) {
+	t.Parallel()
+
+	start := time.Unix(0, 0)
+	rules := []layout.KeyframesRule{{
+		Name: "expand",
+		Keyframes: []layout.Keyframe{
+			layoutDecl(0, "height", "0px"),
+			layoutDecl(1, "height", "auto"),
+		},
+	}}
+	display := &layout.Display{Keyframes: rules}
+	anim := []layout.Animation{{
+		Name: "expand", DurationMS: 100, IterationCount: 1,
+		TimingFunction: "linear", FillMode: "both",
+	}}
+
+	// Default (numeric-only): 0px -> auto stays discrete (0px at 25%, auto at 75%).
+	boxDefault := layout.Box{ID: "panel", H: 120, Animations: anim}
+	pDefault, err := BindLayout(display, boxDefault, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, _ := pDefault.LayoutAt(FrameInput{Now: start.Add(25 * time.Millisecond)}, nil)
+	if len(vals) != 1 || vals[0].CSS() != "0px" {
+		t.Fatalf("numeric-only at 25%% = %+v, want 0px", vals)
+	}
+
+	// interpolate-size: allow-keywords smoothly interpolates 0px -> 120px.
+	boxAllow := layout.Box{
+		ID:         "panel",
+		H:          120,
+		Declared:   map[string]string{"interpolate-size": "allow-keywords"},
+		Animations: anim,
+	}
+	pAllow, err := BindLayout(display, boxAllow, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, _ = pAllow.LayoutAt(FrameInput{Now: start.Add(25 * time.Millisecond)}, nil)
+	if len(vals) != 1 || vals[0].CSS() != "30px" {
+		t.Fatalf("allow-keywords at 25%% = %+v, want 30px", vals)
+	}
+	vals, _ = pAllow.LayoutAt(FrameInput{Now: start.Add(50 * time.Millisecond)}, nil)
+	if len(vals) != 1 || vals[0].CSS() != "60px" {
+		t.Fatalf("allow-keywords at 50%% = %+v, want 60px", vals)
+	}
+}

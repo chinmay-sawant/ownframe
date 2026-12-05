@@ -18,12 +18,68 @@ var painterDeclines = map[string]bool{}
 //nolint:gochecknoglobals // read-only property lookup table
 var opOnly = map[string]bool{}
 
-// rowStatus is the badge of a row: the catalog status, lowered to partial when
-// the window painter does not draw the property.
+// StatusExported marks properties that blinkless parses, cascades, inherits,
+// and exports on the layout box, but ownframe does not yet act on at runtime
+// (no custom painting, scroll physics, animation, or speech playback).
+const StatusExported = "exported"
+
+// exportedOnly lists properties that the engine exports to hosts without
+// ownframe consuming them yet. They wear the exported badge instead of
+// implemented so the validation window stays honest about runtime support.
+//
+//nolint:gochecknoglobals // read-only property lookup table
+var exportedOnly = map[string]bool{
+	// Scroll & scrollbars (tab_scroll.go; scrollbars, smooth scroll, snap, and overscroll are implemented)
+	"overflow-anchor":       true,
+	"scroll-axis-lock":      true,
+	"scroll-initial-target": true,
+	"scroll-marker-group":   true,
+	"scroll-target-group":   true,
+
+	// Draft sizing & values (tab_sizing.go; flex-line-count and interpolate-size are implemented)
+	"frame-sizing":         true,
+	"min-intrinsic-sizing": true,
+
+	// Rhythm & line grid (tab_rhythm.go)
+	"block-step":        true,
+	"block-step-size":   true,
+	"block-step-insert": true,
+	"block-step-align":  true,
+	"block-step-round":  true,
+	"line-height-step":  true,
+	"line-grid":         true,
+	"line-snap":         true,
+	"box-snap":          true,
+
+	// SVG fill & stroke extensions (tab_svg_paint.go): all 20 properties are
+	// painted and wear the implemented badge. fill-break and stroke-break paint
+	// on an SVG text with several lines (svg_paint_break_test.go), and fill-image
+	// and stroke-image paint a gradient on wrapped HTML text (html_text_fill_test.go).
+
+	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
+	// speech plan from the exported values and wear the implemented badge,
+	// because speech_test.go asserts each painted bar, marker and chip. No
+	// audio is played; every Note on the tab says so.
+
+	// MathML layout (tab_mathml.go)
+	"math-depth": true,
+	"math-shift": true,
+	"math-style": true,
+}
+
+// rowStatus is the badge of a row: the catalog status, lowered to exported when
+// the engine only exports the property without host behavior, or to partial
+// when the window painter does not draw the property.
 func (a *App) rowStatus(name string) string {
 	st, _ := a.cat.Status(name)
-	if st == StatusImplemented && declines(name) {
-		return StatusPartial
+	if st == StatusImplemented {
+		if exportedOnly[name] {
+			return StatusExported
+		}
+
+		if declines(name) {
+			return StatusPartial
+		}
 	}
 
 	return st

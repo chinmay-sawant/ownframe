@@ -8,11 +8,13 @@ import (
 	"testing"
 )
 
-func TestIMEBoundsMatchZoomedScroll(t *testing.T) {
+// TestIMEBoundsScaleWithZoom checks a zoomed page reports window pixels: the
+// box is in layout pixels and the window paints it at the zoom.
+func TestIMEBoundsScaleWithZoom(t *testing.T) {
 	app := &fakeScreen{width: 200, height: 200}
 	s := &shell{app: app, screenW: 200, screenH: 200, scrollX: 20, scrollY: 40, pageZoom: 2}
 	box := layout.Box{X: 10, Y: 20, W: 80, H: 20}
-	if got := s.imeScreenRect(box); got != image.Rect(40, 80, 200, 120) {
+	if got := s.imeScreenRect(box); got != image.Rect(20, 40, 180, 80) {
 		t.Fatal(got)
 	}
 }
@@ -44,7 +46,7 @@ func TestIMEScreenRectUsesGlyphAnchor(t *testing.T) {
 	app := &imeAnchorScreen{fakeScreen: &fakeScreen{width: 200, height: 200},
 		anchor: layout.Box{X: 35, Y: 22, W: 1, H: 12}}
 	s := &shell{app: app, screenW: 200, screenH: 200, scrollX: 10, scrollY: 3, pageZoom: 2}
-	if got := s.imeCaretScreenRect(layout.Box{X: 10, Y: 10, W: 80, H: 20}); got != image.Rect(80, 47, 82, 71) {
+	if got := s.imeCaretScreenRect(layout.Box{X: 10, Y: 10, W: 80, H: 20}); got != image.Rect(70, 44, 72, 68) {
 		t.Fatalf("candidate bounds = %v", got)
 	}
 }

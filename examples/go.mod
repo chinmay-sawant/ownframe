@@ -7,7 +7,7 @@ go 1.26.11
 // the blinkless version equal to the root go.mod.
 require (
 	github.com/brianvoe/gofakeit/v7 v7.18.0
-	github.com/chinmay-sawant/blinkless v0.1.13
+	github.com/chinmay-sawant/blinkless v0.1.14-0.20261205140508-bc15bc305eeb
 	github.com/chinmay-sawant/ownframe v0.0.13
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/hajimehoshi/ebiten/v2 v2.10.6

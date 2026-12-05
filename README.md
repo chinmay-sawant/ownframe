@@ -84,6 +84,15 @@ func main() {
 }
 ```
 
+For real apps, prefer `ownframegen` (`cmd/ownframegen`) over passing raw `html/template` strings. Current benchmarks show that compiling `.html` templates into Go ahead of time is much faster, avoids `html/template` reflection, generates typed ID and `data-action` constants, and gives you a fluent `PatchBuilder` for batched in-place updates with `RetainState: true`.
+
+```sh
+go run github.com/chinmay-sawant/ownframe/cmd/ownframegen \
+  -in view.html -out view_gen.go -pkg main -type AppView
+```
+
+See the [ownframegen guide](documentation/codegen.md) and [examples/codegen](examples/codegen) for the full setup, including `-bind` mode for existing Go view structs.
+
 On Wayland, copy and paste use a built-in client for `ext-data-control` / `wlr-data-control` where the compositor offers them (for example wlroots-based compositors). Compositors that do not advertise them, such as GNOME Mutter and the Weston in WSLg, still need wl-clipboard: there copy and paste still need wl-clipboard (`wl-copy`/`wl-paste`) on PATH. X11, Windows, and macOS with cgo use the OS clipboard. Tests call `UseMemory`. See [clipboard.md](documentation/clipboard.md).
 
 ## Run the demos
@@ -112,6 +121,7 @@ Start with the [documentation index](documentation/README.md) or [feature list a
 - [Windows and sizing](documentation/window.md)
 - [Desktop, Android, wasm preview, and Serve](documentation/platforms.md)
 - [Templates and rendering](documentation/screen.md)
+- [Compile-time HTML codegen (`ownframegen`)](documentation/codegen.md)
 - [Forms and data binding](documentation/binding.md)
 - [Theming](documentation/theming.md)
 - [Packaging](documentation/packaging.md)

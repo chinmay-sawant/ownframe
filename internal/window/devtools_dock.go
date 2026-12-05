@@ -165,21 +165,16 @@ type devHit struct {
 	key  string
 }
 
-// devScreenRect converts a rectangle in page space to screen pixels. The
-// page draws through the pinch zoom, so a page point lands at
-// point*zoom - scroll. Stretched: scale by screenW/frameW and screenH/frameH
-// as well, the factors drawReplayScaled uses.
-func devScreenRect(r devRect, scrollX, scrollY int, zoom float64, stretched bool, frameW, frameH, screenW, screenH int) devRect {
-	if zoom <= 0 {
-		zoom = 1
-	}
-
+// devScreenRect converts a rectangle in page space to screen pixels: a page
+// point lands at point - scroll. Stretched: scale by screenW/frameW and
+// screenH/frameH instead, the factors drawReplayScaled uses.
+func devScreenRect(r devRect, scrollX, scrollY int, stretched bool, frameW, frameH, screenW, screenH int) devRect {
 	if !stretched {
 		return devRect{
-			X: r.X*zoom - float64(scrollX),
-			Y: r.Y*zoom - float64(scrollY),
-			W: r.W * zoom,
-			H: r.H * zoom,
+			X: r.X - float64(scrollX),
+			Y: r.Y - float64(scrollY),
+			W: r.W,
+			H: r.H,
 		}
 	}
 
@@ -194,10 +189,10 @@ func devScreenRect(r devRect, scrollX, scrollY int, zoom float64, stretched bool
 	}
 
 	return devRect{
-		X: r.X * sx * zoom,
-		Y: r.Y * sy * zoom,
-		W: r.W * sx * zoom,
-		H: r.H * sy * zoom,
+		X: r.X * sx,
+		Y: r.Y * sy,
+		W: r.W * sx,
+		H: r.H * sy,
 	}
 }
 
@@ -206,7 +201,7 @@ func (s *shell) devScreen(r devRect) devRect {
 	frameW, frameH := s.frameSize()
 	viewW, viewH := s.viewSize()
 
-	return devScreenRect(r, s.scrollX, s.scrollY, s.zoom(), s.stretched(), frameW, frameH, viewW, viewH)
+	return devScreenRect(r, s.scrollX, s.scrollY, s.stretched(), frameW, frameH, viewW, viewH)
 }
 
 const (
@@ -566,6 +561,7 @@ func (s *shell) devTouch(frameW, frameH int) error {
 		if y < 0 {
 			continue
 		}
+		x, y = s.pagePoint(x, y)
 		all = append(all, touchPos{id: id, x: x, y: y})
 	}
 	content, taps, dy := devPanelStep(all, s.dev.panel, &s.dev.panelTrack)

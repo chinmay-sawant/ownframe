@@ -595,7 +595,9 @@ func chunkSig(d *layout.Display, c *chunkRun, content image.Rectangle) (uint64, 
 		return 0, image.Rectangle{}
 	}
 
-	return h, box
+	// The ops are in layout points, so the same run bakes different pixels at
+	// another zoom; the pixel scale keeps those bakes apart.
+	return mixF(h, pxPerPt), box
 }
 
 // runWriteGen is the cheap op-write generation for one run: the tick-writable
@@ -837,7 +839,32 @@ func sigOp(h uint64, op *layout.DisplayOp) uint64 {
 	h = mix64(h, ptrBits(op.Font))
 	h = sigGroup(h, op)
 
-	return sigXform(sigImage(sigGrid(sigPath(h, op), op), op), op)
+	return sigXform(sigImage(sigGrid(sigPath(sigTextFill(h, op), op), op), op), op)
+}
+
+// sigTextFill folds the gradient that paints a text run's glyphs and outline:
+// the rectangle and the image identity. A plain run folds a zero marker.
+func sigTextFill(h uint64, op *layout.DisplayOp) uint64 {
+	if op.Kind != layout.DisplayOpText {
+		return mix64(h, 0)
+	}
+
+	for _, layerImage := range [2]func() (layout.DisplayOp, bool){op.TextFillImage, op.TextStrokeFillImage} {
+		img, ok := layerImage()
+		if !ok {
+			h = mix64(h, 0)
+
+			continue
+		}
+
+		for _, v := range [4]float64{img.X, img.Y, img.W, img.H} {
+			h = mixF(h, v)
+		}
+
+		h = mix64(h, imageBytesKey(&img))
+	}
+
+	return h
 }
 
 // sigGroup folds the identity of the operation's blend or isolation group.

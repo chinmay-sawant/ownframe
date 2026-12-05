@@ -582,6 +582,10 @@ func (s *shell) moveWindow(x, y int) (bool, error) {
 
 			return true, nil
 		}
+		// The cursor moved in layout pixels; the window moves in real ones.
+		if zoom := s.zoom(); zoom != 1 {
+			dx, dy = int(math.Round(float64(dx)*zoom)), int(math.Round(float64(dy)*zoom))
+		}
 		nx, ny := wx+dx, wy+dy
 		clamped := false
 		if layout := monitorLayout(); len(layout) != 0 {
