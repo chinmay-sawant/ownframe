@@ -107,25 +107,20 @@ func TestSvgPaintTabShape(t *testing.T) {
 	}
 }
 
-// TestSvgPaintBadges: every property but the two breaks is painted, so none of
-// them may wear the exported badge; the breaks have no picture and keep it.
+// TestSvgPaintBadges: every property of the tab is painted, so none of them
+// may wear the exported badge.
 func TestSvgPaintBadges(t *testing.T) {
 	app := newTestApp(t)
 
 	for _, p := range svgPaintTab().Props {
-		want := StatusImplemented
-		if p.Name == "fill-break" {
-			want = StatusExported
-		}
-
 		for _, name := range p.Names() {
-			if exportedOnly[name] != (want == StatusExported) {
-				t.Errorf("%s: exportedOnly = %v, want %v", name, exportedOnly[name], want == StatusExported)
+			if exportedOnly[name] {
+				t.Errorf("%s is painted but listed in exportedOnly", name)
 			}
 		}
 
-		if got := app.rowStatus(p.Name); got != want {
-			t.Errorf("row %s badge = %q, want %q", p.Name, got, want)
+		if got := app.rowStatus(p.Name); got != StatusImplemented {
+			t.Errorf("row %s badge = %q, want %q", p.Name, got, StatusImplemented)
 		}
 	}
 }
@@ -179,34 +174,76 @@ func TestSvgPaintAlignRow(t *testing.T) {
 }
 
 func TestSvgPaintJustifyRow(t *testing.T) {
-	const w = 340
+	const (
+		w     = 340
+		lineY = 12
+	)
 
 	pics := svgPaintPanels(t, "stroke-dash-justify")
-	if len(pics) != 6 {
-		t.Fatalf("justify row has %d pictures, want 6", len(pics))
+	if len(pics) != 11 {
+		t.Fatalf("justify row has %d pictures, want 6 lines and 5 rings", len(pics))
 	}
 
-	// Units are doubled by the group scale, so svg units x become x*2 here. The
-	// line ends at x=167; 165.5 is 1.5 before the end.
-	atEnd := func(i int) bool { return svgPainted(pics[i], w, 165.5*2, 18) }
-
-	if atEnd(0) {
-		t.Error("control: the line should end in a gap, nothing painted just before the end")
+	// The lines run from x=20 to x=320 with dashes 36 on, 22 off. The control's
+	// last dash is cut to a 10 unit stub at 310..320, so x=300 falls in a gap.
+	if svgPainted(pics[0], w, 300, lineY) {
+		t.Error("control: x=300 should be in the gap before the end stub")
 	}
 
+	if !svgPainted(pics[0], w, 315, lineY) {
+		t.Error("control: the end stub at 310..320 is missing")
+	}
+
+	// Every fitted line starts on a dash and ends on a full dash, so x=300 is
+	// painted and so is x=21.
 	for i := 1; i < 6; i++ {
-		if !atEnd(i) {
-			t.Errorf("picture %d: the fitted line should end on a dash", i)
+		if !svgPainted(pics[i], w, 300, lineY) || !svgPainted(pics[i], w, 21, lineY) {
+			t.Errorf("line %d: the fitted line should start and end on a dash", i)
 		}
 	}
 
-	// The fitted lines start on a dash too, and the gap-only and dash-only
-	// variants differ from each other in the middle of the line.
-	if svgPainted(pics[1], w, 90*2, 18) == svgPainted(pics[4], w, 90*2, 18) &&
-		svgPainted(pics[1], w, 100*2, 18) == svgPainted(pics[4], w, 100*2, 18) &&
-		svgPainted(pics[1], w, 110*2, 18) == svgPainted(pics[4], w, 110*2, 18) {
-		t.Error("stretch gaps and compress dashes drew the same dashes")
+	// Each variant draws different dashes: no two of the six lines are alike.
+	for i := 0; i < 6; i++ {
+		for j := i + 1; j < 6; j++ {
+			if svgSamePicture(pics[i], pics[j]) {
+				t.Errorf("lines %d and %d are the same picture", i, j)
+			}
+		}
 	}
+
+	// The gap-only variants keep the dashes at 36: the first dash ends at 56 in
+	// both, and stretch dashes makes it longer (42 -> ends at 62).
+	if svgPainted(pics[1], w, 58, lineY) || !svgPainted(pics[3], w, 60, lineY) {
+		t.Error("stretch gaps keeps the first dash at 36; stretch dashes should make it about 42")
+	}
+
+	// The rings: the control and the four variants all differ from each other.
+	for i := 6; i < 11; i++ {
+		for j := i + 1; j < 11; j++ {
+			if svgSamePicture(pics[i], pics[j]) {
+				t.Errorf("rings %d and %d are the same picture", i-6, j-6)
+			}
+		}
+	}
+}
+
+// svgSamePicture reports whether two pictures hold the same pixels.
+func svgSamePicture(a, b image.Image) bool {
+	if a.Bounds() != b.Bounds() {
+		return false
+	}
+
+	bounds := a.Bounds()
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if a.At(x, y) != b.At(x, y) {
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 func TestSvgPaintCornerRow(t *testing.T) {
@@ -316,26 +353,6 @@ func TestSvgPaintStrokeTilesRow(t *testing.T) {
 	}
 }
 
-func TestSvgPaintBreakRowDrawsNothingNew(t *testing.T) {
-	pics := svgPaintPanels(t, "fill-break")
-	if len(pics) != 2 {
-		t.Fatalf("break row has %d pictures, want 2", len(pics))
-	}
-
-	a, b := pics[0].Bounds(), pics[1].Bounds()
-	if a != b {
-		t.Fatal("pictures differ in size")
-	}
-
-	for y := a.Min.Y; y < a.Max.Y; y++ {
-		for x := a.Min.X; x < a.Max.X; x++ {
-			if pics[0].At(x, y) != pics[1].At(x, y) {
-				t.Fatalf("fill-break and stroke-break changed the picture at %d,%d", x, y)
-			}
-		}
-	}
-}
-
 // TestSvgPaintPagePicture builds the real tab page and checks it paints one
 // picture per panel. With SVGPAINT_DUMP set it also writes the page PNG there.
 func TestSvgPaintPagePicture(t *testing.T) {
@@ -354,7 +371,7 @@ func TestSvgPaintPagePicture(t *testing.T) {
 		}
 	}
 
-	if want := 3 + 3 + 5 + 6 + 3 + 7 + 5 + 2; images != want {
+	if want := 3 + 3 + 5 + (6 + 5) + 3 + 7 + 5 + 10; images != want {
 		t.Errorf("page paints %d svg pictures, want %d", images, want)
 	}
 

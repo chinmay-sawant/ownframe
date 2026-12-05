@@ -32,14 +32,14 @@ func TestExportedBadgeSplit(t *testing.T) {
 
 	app := newTestApp(t)
 
-	for _, name := range []string{"block-step", "fill-break", "math-depth", "overflow-anchor"} {
+	for _, name := range []string{"block-step", "math-depth", "overflow-anchor"} {
 		if got := app.rowStatus(name); got != StatusExported {
 			t.Errorf("rowStatus(%q) = %q, want %q", name, got, StatusExported)
 		}
 	}
 
 	for _, name := range []string{
-		"flex-line-count", "fill-color", "stroke-color",
+		"flex-line-count", "fill-color", "stroke-color", "fill-break", "stroke-break",
 		"scrollbar-color", "scrollbar-width", "scrollbar-gutter",
 		"scroll-behavior", "scroll-snap-type", "overscroll-behavior",
 		"interpolate-size",

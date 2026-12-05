@@ -92,24 +92,51 @@ func demoSvgPaintAlign() string {
 	)
 }
 
-// svgPaintLine is a long dashed line with a tick at each end, shown at twice its size.
+// svgPaintLine is a thick dashed line (dashes 36 on, 22 off) 300 long, with a
+// black tick at each end of the path and a faint grid mark every 58 units, the
+// length of one dash and gap. The control ends in a 10 unit stub.
 func svgPaintLine(style string) string {
-	return `<path d="M3 9 H167" fill="none" stroke="#dc2626" stroke-width="1" stroke-dasharray="7 4" style="` + style + `"/>` +
-		`<path d="M3 4 V14 M167 4 V14" fill="none" stroke="#000000" stroke-width="0.5"/>`
+	var grid strings.Builder
+
+	for x := 20; x <= 320; x += 58 {
+		fmt.Fprintf(&grid, "M%d 30 V36 ", x)
+	}
+
+	return `<path d="M20 12 H320" fill="none" stroke="#dc2626" stroke-width="10" stroke-dasharray="36 22" style="` + style + `"/>` +
+		`<path d="` + grid.String() + `" fill="none" stroke="#94a3b8" stroke-width="1"/>` +
+		`<path d="M20 2 V24 M320 2 V24" fill="none" stroke="#000000" stroke-width="1.5"/>`
+}
+
+// svgPaintRing is a dashed circle (dashes 18 on, 12 off) 251 long. The dashes
+// start at the black dot on the right; the control's last dash runs into the
+// first one there and makes a dash that is longer than the rest.
+func svgPaintRing(style string) string {
+	return `<circle cx="55" cy="55" r="40" fill="none" stroke="#2563eb" stroke-width="10" stroke-dasharray="18 12" style="` + style + `"/>` +
+		`<circle cx="95" cy="55" r="3" fill="#000000"/>`
 }
 
 func demoSvgPaintJustify() string {
-	panel := func(style, caption string) svgPaintPanel {
-		return svgPaintPanel{340, 36, `<g transform="scale(2)">` + svgPaintLine(style) + `</g>`, caption}
+	line := func(style, caption string) svgPaintPanel {
+		return svgPaintPanel{340, 40, svgPaintLine(style), caption}
+	}
+
+	ring := func(style, caption string) svgPaintPanel {
+		return svgPaintPanel{120, 110, svgPaintRing(style), caption}
 	}
 
 	return svgPaintRow(
-		panel("", "control: dashes 7 4 end wherever the line ends"),
-		panel("stroke-dash-justify:stretch gaps", "stretch gaps: wider gaps, starts and ends on a dash"),
-		panel("stroke-dash-justify:compress gaps", "compress gaps: tighter gaps, starts and ends on a dash"),
-		panel("stroke-dash-justify:stretch dashes", "stretch dashes: longer dashes"),
-		panel("stroke-dash-justify:compress dashes", "compress dashes: shorter dashes"),
-		panel("stroke-dashadjust:stretch", "stroke-dashadjust:stretch scales dashes and gaps together"),
+		line("", "control: dashes 36 on, 22 off. The line ends in a 10 unit stub, not a full dash"),
+		line("stroke-dash-justify:stretch gaps", "stretch gaps: gaps 22 become 30, the line starts and ends on a full dash"),
+		line("stroke-dash-justify:compress gaps", "compress gaps: gaps 22 become 17, one more dash fits"),
+		line("stroke-dash-justify:stretch dashes", "stretch dashes: dashes 36 become 42, gaps stay 22"),
+		line("stroke-dash-justify:compress dashes", "compress dashes: dashes 36 become 32, gaps stay 22"),
+		line("stroke-dashadjust:stretch", "stroke-dashadjust:stretch scales dashes and gaps together: 36 and 22 become 40 and 25"),
+	) + svgPaintRow(
+		ring("", "control: dashes 18 on, 12 off. At the black dot the last dash runs into the first, one dash is longer"),
+		ring("stroke-dash-justify:stretch gaps", "stretch gaps: even rhythm all the way round, no long dash"),
+		ring("stroke-dash-justify:compress gaps", "compress gaps: a tighter even rhythm"),
+		ring("stroke-dash-justify:stretch dashes", "stretch dashes: longer even dashes"),
+		ring("stroke-dash-justify:compress dashes", "compress dashes: shorter even dashes"),
 	)
 }
 
@@ -161,16 +188,4 @@ func demoSvgPaintStrokeTiles() string {
 		panel("stroke-size:60px 40px;stroke-repeat:no-repeat;stroke-position:right bottom", "stroke-position:right bottom moves the tile to the far corner"),
 		panel("stroke-size:28px 28px;stroke-origin:stroke-box", "stroke-origin:stroke-box starts the tiles at the outer stroke edge"),
 	)
-}
-
-// demoSvgPaintBreak shows what the two break properties do: nothing visible.
-func demoSvgPaintBreak() string {
-	box := func(style, caption string) svgPaintPanel {
-		return svgPaintPanel{svgPaintW, svgPaintH, svgPaintBox + ` fill="#fef3c7" stroke="#dc2626" stroke-width="6" style="` + style + `"/>`, caption}
-	}
-
-	return svgPaintRow(
-		box("", "control"),
-		box("fill-break:slice;stroke-break:clone", "fill-break:slice; stroke-break:clone: identical picture"),
-	) + shapesRes("no picture changes: a break only matters for a box split across lines or pages, and an SVG shape is never split")
 }

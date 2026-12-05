@@ -51,12 +51,9 @@ var exportedOnly = map[string]bool{
 	"line-snap":         true,
 	"box-snap":          true,
 
-	// SVG fill & stroke extensions (tab_svg_paint.go): everything but the two
-	// break properties is painted and wears the implemented badge. Nothing is
-	// drawn for fill-break and stroke-break: a break only matters for a box
-	// split across lines or pages, and an SVG shape is never split.
-	"fill-break":   true,
-	"stroke-break": true,
+	// SVG fill & stroke extensions (tab_svg_paint.go): all 20 properties are
+	// painted and wear the implemented badge. fill-break and stroke-break paint
+	// on an SVG text with several lines (svg_paint_break_test.go).
 
 	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
 	// speech plan from the exported values and wear the implemented badge,

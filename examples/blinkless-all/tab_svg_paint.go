@@ -2,7 +2,7 @@ package main
 
 // svgPaintTab is the "SVG fill and stroke extensions" tab: 20 properties in
 // 8 rows. Every row but the last draws the property next to a control picture;
-// the last row (fill-break, stroke-break) has no picture to draw.
+// the last row (fill-break, stroke-break) paints on SVG text with several lines.
 func svgPaintTab() Tab {
 	return Tab{ID: "svg-paint", Title: "SVG fill and stroke", Props: []Prop{
 		{Name: "fill-color",
@@ -27,7 +27,7 @@ func svgPaintTab() Tab {
 			Covers:      []string{"stroke-dashadjust"},
 			Note:        "Fits a dashed stroke to its path: stretch or compress the dashes, the gaps or both until a whole number of dashes fits and the path starts and ends on a dash.",
 			Description: "stroke-dash-justify: none | [stretch | compress] || [dashes | gaps]. stroke-dashadjust is the earlier spelling and applies when stroke-dash-justify is not set. It needs a stroke-dasharray.",
-			Validate:    "Each line has a black tick at both ends. Control: the last dash is cut short or missing at the right tick. Every other line starts on a dash at the left tick and ends on a full dash at the right tick; stretch gaps and compress gaps change only the gaps, stretch dashes and compress dashes change only the dashes.",
+			Validate:    "Top block, red lines with a black tick at each end and grey marks every 58 units (one dash and gap). Control: the last dash is cut to a short stub at the right tick. Every other line starts on a dash at the left tick and ends on a full dash at the right tick. Stretch and compress gaps change the white gaps (22 becomes 30 or 17); stretch and compress dashes change the red dashes (36 becomes 42 or 32); stroke-dashadjust changes both. Bottom block, blue rings, the dashes start at the black dot: the control has one dash longer than the rest where the last dash runs into the first; every justified ring has an even rhythm all the way round.",
 			Demo:        demoSvgPaintJustify},
 		{Name: "stroke-dash-corner",
 			Covers:      []string{"stroke-dashcorner"},
@@ -49,9 +49,9 @@ func svgPaintTab() Tab {
 			Demo:        demoSvgPaintStrokeTiles},
 		{Name: "fill-break",
 			Covers:      []string{"stroke-break"},
-			Note:        "Parsed, inherited and exported, but nothing paints: a break only matters for a box split across lines or pages, and an SVG shape is never split.",
-			Description: "fill-break and stroke-break: bounding-box | slice | clone.",
-			Validate:    "Both pictures are identical. That is the correct result; the badge reads exported because ownframe has nothing to draw for these two.",
-			Demo:        demoSvgPaintBreak},
+			Note:        "Places a gradient fill or stroke across the lines of an SVG text with several lines: one gradient over all of them, the lines laid end to end, or a whole copy per line. A shape or a one-line text is one fragment, so nothing changes there. HTML text paints no fill-image, so wrapped HTML text has no picture.",
+			Description: "fill-break and stroke-break: bounding-box | slice | clone. They act on a text with fill-image or stroke-image set to a url(#id) gradient and more than one line (a tspan with its own x or y starts a line). bounding-box is the initial value.",
+			Validate:    "Red to blue gradient. Top four: control is flat grey. bounding-box paints one gradient over both lines, so the short second line stays red to purple. slice lays the lines end to end, so the first line ends in purple and the second line carries on from there to blue. clone gives each line the whole red to blue gradient. Next four: the same for stroke-break on a thin outline over a pale fill. Last two: a rect with the same gradient looks identical with and without the break, because a shape is one fragment.",
+			Demo:        demoSvgPaintBreakText},
 	}, Head: shapesHead}
 }

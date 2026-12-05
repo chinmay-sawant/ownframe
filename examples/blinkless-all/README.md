@@ -55,8 +55,7 @@ The badge on a row says what you can see, not only what the catalog says:
   test checks it.
 - **exported**: blinkless parses the property and exports it on `Box.Declared`, but
   nothing in the window acts on it. Only a few rows stay here (see `exportedOnly` in
-  `status.go`): `fill-break`, `stroke-break` (a break only matters for a box split
-  across lines or pages, and an SVG shape is never split), the rhythm and line-grid
+  `status.go`): the rhythm and line-grid
   family, `min-intrinsic-sizing`, `frame-sizing`, the MathML properties and a few
   scroll properties.
 - **partial**: the engine lays the property out but the window painter does not draw it.
@@ -64,7 +63,7 @@ The badge on a row says what you can see, not only what the catalog says:
 Two tabs show a property by drawing a picture from the exported values:
 
 - **SVG fill and stroke** (`tab_svg_paint.go`, `svg_paint_demo.go`): blinkless paints
-  `fill-color`, `fill-image`, `stroke-color`, `stroke-image`, `stroke-align`,
+  `fill-color`, `fill-image`, `stroke-color`, `stroke-image`, `fill-break`, `stroke-break` (on SVG text with several lines), `stroke-align`,
   `stroke-alignment`, the dash adjust, justify and corner properties, and the fill and
   stroke repeat, size, position and origin longhands (tiles of a gradient paint). Each
   row shows a control picture next to the property picture, with a thin black line at
