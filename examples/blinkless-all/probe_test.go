@@ -140,3 +140,46 @@ func TestProbeTabBuildTime(t *testing.T) {
 		t.Logf("%-10s opened in %6d ms, %d boxes", id, time.Since(start).Milliseconds(), len(page.Boxes()))
 	}
 }
+
+// TestProbeDumpPages writes the HTML of every tab to a directory, so two builds
+// of the page builder can be compared byte for byte: OWNFRAME_PROBE_DUMP=/tmp/pages
+func TestProbeDumpPages(t *testing.T) {
+	dir := os.Getenv("OWNFRAME_PROBE_DUMP")
+	if dir == "" {
+		t.Skip("set OWNFRAME_PROBE_DUMP to a directory")
+	}
+
+	app := newTestApp(t)
+
+	for _, tab := range app.tabs {
+		if err := os.WriteFile(dir+"/"+tab.ID+".html", []byte(app.Page(tab.ID)), 0o600); err != nil { //nolint:gosec // dev-only dump to a path the developer names
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestProbeRowHeights prints the height of each row of a tab:
+// OWNFRAME_PROBE_HEIGHTS=rhythm
+func TestProbeRowHeights(t *testing.T) {
+	tab := os.Getenv("OWNFRAME_PROBE_HEIGHTS")
+	if tab == "" {
+		t.Skip("set OWNFRAME_PROBE_HEIGHTS to a tab id")
+	}
+
+	page, err := newTestApp(t).NewPage(context.Background(), tab, 1000, 800)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	total := 0.0
+
+	for _, b := range page.Boxes() {
+		if strings.HasPrefix(b.ID, "row-") {
+			t.Logf("%-28s h=%6.0f", b.ID, b.H)
+
+			total += b.H
+		}
+	}
+
+	t.Logf("rows total %.0f", total)
+}

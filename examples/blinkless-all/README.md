@@ -137,7 +137,7 @@ functions (`nav_focus.go`, `read_order.go`, `motion_host.go`, `frag_host.go`)
 that the tests call without a window. On the Navigation and UI tab the examples are live: arrow keys and on-screen buttons move focus, carets blink, fields take typing, sliders drag, the mock window drags and the image frames cycle (`nav_session.go`, `nav_draw.go`). `-tab nav -demo -demo-out DIR` plays a scripted session without a window and writes one PNG per step. A row stays `partial` in the catalog
 until its behavior is checked by hand in the window.
 
-Files: `app.go`, `catalog.go`, `page.go`, `tabs.go` and `main.go` are the shell.
+Files: `app.go`, `catalog.go`, `page.go`, `tabs.go` and `main.go` are the shell. The page chrome (document, title bar, header counts, tab bar, section and rows) is written in `tmpl/*.html` and compiled by `cmd/ownframegen` into `page_gen.go`; after editing a template run `go generate ./examples/blinkless-all`.
 Each tab has a `tab_<id>.go` and its own host and test files.
 
 `-web ADDR` also has the live sessions (`web_live.go`): hover, click, key and
