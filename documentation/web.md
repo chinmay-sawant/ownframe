@@ -45,7 +45,7 @@ field, and a reset button on one page.
 | `POST /hover` | Reads finite viewport `x` and `y`, maps the point through the scroll offset, and forwards hover. Requires a matching Origin. |
 | `POST /wheel` | Reads finite `x`, `y`, `dx`, `dy` floats and calls `host.WheelHandler.Wheel`. Unhandled events pan the viewport through overflowing content. 400 `bad wheel`, 403 on origin mismatch, 204 on success. |
 
-A page publishes the clip with `SetAudio` and the browser plays it.
+A page stores one clip with `SetAudio` and the browser tab plays it. This is a preview hook of `-web` only: a native window plays nothing from `SetAudio`, and the library still has no audio API or `<audio>` element ([window.md](window.md#audio)).
 
 One mutex serializes the handlers and the tick loop, so two requests never
 touch the page at once.

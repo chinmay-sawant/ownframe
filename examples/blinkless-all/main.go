@@ -168,9 +168,10 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 		Wheel: sideWheel(page),
 		Click: a.tabClick(page),
 	})
+	page.AddHandlers(a.mediaHandlers(page))
 
-	// The tick moves the speech playhead while a clip plays; it does nothing otherwise.
-	page.SetTick(a.speechTick(page))
+	// The tick moves the speech playhead and the audio progress bar while a clip plays; it does nothing otherwise.
+	page.SetTick(a.pageTick(page))
 
 	if err = page.Redraw(ctx); err != nil {
 		return nil, err
@@ -186,6 +187,14 @@ func (a *App) tabClick(page *ownframe.Page) func(context.Context, ownframe.Box) 
 		}
 
 		if handled, err := a.handleSpeechAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleAudioAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleVideoAction(ctx, page, b.Action); handled || err != nil {
 			return err
 		}
 

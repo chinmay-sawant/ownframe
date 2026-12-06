@@ -10,6 +10,7 @@ require (
 	github.com/chinmay-sawant/blinkless v0.1.14-0.20261205140508-bc15bc305eeb
 	github.com/chinmay-sawant/ownframe v0.0.13
 	github.com/fsnotify/fsnotify v1.10.1
+	github.com/gen2brain/mpeg v0.6.2
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
 	github.com/jackc/pgx/v5 v5.9.2
 	golang.org/x/image v0.47.0

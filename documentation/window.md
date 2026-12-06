@@ -70,7 +70,11 @@ A tick callback that returns an error stops the window, and `Run` returns it. Ca
 
 ## Audio
 
-`Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context once, when one is not already running (`audio_context.go`). In `-web` the sound comes out of this machine. The browser tab does not play it. The library has no audio API; the examples play through [examples/music](../examples/music) ([features.md](features.md)).
+`Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context once, when one is not already running (`ensureAudio` in `run.go`; `WindowOptions.NoAudio` skips it for a window that never plays sound, because Ebiten ends the window when the machine has no sound device). The library has no audio API and no `<audio>` element. Go code plays sound through that context, and the examples do it with [examples/music](../examples/music) ([features.md](features.md)). In `-web` that sound comes out of this machine, not the browser tab.
+
+`Page.SetAudio` and `SetAudioPlayback` are not a way to play sound in a window. They only store one encoded clip and a play and volume flag so the `-web` preview can serve the clip at `GET /audio` and the browser tab can play it ([web.md](web.md)). A native window ignores both.
+
+The blinkless-all example has an "Audio player" tab that plays a bundled CC0 clip through `examples/music`, with a progress bar that follows the sound, and a "Video player" tab that plays a bundled MPEG-1 clip decoded in the example. Both are example-side Go code; there is no `<video>` or `<audio>` element.
 
 ## Showing the page
 

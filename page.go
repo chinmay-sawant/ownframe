@@ -61,7 +61,11 @@ func (p *Page) SetImage(src string, data []byte) {
 	inner.SetImage(src, data)
 }
 
-// SetAudio stores one encoded clip for the web preview.
+// SetAudio stores one encoded clip (WAV, MP3, or Ogg) so the -web preview can
+// serve it at GET /audio for the browser tab to play. It is a preview hook
+// only: a native window plays nothing from it, and ownframe has no audio
+// element or other audio API. Sound in a window comes from Go code that
+// plays through the Ebiten audio context, as examples/music does.
 func (p *Page) SetAudio(data []byte, contentType string) {
 	inner := innerPage(p)
 	if inner == nil {
@@ -70,8 +74,9 @@ func (p *Page) SetAudio(data []byte, contentType string) {
 	inner.SetAudio(data, contentType)
 }
 
-// SetAudioPlayback publishes whether the preview should play and at what
-// volume, from 0 to 1. The browser player follows it.
+// SetAudioPlayback publishes whether the -web preview should play the clip
+// from SetAudio and at what volume, from 0 to 1. The browser player follows
+// it; a native window ignores it.
 func (p *Page) SetAudioPlayback(playing bool, volume float64) {
 	inner := innerPage(p)
 	if inner == nil {

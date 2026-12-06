@@ -114,6 +114,40 @@ skipped element (`speak: never`) is silent on purpose. In `-web` mode the sound 
 the machine that runs the server. To speak through this machine's real voice without the
 window, run `OWNFRAME_SPEECH_LIVE=1 go test -run TestSpeechLive -v ./examples/blinkless-all`.
 
+### Audio player and Video player
+
+Two tabs at the end hold no CSS properties. They show that a page can run a real media
+player with no audio or video element.
+
+The **Audio player** tab (`tab_audio.go`, `audio_session.go`, `audio_tick.go`) plays one
+bundled clip, "3 AM Echoes" by btahir from the CC0 Open Lo-Fi collection (the file is
+`assets/audio/3-am-echoes.mp3`, 1.1 MB, the same track `examples/spotify-player` ships; the
+tab shows the title, creator, license and source). It decodes and plays through
+`examples/music` on the Ebiten audio context. Play and Pause, Stop (rewinds), a volume
+control in 10 percent steps, an elapsed and total time, a progress bar and a status line are
+all there. While the clip plays the page tick resizes the progress fill in place with
+`ownframe.Fill`, with no layout each frame, and rewrites the time and status text with
+`PatchElement` when the text changes (at most once a second). The status line says what
+is happening: "Decoding ...", "Playing ...", "Paused at ...", "Stopped.", "Finished." and
+"No audio output on this machine (...). Nothing was played." when no audio context can be
+made. If the player says it is playing but the position has not moved for two seconds, the
+line says the audio device may not be open.
+
+The window of this example is opened with `NoAudio`, so it starts silently on a machine with
+no sound device (the Speech tab plays through the machine's own commands and needs no
+context). The Audio player tab creates the 48 kHz context the first time Play is pressed.
+Ebiten opens the device on the next frame, and a machine with no sound device ends the
+window then. In `-web` mode `Serve` creates the context itself. `ownframe` has no audio API:
+`Page.SetAudio` only stores a clip for the `-web` preview and plays nothing in a window.
+
+The **Video player** tab plays a bundled MPEG-1 clip decoded in the example. It is
+example-side only, with no `<video>` element.
+
+`go test -run Audio ./examples/blinkless-all` plays the tab against a fake voice and a fake
+audio context, so it needs no sound card. It checks the painted fill width in the display
+list: playing moves the bar, pause holds it, stop rewinds it, and a machine with no audio
+context gets a clear status.
+
 Each tab button loads a page that holds only that tab's section. The other
 sections are not in the document, so nothing of them is laid out or painted.
 

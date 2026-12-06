@@ -1,0 +1,18 @@
+bbb.mpg
+
+Title:    Big Buck Bunny
+Creator:  Blender Foundation (Peach open movie project)
+Licence:  Creative Commons Attribution 3.0 (CC BY 3.0)
+          https://creativecommons.org/licenses/by/3.0/
+Source:   https://peach.blender.org/
+          https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4.zip
+
+(c) copyright 2008, Blender Foundation / www.bigbuckbunny.org
+
+Changes: seconds 22 to 38 of the 320x180 release, re-encoded with ffmpeg as
+MPEG-1 video (320x180, 24 fps, about 600 kbit/s) and MP2 audio (48 kHz stereo,
+96 kbit/s) in an MPEG program stream:
+
+  ffmpeg -ss 22 -t 16 -i BigBuckBunny_320x180.mp4 -c:v mpeg1video -b:v 600k \
+    -maxrate 800k -bufsize 400k -r 24 -g 12 -bf 0 -s 320x180 \
+    -c:a mp2 -b:a 96k -ar 48000 -ac 2 -f mpeg bbb.mpg

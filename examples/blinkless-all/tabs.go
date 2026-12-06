@@ -90,6 +90,9 @@ func allTabsWith(scrollSt *scrollDemoState, speech *speechSession) []Tab {
 		handBottom[i].Tag = "v0.1.14"
 	}
 
+	// The media tabs hold no CSS properties: they show a working player in Head.
+	media := []Tab{audioTab(), videoTab()}
+
 	taken := map[string]bool{}
 	for _, t := range handTop {
 		for _, n := range t.Names() {
@@ -104,10 +107,11 @@ func allTabsWith(scrollSt *scrollDemoState, speech *speechSession) []Tab {
 	}
 
 	gen := genTabs(taken)
-	tabs := make([]Tab, 0, len(handTop)+len(gen)+len(handBottom))
+	tabs := make([]Tab, 0, len(handTop)+len(gen)+len(handBottom)+len(media))
 	tabs = append(tabs, handTop...)
 	tabs = append(tabs, gen...)
 	tabs = append(tabs, handBottom...)
+	tabs = append(tabs, media...)
 	fillFields(tabs)
 
 	return tabs

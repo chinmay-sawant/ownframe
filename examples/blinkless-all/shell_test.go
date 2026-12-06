@@ -46,6 +46,11 @@ func TestTabCounts(t *testing.T) {
 			continue
 		}
 
+		// The media tabs hold a working player, not CSS properties.
+		if tab.Count() == 0 && (tab.ID == audioTabID || tab.ID == "video") {
+			continue
+		}
+
 		if !strings.HasPrefix(tab.ID, "all-") {
 			t.Fatalf("unexpected tab %q", tab.ID)
 		}

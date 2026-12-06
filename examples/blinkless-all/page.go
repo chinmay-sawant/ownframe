@@ -56,7 +56,7 @@ func (a *App) header() string {
 	for _, t := range a.tabs {
 		names = append(names, t.Names()...)
 
-		if !strings.HasPrefix(t.ID, "all-") {
+		if !strings.HasPrefix(t.ID, "all-") && t.Count() > 0 {
 			handTabs++
 			handProps += t.Count()
 		}

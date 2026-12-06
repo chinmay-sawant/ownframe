@@ -58,8 +58,8 @@ func attachLive(app *App, page *ownframe.Page, hub *snapshotHub) {
 		fmt.Fprintln(os.Stderr, "blinkless-all: patch refused, the page keeps running:", err)
 	}
 	// The runner owns the page tick, which replaces the one NewPage set, so the
-	// speech playhead, outline and status line ride on it.
-	speechTick := app.speechTick(page)
-	r.beforeFrame = func() { _ = speechTick(context.Background()) }
+	// speech playhead, the audio bar and the video picture ride on it.
+	pageTick := app.pageTick(page)
+	r.beforeFrame = func() { _ = pageTick(context.Background()) }
 	r.attach()
 }
