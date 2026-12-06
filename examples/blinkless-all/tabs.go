@@ -76,19 +76,22 @@ func (t Tab) Names() []string {
 
 // allTabs is the tab order. Each tab lives in its own tab_<id>.go file.
 func allTabs() []Tab {
-	return allTabsWith(defaultScrollDemoState())
+	return allTabsWith(defaultScrollDemoState(), newSpeechSession(speechRealEnv()))
 }
 
-func allTabsWith(scrollSt *scrollDemoState) []Tab {
+func allTabsWith(scrollSt *scrollDemoState, speech *speechSession) []Tab {
 	handTop := []Tab{
 		navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab(),
 	}
 	handBottom := []Tab{
-		scrollTab(scrollSt), svgPaintTab(), speechTab(), rhythmTab(), sizingTab(), mathmlTab(),
+		scrollTab(scrollSt), svgPaintTab(), speechTab(speech), rhythmTab(), rhythmGridTab(), sizingTab(), mathmlTab(),
 	}
 	for i := range handBottom {
 		handBottom[i].Tag = "v0.1.14"
 	}
+
+	// The media tabs hold no CSS properties: they show a working player in Head.
+	media := []Tab{audioTab(), videoTab()}
 
 	taken := map[string]bool{}
 	for _, t := range handTop {
@@ -104,10 +107,11 @@ func allTabsWith(scrollSt *scrollDemoState) []Tab {
 	}
 
 	gen := genTabs(taken)
-	tabs := make([]Tab, 0, len(handTop)+len(gen)+len(handBottom))
+	tabs := make([]Tab, 0, len(handTop)+len(gen)+len(handBottom)+len(media))
 	tabs = append(tabs, handTop...)
 	tabs = append(tabs, gen...)
 	tabs = append(tabs, handBottom...)
+	tabs = append(tabs, media...)
 	fillFields(tabs)
 
 	return tabs

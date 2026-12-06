@@ -1,0 +1,1 @@
+<div class="tabs">{{range .Tabs}}{{if .HasGroup}}<div class="tabs-group">{{.GroupText}} (new)</div>{{end}}<div id="tab-btn-{{.ID}}" class="{{.Class}}" data-action="tab-{{.ID}}">{{.Title}} ({{.Count:int}}){{if .HasTag}}<span class="tab-tag">{{.TagText}}</span>{{end}}</div>{{end}}</div>

@@ -161,8 +161,9 @@ tracks from the Open Lo-Fi collection and reads them from the binary, so
 playback is offline and needs no API key and no network call. It plays them
 through Ebiten audio. The frame tick moves the seek fill and the time labels;
 the equalizer and the hover motion are CSS declarations.
-`ownframe.Run` and `ownframe.BindMobile` create the Ebiten audio context the player
-needs; `-web` has none. Every track's title, creator, license, and checksum are
+`ownframe.Run`, `ownframe.BindMobile` and `ownframe.Serve` create the Ebiten audio
+context the player needs; under `-web` the sound comes out of the host machine, not
+the browser tab. Every track's title, creator, license, and checksum are
 in `spotify-player/player/assets/audio/catalog.json`, with the full attribution
 table and the CC0 text in the README beside it. Tests inject a fake engine and
 never touch the audio device or the network.

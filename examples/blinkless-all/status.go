@@ -23,6 +23,28 @@ var opOnly = map[string]bool{}
 // (no custom painting, scroll physics, animation, or speech playback).
 const StatusExported = "exported"
 
+// StatusExperimentalLearning marks the properties whose rows are still being
+// worked out: each draws its picture from the exported values, and the picture
+// follows the spec where the engine does not yet. They wear this badge instead
+// of implemented or exported until the examples are settled.
+const StatusExperimentalLearning = "experimental learning"
+
+// experimentalLearning lists the properties of the rhythm and line grid, draft
+// sizing and MathML tabs. The badge replaces implemented and exported for them.
+//
+//nolint:gochecknoglobals // read-only property lookup table
+var experimentalLearning = map[string]bool{
+	// Rhythm & line grid (tab_rhythm.go)
+	"block-step": true, "block-step-size": true, "block-step-insert": true, "block-step-align": true,
+	"block-step-round": true, "line-height-step": true, "line-grid": true, "line-snap": true, "box-snap": true,
+
+	// Draft sizing & values (tab_sizing.go)
+	"flex-line-count": true, "frame-sizing": true, "min-intrinsic-sizing": true, "interpolate-size": true,
+
+	// MathML layout (tab_mathml.go)
+	"math-depth": true, "math-shift": true, "math-style": true,
+}
+
 // exportedOnly lists properties that the engine exports to hosts without
 // ownframe consuming them yet. They wear the exported badge instead of
 // implemented so the validation window stays honest about runtime support.
@@ -36,41 +58,30 @@ var exportedOnly = map[string]bool{
 	"scroll-marker-group":   true,
 	"scroll-target-group":   true,
 
-	// Draft sizing & values (tab_sizing.go; flex-line-count and interpolate-size are implemented)
-	"frame-sizing":         true,
-	"min-intrinsic-sizing": true,
-
-	// Rhythm & line grid (tab_rhythm.go)
-	"block-step":        true,
-	"block-step-size":   true,
-	"block-step-insert": true,
-	"block-step-align":  true,
-	"block-step-round":  true,
-	"line-height-step":  true,
-	"line-grid":         true,
-	"line-snap":         true,
-	"box-snap":          true,
-
 	// SVG fill & stroke extensions (tab_svg_paint.go): all 20 properties are
 	// painted and wear the implemented badge. fill-break and stroke-break paint
 	// on an SVG text with several lines (svg_paint_break_test.go), and fill-image
 	// and stroke-image paint a gradient on wrapped HTML text (html_text_fill_test.go).
 
-	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
-	// speech plan from the exported values and wear the implemented badge,
-	// because speech_test.go asserts each painted bar, marker and chip. No
-	// audio is played; every Note on the tab says so.
+	// Rhythm, draft sizing and MathML rows wear the experimental learning badge
+	// (experimentalLearning above) rather than exported.
 
-	// MathML layout (tab_mathml.go)
-	"math-depth": true,
-	"math-shift": true,
-	"math-style": true,
+	// Speech & aural (tab_speech.go): all 19 properties are drawn as a visual
+	// speech plan from the exported values, and each box has a Play button that
+	// says the plan through the machine's own voice (speech_session.go). They
+	// wear the implemented badge because speech_test.go asserts each painted bar,
+	// marker and chip and speech_play_test.go asserts what each Play button plays.
 }
 
-// rowStatus is the badge of a row: the catalog status, lowered to exported when
+// rowStatus is the badge of a row: experimental learning for the rows in
+// experimentalLearning, otherwise the catalog status, lowered to exported when
 // the engine only exports the property without host behavior, or to partial
 // when the window painter does not draw the property.
 func (a *App) rowStatus(name string) string {
+	if experimentalLearning[name] {
+		return StatusExperimentalLearning
+	}
+
 	st, _ := a.cat.Status(name)
 	if st == StatusImplemented {
 		if exportedOnly[name] {

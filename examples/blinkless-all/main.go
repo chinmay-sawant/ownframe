@@ -29,6 +29,7 @@ func main() {
 	web := flag.String("web", "", "serve the page at this address (for example 127.0.0.1:8099) instead of opening a window; GET /frame.png returns the picture")
 	snapshot := flag.String("snapshot", "", "window mode only: also serve a picture of the window as it is now at this loopback address (for example 127.0.0.1:8099); GET /frame.png returns it and / shows it")
 	perf := flag.Bool("perf", false, "enable performance counters (and /debug/state + /debug/pprof/* in -web mode)")
+	debugAddr := flag.String("debug-addr", "", "window mode only: serve /debug/state, /debug/frame.png and /debug/pprof/* on this loopback address (needs -tags ownframe_debug; add -perf for frame numbers)")
 	flag.Parse()
 
 	if *demo {
@@ -40,13 +41,13 @@ func main() {
 		return
 	}
 
-	if err := run(*width, *height, *tab, *pngOut, *web, *snapshot, *perf); err != nil {
+	if err := run(*width, *height, *tab, *pngOut, *web, *snapshot, *debugAddr, *perf); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(width, height int, tab, pngOut, web, snapshot string, perf bool) error {
+func run(width, height int, tab, pngOut, web, snapshot, debugAddr string, perf bool) error {
 	app, err := NewApp(catalogPath())
 	if err != nil {
 		return err
@@ -106,9 +107,9 @@ func run(width, height int, tab, pngOut, web, snapshot string, perf bool) error 
 		fmt.Fprintf(os.Stderr, "blinkless-all: window snapshot at http://%s/frame.png\n", snapshot)
 	}
 
-	attachLive(page, hub)
+	attachLive(app, page, hub)
 
-	return ownframe.RunWithOptions(ctx, page, ownframe.WindowOptions{NoAudio: true, Perf: perf})
+	return ownframe.RunWithOptions(ctx, page, ownframe.WindowOptions{NoAudio: true, Perf: perf, DebugAddr: debugAddr})
 }
 
 // runDemoCommand plays the scripted session of a tab headless and writes its
@@ -167,6 +168,10 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 		Wheel: sideWheel(page),
 		Click: a.tabClick(page),
 	})
+	page.AddHandlers(a.mediaHandlers(page))
+
+	// The tick moves the speech playhead and the audio progress bar while a clip plays; it does nothing otherwise.
+	page.SetTick(a.pageTick(page))
 
 	if err = page.Redraw(ctx); err != nil {
 		return nil, err
@@ -178,6 +183,18 @@ func (a *App) NewPage(ctx context.Context, tab string, width, height int) (*ownf
 func (a *App) tabClick(page *ownframe.Page) func(context.Context, ownframe.Box) error {
 	return func(ctx context.Context, b ownframe.Box) error {
 		if handled, err := a.handleScrollAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleSpeechAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleAudioAction(ctx, page, b.Action); handled || err != nil {
+			return err
+		}
+
+		if handled, err := a.handleVideoAction(ctx, page, b.Action); handled || err != nil {
 			return err
 		}
 

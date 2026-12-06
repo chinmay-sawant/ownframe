@@ -1,6 +1,6 @@
 # blinkless-all
 
-One window for every implemented CSS property in the catalog. Twelve hand-built
+One window for every implemented CSS property in the catalog. Thirteen hand-built
 tabs hold 150 properties: the ones that needed a custom example, mostly the
 v0.1.14 draft properties. Generated
 tabs hold the remaining implemented properties, grouped by area (layout and
@@ -42,7 +42,8 @@ covers.
 | Scroll and scrollbars | 34 |
 | SVG fill and stroke | 20 |
 | Speech and aural | 19 |
-| Rhythm and line grid | 9 |
+| Block step | 5 |
+| Line grid and line step | 4 |
 | Draft sizing and values | 4 |
 | MathML layout | 3 |
 | Generated tabs (`all-*`) | the other implemented properties |
@@ -54,10 +55,13 @@ The badge on a row says what you can see, not only what the catalog says:
 - **implemented**: the picture or behavior in the window shows the property, and a
   test checks it.
 - **exported**: blinkless parses the property and exports it on `Box.Declared`, but
-  nothing in the window acts on it. Only a few rows stay here (see `exportedOnly` in
-  `status.go`): the rhythm and line-grid
-  family, `min-intrinsic-sizing`, `frame-sizing`, the MathML properties and a few
-  scroll properties.
+  nothing in the window acts on it. Only a few scroll properties stay here (see
+  `exportedOnly` in `status.go`).
+- **experimental learning**: the 16 properties of the rhythm and line grid, draft sizing
+  and MathML tabs (`experimentalLearning` in `status.go`). Each row draws a picture of what
+  the property does, from the exported values (`flex-line-count` from real engine layout),
+  and the examples are still being worked out, so the rows are not counted as implemented
+  or exported.
 - **partial**: the engine lays the property out but the window painter does not draw it.
 
 Two tabs show a property by drawing a picture from the exported values:
@@ -68,12 +72,82 @@ Two tabs show a property by drawing a picture from the exported values:
   stroke repeat, size, position and origin longhands (tiles of a gradient paint). Each
   row shows a control picture next to the property picture, with a thin black line at
   the shape's true edge where the alignment matters.
-- **Speech and aural** (`tab_speech.go`, `speech_plan.go`, `speech_view.go`): the
-  window plays no audio. Each row draws the speech plan, a timeline of pause, cue and
-  rest bars around the spoken text with meters for pitch, rate, volume, balance and
-  stress, from the engine's exported values. The millisecond, hertz and percent values
-  for keywords such as `strong` or `fast` are this demo's own choice, listed in each
-  row's description, because CSS Speech leaves them to the implementation.
+- **Speech and aural** (`tab_speech.go`, `speech_plan.go`, `speech_view.go`,
+  `speech_script.go`, `speech_mix.go`, `speech_backends.go`, `speech_session.go`): each
+  row draws the speech plan from the engine's exported values (a timeline of pause, cue
+  and rest bars around the spoken text, with meters for pitch, rate, volume, balance and
+  stress) and every box has a **Play** button that says it aloud. No microphone or voice
+  input is involved. The millisecond, hertz and percent values for keywords such as
+  `strong` or `fast` are this demo's own choice, listed in each row's description,
+  because CSS Speech leaves them to the implementation. See "Speech on your machine".
+
+### Speech on your machine
+
+The tab finds the voice of the machine it runs on and shows which one in a line above
+each row. If none is found the line says what to install and the Play buttons stay grey.
+
+| System | Speaks with | Plays with | To install |
+| --- | --- | --- | --- |
+| Linux | **espeak-ng** (or `espeak`) | `paplay`, `pw-play`, `aplay` or `ffplay` | `sudo apt install espeak-ng pulseaudio-utils` |
+| Windows | **System.Speech (SAPI)** through PowerShell | WPF `MediaPlayer` (`Media.SoundPlayer` as the fallback) | nothing |
+| macOS | **say** | `afplay` | nothing |
+| WSL (no `espeak-ng`) | **Windows SAPI** through `powershell.exe` of the Windows side | Windows WPF `MediaPlayer` | nothing; sound comes out of Windows |
+| Android | not wired: needs the `TextToSpeech` bridge in `examples/android-host` | | |
+
+The engine only turns words into audio. The demo mixes the rest itself so it sounds the
+same everywhere: pause and rest are silence (a tick marks the clip's start and end when
+there is a gap), a cue is a tone, `voice-volume` is a gain, `voice-balance` pans the voice
+between the two channels, `speak` and `speak-as` choose the words, and `voice-duration`
+asks the engine again at the rate that fits. The engine applies `voice-rate`,
+`voice-pitch`, `voice-stress` and `voice-family`; `voice-range` only has an effect on
+macOS. While a clip plays, its box is outlined and a red playhead sweeps across it, on
+the same time ruler as the bars (the playhead follows how long each step really sounds,
+not the nominal length the plan draws). The row's status line says what is happening:
+"Preparing the voice ...", "Playing: ... Voice: <the voice that spoke>. Saying: <the
+words handed to the voice>", "Finished", "Cannot play: ..." or "Nothing to play: ...", so
+a press never looks dead and `speak-as` and `voice-family` can be checked by reading the
+words and the voice name. The voice-balance row has a **Check L/R** button that says
+"Left" in the left speaker and "Right" in the right one, to tell a stereo machine from a
+mono one before judging the balance. `voice-family` tries its entries in order: a quoted
+name that is not installed falls through to the next entry (such as `female`), not to the
+default voice. The Play button of a
+skipped element (`speak: never`) is silent on purpose. In `-web` mode the sound plays on
+the machine that runs the server. To speak through this machine's real voice without the
+window, run `OWNFRAME_SPEECH_LIVE=1 go test -run TestSpeechLive -v ./examples/blinkless-all`.
+
+### Audio player and Video player
+
+Two tabs at the end hold no CSS properties. They show that a page can run a real media
+player with no audio or video element.
+
+The **Audio player** tab (`tab_audio.go`, `audio_session.go`, `audio_tick.go`) plays one
+bundled clip, "3 AM Echoes" by btahir from the CC0 Open Lo-Fi collection (the file is
+`assets/audio/3-am-echoes.mp3`, 1.1 MB, the same track `examples/spotify-player` ships; the
+tab shows the title, creator, license and source). It decodes and plays through
+`examples/music` on the Ebiten audio context. Play and Pause, Stop (rewinds), a volume
+control in 10 percent steps, an elapsed and total time, a progress bar and a status line are
+all there. While the clip plays the page tick resizes the progress fill in place with
+`ownframe.Fill`, with no layout each frame, and rewrites the time and status text with
+`PatchElement` when the text changes (at most once a second). The status line says what
+is happening: "Decoding ...", "Playing ...", "Paused at ...", "Stopped.", "Finished." and
+"No audio output on this machine (...). Nothing was played." when no audio context can be
+made. If the player says it is playing but the position has not moved for two seconds, the
+line says the audio device may not be open.
+
+The window of this example is opened with `NoAudio`, so it starts silently on a machine with
+no sound device (the Speech tab plays through the machine's own commands and needs no
+context). The Audio player tab creates the 48 kHz context the first time Play is pressed.
+Ebiten opens the device on the next frame, and a machine with no sound device ends the
+window then. In `-web` mode `Serve` creates the context itself. `ownframe` has no audio API:
+`Page.SetAudio` only stores a clip for the `-web` preview and plays nothing in a window.
+
+The **Video player** tab plays a bundled MPEG-1 clip decoded in the example. It is
+example-side only, with no `<video>` element.
+
+`go test -run Audio ./examples/blinkless-all` plays the tab against a fake voice and a fake
+audio context, so it needs no sound card. It checks the painted fill width in the display
+list: playing moves the bar, pause holds it, stop rewinds it, and a machine with no audio
+context gets a clear status.
 
 Each tab button loads a page that holds only that tab's section. The other
 sections are not in the document, so nothing of them is laid out or painted.
@@ -98,7 +172,7 @@ functions (`nav_focus.go`, `read_order.go`, `motion_host.go`, `frag_host.go`)
 that the tests call without a window. On the Navigation and UI tab the examples are live: arrow keys and on-screen buttons move focus, carets blink, fields take typing, sliders drag, the mock window drags and the image frames cycle (`nav_session.go`, `nav_draw.go`). `-tab nav -demo -demo-out DIR` plays a scripted session without a window and writes one PNG per step. A row stays `partial` in the catalog
 until its behavior is checked by hand in the window.
 
-Files: `app.go`, `catalog.go`, `page.go`, `tabs.go` and `main.go` are the shell.
+Files: `app.go`, `catalog.go`, `page.go`, `tabs.go` and `main.go` are the shell. The page chrome (document, title bar, header counts, tab bar, section and rows) is written in `tmpl/*.html` and compiled by `cmd/ownframegen` into `page_gen.go`; after editing a template run `go generate ./examples/blinkless-all`.
 Each tab has a `tab_<id>.go` and its own host and test files.
 
 `-web ADDR` also has the live sessions (`web_live.go`): hover, click, key and

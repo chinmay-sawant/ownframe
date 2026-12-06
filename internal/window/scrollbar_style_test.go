@@ -150,3 +150,32 @@ func TestScrollbarGutterInsets(t *testing.T) {
 		t.Fatalf("insets = (%d, %d), want (%d, %d)", left, right, scrollbarThinThickness, scrollbarThinThickness)
 	}
 }
+
+func TestViewportDeclaredStopsAtBody(t *testing.T) {
+	box := func(tag, prop, val string) layout.Box {
+		b := layout.Box{Tag: tag}
+		if prop != "" {
+			b.Declared = map[string]string{prop: val}
+		}
+
+		return b
+	}
+
+	for _, tc := range []struct {
+		name  string
+		boxes []layout.Box
+		want  string
+	}{
+		{"html wins over body", []layout.Box{box("#document", "", ""), box("html", "scrollbar-width", "thin"), box("body", "scrollbar-width", "none")}, "thin"},
+		{"body when html has none", []layout.Box{box("html", "", ""), box("body", "scrollbar-width", "none"), box("div", "scrollbar-width", "thin")}, "none"},
+		{"a descendant of body does not count", []layout.Box{box("html", "", ""), box("body", "", ""), box("div", "scrollbar-width", "thin")}, ""},
+		{"untagged root when there is no body", []layout.Box{box("", "scrollbar-width", "thin"), box("div", "", "")}, "thin"},
+		{"untagged root before body is the fallback", []layout.Box{box("", "scrollbar-width", "thin"), box("body", "", "")}, "thin"},
+		{"upper-case tags", []layout.Box{box("HTML", "scrollbar-width", "thin")}, "thin"},
+		{"nothing declared", []layout.Box{box("html", "", ""), box("body", "", "")}, ""},
+	} {
+		if got := viewportDeclared(tc.boxes, "scrollbar-width"); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

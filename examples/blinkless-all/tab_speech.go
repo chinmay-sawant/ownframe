@@ -7,10 +7,6 @@ import (
 	"strings"
 )
 
-// noAudio ends every Note of this tab. The engine exports the speech values
-// and the host draws them as a plan; no sound is produced.
-const noAudio = " The picture is a visual speech plan drawn from the exported values; ownframe plays no audio."
-
 // speechCase is one example in a row: a sample element with a style, the
 // views of its plan, and optionally a nested child.
 type speechCase struct {
@@ -27,107 +23,130 @@ type speechCase struct {
 	// silent for it and speak: always speaks it anyway.
 	Hidden bool
 	Views  []speechView
+	// Scale is how many pixels one millisecond of sound is wide in the views,
+	// so the playhead moves with the bars. Zero is the timeline's speechPxPerMs.
+	Scale float64
 }
 
 // speechTab is the "Speech and aural CSS" tab: 19 properties. The engine
-// exports their values; this tab draws them as a visual speech plan.
-func speechTab() Tab {
-	return Tab{ID: "speech", Title: "Speech and aural", Props: []Prop{
+// exports their values; this tab draws them as a visual speech plan and its
+// Play buttons say the plan through the voice of the machine (sp).
+func speechTab(sp *speechSession) Tab {
+	t := Tab{ID: "speech", Title: "Speech and aural", Props: []Prop{
 		{Name: "cue",
 			Covers: []string{"cue-before", "cue-after"},
 			Note: "Plays an audio file before and after the element; the shorthand sets cue-before and cue-after, and one value is used for both. Neither inherits." +
-				noAudio,
+				listenNote,
 			Description: "cue: <'cue-before'> <'cue-after'>?  with each cue as url(...) [decibels] or none. The bar height shows the cue volume: 1 px per dB around a 12 px bar.",
 			Validate: "In each box the amber bar is a cue. Control: no cue, no bar. cue:url(in.wav) -6dB url(out.wav): a short low bar before the text and a full bar after. The cue-before and cue-after boxes light only their own side. " +
 				"cue:url(beep.wav) puts the same cue on both sides. In the last box the nested child has no cue because cue does not inherit.",
-			Demo: demoSpeechRow("cue", []string{"cue", "cue-before", "cue-after"})},
+			Demo: demoSpeechRow(sp, "cue", []string{"cue", "cue-before", "cue-after"})},
 		{Name: "pause",
 			Covers: []string{"pause-before", "pause-after"},
 			Note: "Silence outside the cues, before and after the element; the shorthand sets pause-before and pause-after. Neither inherits." +
-				noAudio,
+				listenNote,
 			Description: "pause: <'pause-before'> <'pause-after'>?  with each value a time, or none, x-weak, weak, medium, strong, x-strong. Keywords are drawn as 0, 250, 500, 750, 1000 and 1250 ms.",
 			Validate: "Grey bars are pauses. Control: no gap. pause:200ms strong: a 10 px bar before (200 ms) and a 50 px bar after (strong = 1000 ms; the ruler is 50 px per second). " +
 				"pause-before:x-strong and pause-after:weak each draw one side. pause:1s gives the same 50 px on both sides. The nested child in the second box keeps no pause, since pause does not inherit.",
-			Demo: demoSpeechRow("pause", []string{"pause", "pause-before", "pause-after"})},
+			Demo: demoSpeechRow(sp, "pause", []string{"pause", "pause-before", "pause-after"})},
 		{Name: "rest",
 			Covers: []string{"rest-before", "rest-after"},
 			Note: "Silence inside the cues, hugging the spoken text; the shorthand sets rest-before and rest-after. Neither inherits." +
-				noAudio,
+				listenNote,
 			Description: "rest: <'rest-before'> <'rest-after'>?  with the same values as pause. Blue bars are rests.",
 			Validate: "Blue bars are rests. rest:100ms weak: a 5 px bar before and a 25 px bar after. rest-before:medium and rest-after:500ms draw one side. " +
 				"The last box sets pause, cue and rest together so you can read the speaking order: pause (grey) outside, cue (amber) next, rest (blue) closest to the text. The nested child has no rest.",
-			Demo: demoSpeechRow("rest", []string{"rest", "rest-before", "rest-after"})},
+			Demo: demoSpeechRow(sp, "rest", []string{"rest", "rest-before", "rest-after"})},
 		{Name: "speak",
 			Note: "Chooses whether the element is spoken at all: auto follows the screen, never skips it and its descendants, always speaks it even when it is hidden. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "speak: auto | never | always. A skipped element also drops its pauses, rests and cues from the plan.",
 			Validate: "Green chip with a dark text = spoken; red chip with struck-through grey text = skipped. Control (auto, visible): spoken. speak:never: skipped, and the timeline has no bars. " +
 				"Two boxes are hidden on screen with visibility:hidden: auto stays silent, always still speaks. In the last box the parent is never but the nested child sets always, so the child is spoken.",
-			Demo: demoSpeechRow("speak", []string{"speak"})},
+			Demo: demoSpeechRow(sp, "speak", []string{"speak"})},
 		{Name: "speak-as",
 			Note: "Chooses how text is pronounced: spell words out letter by letter, read numbers digit by digit, and name or drop punctuation. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "speak-as: normal | spell-out || digits || [ literal-punctuation | no-punctuation ]. The chips are what a speech engine would say for the sentence \"" + speechSpeakAsText + "\".",
 			Validate: "Read the chips left to right. normal: words, the number as one value (5,550,142) and a grey pause chip for each mark. spell-out: yellow letters C A L L and O K. digits: pink digits 5 5 5 0 1 4 2. " +
 				"literal-punctuation: purple chips name the comma and exclamation mark. no-punctuation: no pause chips at all. The last box inherits spell-out digits into its nested child.",
-			Demo: demoSpeechRow("speak-as", []string{"speak-as"})},
+			Demo: demoSpeechRow(sp, "speak-as", []string{"speak-as"})},
 		{Name: "voice-family",
 			Note: "Lists the voices to try, first choice first: quoted names, or generic voices such as female or old male 2; preserve keeps the voice in use. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-family: [ <name> | <generic-voice> ]# | preserve. Each chip is one entry; the first has the heavy outline.",
 			Validate: "One chip per entry, numbered in order. 'Announcer', female 2: an indigo named voice first, a pink generic voice as fallback. old male 3 is blue. preserve is a single yellow chip. " +
 				"Control shows the host default. The nested child in the last box shows the same chips because voice-family inherits.",
-			Demo: demoSpeechRow("voice-family", []string{"voice-family"})},
+			Demo: demoSpeechRow(sp, "voice-family", []string{"voice-family"})},
 		{Name: "voice-balance",
 			Note: "Places the voice between the left and right speaker: -100 is all left, 0 centre, 100 all right; leftwards and rightwards shift 20 from the inherited value. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-balance: <number> | left | center | right | leftwards | rightwards. The marker sits on a left to right track; the two meters are the gain each channel keeps.",
 			Validate: "Control: marker in the middle, both channels 100%. left: marker at the far left, right channel 0%. -40: marker left of centre, right channel 60%. 70: marker right, left channel 30%. " +
 				"leftwards and rightwards sit 20 either side of centre. The nested child in the last box has the same marker: it inherits.",
-			Demo: demoSpeechRow("voice-balance", []string{"voice-balance"})},
+			Demo: demoSpeechRow(sp, "voice-balance", []string{"voice-balance"})},
 		{Name: "voice-duration",
 			Note: "Sets how long the element's text takes to speak, whatever the voice-rate. auto leaves the length to the rate. Does not inherit." +
-				noAudio,
+				listenNote,
 			Description: "voice-duration: auto | <time>. The grey bar is the text at normal rate; the blue bar is this plan, both at 100 px per second.",
 			Validate: "Control (auto): both bars are 1360 ms (17 characters at 80 ms). voice-duration:2s stretches the blue bar to 200 px; 400ms shrinks it to 40 px; the grey bar never moves. " +
 				"voice-duration:1s with voice-rate:fast still ends at 1000 ms, because the duration wins over the rate. The nested child of the last box is back to auto: it does not inherit.",
-			Demo: demoSpeechRow("voice-duration", []string{"voice-duration"})},
+			Demo: demoSpeechRow(sp, "voice-duration", []string{"voice-duration"})},
 		{Name: "voice-pitch",
 			Note: "Sets the base pitch of the voice, as a keyword, an offset in Hz, semitones or percent, or an absolute frequency. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-pitch: <frequency> && absolute | [ x-low | low | medium | high | x-high ] || [ <frequency> | <semitones> | <percentage> ]. Keywords are 100, 150, 200, 260 and 340 Hz; +2st multiplies by 2^(2/12); 20% scales by 1.2.",
 			Validate: "The violet bar ends at the pitch on a 0 to 400 Hz scale. Control: grey 200 Hz (medium). x-low 100 Hz, high 260 Hz, 220Hz absolute 220 Hz, medium +4st about 252 Hz, low 50% 225 Hz. " +
 				"The nested child in the last box has the same bar: it inherits.",
-			Demo: demoSpeechRow("voice-pitch", []string{"voice-pitch"})},
+			Demo: demoSpeechRow(sp, "voice-pitch", []string{"voice-pitch"})},
 		{Name: "voice-range",
 			Note: "Sets how far the pitch may wander around voice-pitch: a wide range is lively, a narrow one monotone. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-range: same grammar as voice-pitch. Keywords are 20, 50, 100, 150 and 200 Hz of spread. The pale band is the range, centred on the pitch bar's end.",
 			Validate: "The pale violet band is the range. Control: grey 100 Hz band. voice-range:x-low is a narrow 20 Hz band, high is 150 Hz wide, 60Hz absolute is 60 Hz, medium +50% is 150 Hz. " +
 				"With voice-pitch:high the band sits further right. The nested child in the last box has the same band: it inherits.",
-			Demo: demoSpeechRow("voice-range", []string{"voice-range", "voice-pitch"})},
+			Demo: demoSpeechRow(sp, "voice-range", []string{"voice-range", "voice-pitch"})},
 		{Name: "voice-rate",
 			Note: "Sets the speaking speed; the text takes less time at a higher rate. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-rate: [ normal | x-slow | slow | medium | fast | x-fast ] || <percentage>. Keywords are x0.5, x0.75, x1, x1.5 and x2; a percentage scales the keyword, so fast 120% is x1.8.",
 			Validate: "The meter shows the speed multiplier and the blue bar is how long the 17 character text takes (1360 ms at x1). x-slow doubles the bar to 2720 ms, fast cuts it to 907 ms, x-fast to 680 ms, " +
 				"fast 120% to 756 ms, 80% grows it to 1700 ms. The grey bar never moves. The nested child in the last box has the same rate and the same bar length for its own text.",
-			Demo: demoSpeechRow("voice-rate", []string{"voice-rate"})},
+			Demo: demoSpeechRow(sp, "voice-rate", []string{"voice-rate"})},
 		{Name: "voice-stress",
 			Note: "Sets how strongly accents are placed in the speech: none flat, reduced soft, normal, moderate or strong emphasis. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-stress: normal | strong | moderate | none | reduced. The bar is the accent height (none 0 to strong 4) and the word is styled to match.",
 			Validate: "The bar grows with the stress: none 4 px, reduced 10, normal 16, moderate 22, strong 28. The word turns pale grey for none, small grey for reduced, bold for moderate and large bold for strong. " +
 				"The control (unset) draws a grey normal bar. The nested child in the last box has the same bar: it inherits.",
-			Demo: demoSpeechRow("voice-stress", []string{"voice-stress"})},
+			Demo: demoSpeechRow(sp, "voice-stress", []string{"voice-stress"})},
 		{Name: "voice-volume",
 			Note: "Sets how loud the voice is: silent, a keyword from x-soft to x-loud, and an optional decibel offset. Inherits." +
-				noAudio,
+				listenNote,
 			Description: "voice-volume: silent | [ x-soft | soft | medium | loud | x-loud ] || <decibel>. Keywords are 20, 40, 60, 80 and 100 percent of full scale; every dB adds or removes 2 percent.",
 			Validate: "The meter fills to the volume: silent 0, x-soft 40 px of the 200 px track, loud 160 px (amber), x-loud full width (red), medium -6dB 96 px, +6dB alone 144 px. The control is a grey medium meter at 120 px. " +
 				"The nested child in the last box has the same meter: it inherits.",
-			Demo: demoSpeechRow("voice-volume", []string{"voice-volume"})},
+			Demo: demoSpeechRow(sp, "voice-volume", []string{"voice-volume"})},
 	}, Head: func() string { return navHeadCSS + speechViewCSS }}
+
+	// Every row says what its Play button makes of the property and how to
+	// check it by ear, after what the picture shows.
+	for i := range t.Props {
+		name := t.Props[i].Name
+		t.Props[i].Description += speechHeard[name]
+		t.Props[i].Validate += speechListen[name]
+	}
+
+	return t
+}
+
+// scale is the width of a millisecond of sound in the views of the case.
+func (c speechCase) scale() float64 {
+	if c.Scale > 0 {
+		return c.Scale
+	}
+
+	return speechPxPerMs
 }
 
 func (c speechCase) text() string {
@@ -176,7 +195,7 @@ func speechPlans(c speechCase, m navModel) (plan speechPlan, child *speechPlan, 
 
 // speechCaseHTML is one case's caption, sample and views, drawn from the
 // plans the engine exported for it.
-func speechCaseHTML(c speechCase, m navModel) string {
+func speechCaseHTML(c speechCase, m navModel, sp *speechSession) string {
 	plan, child, ok := speechPlans(c, m)
 	if !ok {
 		return resLine("box %q missing", c.ID)
@@ -184,21 +203,24 @@ func speechCaseHTML(c speechCase, m navModel) string {
 
 	var b strings.Builder
 
-	fmt.Fprintf(&b, `<div class="sp-case"><div class="sp-cap">%s</div>%s`, html.EscapeString(c.Title), speechSource(c))
+	fmt.Fprintf(&b, `<div id="%s-case" class="sp-case"><div class="sp-cap"><div class="sp-captxt">%s</div>%s</div>%s`,
+		c.ID, html.EscapeString(c.Title), speechPlayButton(c.ID, "Play", sp), speechSource(c))
 
 	for _, v := range c.Views {
 		b.WriteString(v(c.ID, plan))
 	}
 
 	if child != nil {
-		b.WriteString(`<div class="sp-sub">The nested child, from its own exported values:</div>`)
+		b.WriteString(`<div class="sp-sub"><div class="sp-captxt">The nested child, from its own exported values:</div>` +
+			speechPlayButton(c.ID+"-child", "Play child", sp) + `</div>`)
 
 		for _, v := range c.Views {
 			b.WriteString(v(c.ID+"-child", *child))
 		}
 	}
 
-	b.WriteString(`</div>`)
+	// The playhead: a red line that sweeps across the case while its sound plays.
+	fmt.Fprintf(&b, `<div id="%s-head" class="sp-head"></div></div>`, c.ID)
 
 	return b.String()
 }
@@ -218,7 +240,7 @@ func speechLayout(ctx context.Context, cases []speechCase) (navModel, error) {
 
 // speechRowHTML is a whole row: every case, then one readout of the exported
 // values the cases were drawn from.
-func speechRowHTML(cases []speechCase, props []string) string {
+func speechRowHTML(cases []speechCase, props []string, sp *speechSession) string {
 	m0, err := speechLayout(context.Background(), cases)
 	if err != nil {
 		return "<p>layout failed: " + html.EscapeString(err.Error()) + "</p>"
@@ -226,8 +248,10 @@ func speechRowHTML(cases []speechCase, props []string) string {
 
 	var b strings.Builder
 
+	b.WriteString(speechStatusHTML(cases[0].ID, sp))
+
 	for _, c := range cases {
-		b.WriteString(speechCaseHTML(c, m0))
+		b.WriteString(speechCaseHTML(c, m0, sp))
 	}
 
 	return navShow(b.String(), func(m navModel) string {
@@ -265,13 +289,85 @@ func speechReadout(c speechCase, m navModel, props []string) string {
 	return out
 }
 
-func demoSpeechRow(row string, props []string) func() string {
-	return func() string { return speechRowHTML(speechCases()[row], props) }
+func demoSpeechRow(sp *speechSession, row string, props []string) func() string {
+	return func() string { return speechRowHTML(speechCases()[row], props, sp) }
+}
+
+// speechPlayButton is the Play button of the sample element or nested child
+// with that id. It is grey when the machine has no voice.
+func speechPlayButton(id, label string, sp *speechSession) string {
+	class := "sp-play"
+	if !sp.Ready() {
+		class += " sp-play-off"
+	}
+
+	return fmt.Sprintf(`<div id="%s-play" class="%s" data-action="%s%s">%s</div>`, id, class, speechPrefix, id, label)
+}
+
+// speechBalanceFirst is the first example of the voice-balance row, which also
+// carries the stereo check button.
+const speechBalanceFirst = "sp-bal-0"
+
+// speechStatusHTML is the line above the first box of a row: the voice found
+// on this machine and the button that stops it. id is the first box of the row.
+func speechStatusHTML(id string, sp *speechSession) string {
+	stereo := ""
+	if id == speechBalanceFirst {
+		stereo = fmt.Sprintf(`<div id="%s-stereo" class="sp-play" data-action="%s:%s">Check L/R</div>`, id, speechStereoAction, id)
+	}
+
+	return fmt.Sprintf(`<div class="sp-status"><div id="%s-engine" class="sp-engine">%s</div>%s`+
+		`<div id="%s-stop" class="sp-play sp-stop" data-action="%s:%s">Stop</div></div>`,
+		id, html.EscapeString(sp.Status()), stereo, id, speechStopAction, id)
 }
 
 // speechCases are the examples of every row, by property name. The first case
 // of a row is the control, with the property unset.
 func speechCases() map[string][]speechCase {
+	rows := speechCaseTable()
+
+	for row, cases := range rows {
+		for i := range cases {
+			if cases[i].Text == "" {
+				cases[i].Text = speechPhrase(row)
+			}
+		}
+	}
+
+	return rows
+}
+
+// speechPhrases is the short sample every row says, by property name. Each is
+// 17 characters, like speechSampleText, so every row keeps the 1360 ms of text
+// its numbers and descriptions are written for. A row says one phrase in all its
+// boxes, so the boxes differ only in the property under test.
+//
+//nolint:gochecknoglobals // read-only text table of the demo
+var speechPhrases = map[string]string{
+	"cue":            "Dinner is served.",
+	"pause":          "On your marks, go",
+	"rest":           "Breathe in, relax",
+	"speak":          "The door is open.",
+	"voice-family":   "Good morning, all",
+	"voice-balance":  "Hello, over here!",
+	"voice-duration": "Time waits for us",
+	"voice-pitch":    "How high can I go",
+	"voice-range":    "Up and down again",
+	"voice-rate":     "The fox ran away.",
+	"voice-stress":   "I never said that",
+	"voice-volume":   "Is this loud now?",
+}
+
+// speechPhrase is the sample of a row, speechSampleText for a row with no phrase of its own.
+func speechPhrase(row string) string {
+	if p, ok := speechPhrases[row]; ok {
+		return p
+	}
+
+	return speechSampleText
+}
+
+func speechCaseTable() map[string][]speechCase {
 	tl := []speechView{speechTimelineView}
 
 	return map[string][]speechCase{
@@ -334,11 +430,11 @@ func speechCases() map[string][]speechCase {
 				Views: []speechView{speechBalanceView}},
 		},
 		"voice-duration": {
-			{ID: "sp-dur-0", Title: "control: voice-duration unset (auto)", Views: []speechView{speechLengthView}},
-			{ID: "sp-dur-1", Title: "voice-duration:2s", Style: "voice-duration:2s", Views: []speechView{speechLengthView}},
-			{ID: "sp-dur-2", Title: "voice-duration:400ms", Style: "voice-duration:400ms", Views: []speechView{speechLengthView}},
-			{ID: "sp-dur-3", Title: "voice-duration:1s; voice-rate:fast  (duration wins)", Style: "voice-duration:1s;voice-rate:fast", Views: []speechView{speechLengthView}},
-			{ID: "sp-dur-4", Title: "voice-duration:2s with a nested child (not inherited)", Style: "voice-duration:2s", Child: true, Views: []speechView{speechLengthView}},
+			{ID: "sp-dur-0", Title: "control: voice-duration unset (auto)", Scale: speechDurPxPerMs, Views: []speechView{speechLengthView}},
+			{ID: "sp-dur-1", Title: "voice-duration:2s", Style: "voice-duration:2s", Scale: speechDurPxPerMs, Views: []speechView{speechLengthView}},
+			{ID: "sp-dur-2", Title: "voice-duration:400ms", Style: "voice-duration:400ms", Scale: speechDurPxPerMs, Views: []speechView{speechLengthView}},
+			{ID: "sp-dur-3", Title: "voice-duration:1s; voice-rate:fast  (duration wins)", Style: "voice-duration:1s;voice-rate:fast", Scale: speechDurPxPerMs, Views: []speechView{speechLengthView}},
+			{ID: "sp-dur-4", Title: "voice-duration:2s with a nested child (not inherited)", Style: "voice-duration:2s", Child: true, Scale: speechDurPxPerMs, Views: []speechView{speechLengthView}},
 		},
 		"voice-pitch": {
 			{ID: "sp-pitch-0", Title: "control: voice-pitch unset", Views: []speechView{speechPitchView}},
@@ -358,12 +454,12 @@ func speechCases() map[string][]speechCase {
 			{ID: "sp-range-5", Title: "voice-range:low with a nested child", Style: "voice-range:low", Child: true, Views: []speechView{speechPitchView}},
 		},
 		"voice-rate": {
-			{ID: "sp-rate-0", Title: "control: voice-rate unset", Views: []speechView{speechRateView, speechLengthView}},
-			{ID: "sp-rate-1", Title: "voice-rate:x-slow", Style: "voice-rate:x-slow", Views: []speechView{speechRateView, speechLengthView}},
-			{ID: "sp-rate-2", Title: "voice-rate:fast", Style: "voice-rate:fast", Views: []speechView{speechRateView, speechLengthView}},
-			{ID: "sp-rate-3", Title: "voice-rate:x-fast", Style: "voice-rate:x-fast", Views: []speechView{speechRateView, speechLengthView}},
-			{ID: "sp-rate-4", Title: "voice-rate:fast 120%", Style: "voice-rate:fast 120%", Views: []speechView{speechRateView, speechLengthView}},
-			{ID: "sp-rate-5", Title: "voice-rate:80% with a nested child", Style: "voice-rate:80%", Child: true, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-0", Title: "control: voice-rate unset", Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-1", Title: "voice-rate:x-slow", Style: "voice-rate:x-slow", Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-2", Title: "voice-rate:fast", Style: "voice-rate:fast", Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-3", Title: "voice-rate:x-fast", Style: "voice-rate:x-fast", Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-4", Title: "voice-rate:fast 120%", Style: "voice-rate:fast 120%", Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
+			{ID: "sp-rate-5", Title: "voice-rate:80% with a nested child", Style: "voice-rate:80%", Child: true, Scale: speechDurPxPerMs, Views: []speechView{speechRateView, speechLengthView}},
 		},
 		"voice-stress": {
 			{ID: "sp-stress-0", Title: "control: voice-stress unset", Views: []speechView{speechStressView}},

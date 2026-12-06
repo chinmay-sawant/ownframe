@@ -561,7 +561,7 @@ func TestSpeechPicturesChangeWithTheValue(t *testing.T) {
 		}
 
 		page, err := ownframe.New(ownframe.Config{
-			HTML:  navHeadCSS + speechViewCSS + speechCaseHTML(c, m),
+			HTML:  navHeadCSS + speechViewCSS + speechCaseHTML(c, m, newSpeechSession(speechRealEnv())),
 			Width: 700, Height: 420,
 		})
 		if err != nil {

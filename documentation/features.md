@@ -67,7 +67,7 @@ These stay out of 1.0. Do not plan them as library work for this tag:
 - video
 - canvas
 - WebGL
-- `<audio>` as HTML (`Run`, `BindMobile`, and `Serve` still create an Ebiten audio context for Go playback)
+- `<audio>` as HTML and any library audio API. `Run`, `BindMobile`, and `Serve` still create an Ebiten audio context for Go playback, and `Page.SetAudio` only stores one clip for the `-web` preview to serve at `GET /audio`; it plays nothing in a native window
 
 ## Screen paint
 
@@ -320,7 +320,7 @@ These Electron pieces are not in this branch. The scan that listed them is [../p
 - An ownframe auto-updater, installer, and uploaded crash dump. Applications
   or their distribution channels own update checks and installation
   ([packaging.md](packaging.md#auto-update)).
-- Video, document canvas, WebGL, and a context menu were the v0.0.1 absences. The context menu shipped in v0.0.2 ([interaction.md](interaction.md)); video, document canvas, and WebGL are still out. There is no library audio API or `<audio>` element; the examples play audio through `examples/music`. `Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context. In `-web` the sound comes out of this machine, not the browser tab ([window.md](window.md)).
+- Video, document canvas, WebGL, and a context menu were the v0.0.1 absences. The context menu shipped in v0.0.2 ([interaction.md](interaction.md)); video, document canvas, and WebGL are still out. There is no library audio API or `<audio>` element; the examples play audio through `examples/music`. `Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context. In `-web` that sound comes out of this machine, not the browser tab. `Page.SetAudio` is a separate `-web` preview hook: it stores one clip for `GET /audio` and plays nothing in a native window ([window.md](window.md#audio)). The blinkless-all example's "Audio player" tab plays a bundled clip through `examples/music`, and its "Video player" tab plays a bundled MPEG-1 clip decoded in the example; both are example-side, with no `<video>` or `<audio>` element.
 - VoiceOver and TalkBack. Windows has a preview UI Automation provider
   ([accessibility-native.md](accessibility-native.md#windows-ui-automation)). Linux serves the Go tree over a live
   AT-SPI bridge, so Accerciser and Orca can inspect the window

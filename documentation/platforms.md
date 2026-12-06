@@ -138,9 +138,11 @@ registers a tick callback (`SetTick`), `Serve` runs a 60 Hz tick loop
 (`internal/web/tick_loop.go`), pushing snapshot updates and in-place tick
 patches over `/events` (with `/state` polling fallback) while a watch or tick is
 active ([hot-reload.md](hot-reload.md)). `Serve` creates the 48 kHz Ebiten audio
-context on the host machine and also serves `GET /audio` with `/state` playback
-metadata when a page publishes a clip with `SetAudio`
-(`internal/web/audio_http.go`). There is no clipboard route, no relayout when
+context on the host machine, so Go code that plays through it is heard there. It
+also serves `GET /audio` with `/state` playback metadata when a page stores a
+clip with `SetAudio`; that is a preview hook for the browser tab, not audio
+playback in a native window (`internal/web/audio_http.go`,
+[window.md](window.md#audio)). There is no clipboard route, no relayout when
 the browser tab resizes, and keys, clicks, form changes, and wheel events arrive
 from the browser page. A handler panic becomes HTTP 500.
 `Serve` writes no crash-report file.
@@ -171,10 +173,12 @@ and App Store review. None of that is in this repo.
 | Crash | report file 0600 ([crash.md](crash.md)) | panic recover and file | recover, no file | handler 500, no file |
 | Resize | window drag relayouts ([window.md](window.md)) | rotation and split relayout | browser canvas resize | no; Go layout stays at `Page.Size()` |
 
-Audio: `Run`, `BindMobile`, and `Serve` create the 48 kHz Ebiten audio context.
-In `-web`, Ebiten audio plays on the host machine, and a page can also publish a
-clip with `SetAudio` for browser playback via `GET /audio` and `/state`
-(`internal/web/audio_http.go`, [web.md](web.md), [window.md](window.md),
+Audio: `Run`, `BindMobile`, and `Serve` create the 48 kHz Ebiten audio context,
+and examples play through it with `examples/music`. There is no audio API and no
+`<audio>` element. In `-web`, that sound plays on the host machine. `SetAudio`
+only stores one clip so the `-web` browser tab can play it via `GET /audio` and
+`/state`; a native window plays nothing from it
+(`internal/web/audio_http.go`, [web.md](web.md), [window.md](window.md#audio),
 [features.md](features.md)). Drop: desktop and wasm canvas only
 ([drag-drop.md](drag-drop.md)). The window modes replay the display list or blit
 the fallback bitmap; `Serve` serves the live HTML document by default and paints

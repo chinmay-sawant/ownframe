@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"time"
@@ -42,7 +43,7 @@ func ebitenLiveSource(page *ownframe.Page) liveSource {
 
 // attachLive installs the live sessions on a window page. A non-nil hub also
 // lets the snapshot endpoint ask the window for its current picture.
-func attachLive(page *ownframe.Page, hub *snapshotHub) {
+func attachLive(app *App, page *ownframe.Page, hub *snapshotHub) {
 	sessions := liveSessions()
 	if hub != nil {
 		sessions = append(sessions, &snapshotSession{hub: hub})
@@ -56,5 +57,9 @@ func attachLive(page *ownframe.Page, hub *snapshotHub) {
 	r.reportErr = func(err error) {
 		fmt.Fprintln(os.Stderr, "blinkless-all: patch refused, the page keeps running:", err)
 	}
+	// The runner owns the page tick, which replaces the one NewPage set, so the
+	// speech playhead, the audio bar and the video picture ride on it.
+	pageTick := app.pageTick(page)
+	r.beforeFrame = func() { _ = pageTick(context.Background()) }
 	r.attach()
 }

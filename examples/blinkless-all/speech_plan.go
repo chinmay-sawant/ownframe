@@ -80,6 +80,8 @@ type speechCue struct {
 type speechVoice struct {
 	Text string
 	Kind string // named, male, female, neutral or preserve
+	// Age is child, young or old when a generic voice says so, else empty.
+	Age string
 }
 
 // speechPlan is every speech value of one element, resolved to numbers.
@@ -399,15 +401,18 @@ func speechFamily(raw string) []speechVoice {
 			continue
 		}
 
-		kind := "named"
+		kind, age := "named", ""
 
 		for _, w := range strings.Fields(strings.ToLower(item)) {
-			if w == "male" || w == "female" || w == "neutral" {
+			switch w {
+			case "male", "female", "neutral":
 				kind = w
+			case "child", "young", "old":
+				age = w
 			}
 		}
 
-		out = append(out, speechVoice{Text: item, Kind: kind})
+		out = append(out, speechVoice{Text: item, Kind: kind, Age: age})
 	}
 
 	return out
