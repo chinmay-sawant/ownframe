@@ -126,9 +126,11 @@ bundled clip, "3 AM Echoes" by btahir from the CC0 Open Lo-Fi collection (the fi
 tab shows the title, creator, license and source). It decodes and plays through
 `examples/music` on the Ebiten audio context. Play and Pause, Stop (rewinds), a volume
 control in 10 percent steps, an elapsed and total time, a progress bar and a status line are
-all there. While the clip plays the page tick resizes the progress fill in place with
-`ownframe.Fill`, with no layout each frame, and rewrites the time and status text with
-`PatchElement` when the text changes (at most once a second). The status line says what
+all there. Click the bar to jump, or drag it to scrub: a drag holds the voice and draws the
+bar from the pointer, and the voice is moved once when you let go. While the clip plays the
+page tick changes the progress fill's width with a style patch on the track (a whole pixel
+at a time, so a bar dragged backwards repaints what it leaves) and rewrites the time and
+status text with `PatchElement` when the text changes (at most once a second). The status line says what
 is happening: "Decoding ...", "Playing ...", "Paused at ...", "Stopped.", "Finished." and
 "No audio output on this machine (...). Nothing was played." when no audio context can be
 made. If the player says it is playing but the position has not moved for two seconds, the
@@ -141,8 +143,14 @@ Ebiten opens the device on the next frame, and a machine with no sound device en
 window then. In `-web` mode `Serve` creates the context itself. `ownframe` has no audio API:
 `Page.SetAudio` only stores a clip for the `-web` preview and plays nothing in a window.
 
-The **Video player** tab plays a bundled MPEG-1 clip decoded in the example. It is
-example-side only, with no `<video>` element.
+The **Video player** tab (`tab_video.go`, `video_session.go`, `video_tick.go`, `examples/video`)
+plays 16 s of Big Buck Bunny (Blender Foundation, CC BY 3.0; 320x180, 24 fps, MPEG-1 and MP2,
+1.5 MB) decoded in pure Go by `gen2brain/mpeg`. It has Play and Pause, Stop, a seek bar you
+click or drag, mute, a volume bar, the time and the frame count, with sound through the Ebiten
+audio context. Each frame goes in with `SetImage` and one `PatchElements` call. It is
+example-side only, with no `<video>` element. Both tabs end with a card that lists the CSS
+properties the player uses, read from its own stylesheet. See
+[documentation/media-players.md](../../documentation/media-players.md).
 
 `go test -run Audio ./examples/blinkless-all` plays the tab against a fake voice and a fake
 audio context, so it needs no sound card. It checks the painted fill width in the display

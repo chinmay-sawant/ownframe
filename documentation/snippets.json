@@ -125,6 +125,24 @@
     "mode": "illustration",
     "reason": "Call shape for the ChadCN quick start. Not a standalone program."
   },
+  "documentation/media-players.md#1": {
+    "mode": "body",
+    "params": "ctx context.Context, page *ownframe.Page",
+    "imports": [
+      "context",
+      "github.com/chinmay-sawant/ownframe"
+    ],
+    "after": "return nil"
+  },
+  "documentation/media-players.md#2": {
+    "mode": "body",
+    "params": "ctx context.Context, page *ownframe.Page, pngBytes []byte",
+    "imports": [
+      "context",
+      "github.com/chinmay-sawant/ownframe"
+    ],
+    "after": "return nil"
+  },
   "documentation/crash.md#1": {
     "mode": "body",
     "after": "_ = path\nreturn err",

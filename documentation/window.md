@@ -74,7 +74,7 @@ A tick callback that returns an error stops the window, and `Run` returns it. Ca
 
 `Page.SetAudio` and `SetAudioPlayback` are not a way to play sound in a window. They only store one encoded clip and a play and volume flag so the `-web` preview can serve the clip at `GET /audio` and the browser tab can play it ([web.md](web.md)). A native window ignores both.
 
-The blinkless-all example has an "Audio player" tab that plays a bundled CC0 clip through `examples/music`, with a progress bar that follows the sound, and a "Video player" tab that plays a bundled MPEG-1 clip decoded in the example. Both are example-side Go code; there is no `<video>` or `<audio>` element.
+The blinkless-all example has an "Audio player" tab that plays a bundled CC0 clip through `examples/music`, with a progress bar that follows the sound, and a "Video player" tab that plays a bundled MPEG-1 clip decoded in the example. Both are example-side Go code; there is no `<video>` or `<audio>` element. [media-players.md](media-players.md) shows how they work.
 
 ## Showing the page
 
