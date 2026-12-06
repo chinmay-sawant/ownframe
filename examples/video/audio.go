@@ -60,7 +60,7 @@ func DecodeAudio(data []byte) (*PCM, error) {
 		}
 
 		for _, v := range s.Interleaved {
-			pcm.Data = binary.LittleEndian.AppendUint16(pcm.Data, uint16(toInt16(v)))
+			pcm.Data = binary.LittleEndian.AppendUint16(pcm.Data, uint16(int32(toInt16(v))&math.MaxUint16))
 		}
 	}
 

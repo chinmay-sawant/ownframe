@@ -217,8 +217,6 @@ func (r *videoRig) fillPx(id string, c [3]float64) float64 {
 }
 
 // The two fills of the tab, as the display list stores their colours.
-//
-//nolint:gochecknoglobals // read-only colours, as the stylesheet writes them
 var (
 	videoSeekColor = [3]float64{15.0 / 255, 118.0 / 255, 110.0 / 255} // #0f766e
 	videoVolColor  = [3]float64{13.0 / 255, 148.0 / 255, 136.0 / 255} // #0d9488

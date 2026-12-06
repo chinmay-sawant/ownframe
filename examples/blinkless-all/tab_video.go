@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"html"
+	"math"
 )
 
 // Ids and actions of the Video player tab.
@@ -86,12 +87,12 @@ type videoView struct {
 
 // videoFillPx is the width in CSS px of the played part of the seek bar.
 func videoFillPx(frac float64) int {
-	return int(min(max(frac, 0), 1)*videoScreenW + 0.5)
+	return int(math.Round(min(max(frac, 0), 1) * videoScreenW))
 }
 
 // videoVolPx is the width in CSS px of the volume fill.
 func videoVolPx(vol float64) int {
-	return int(min(max(vol, 0), 1)*videoVolW + 0.5)
+	return int(math.Round(min(max(vol, 0), 1) * videoVolW))
 }
 
 // videoHead is the player drawn as v says.

@@ -14,7 +14,7 @@ var pngFast = png.Encoder{CompressionLevel: png.NoCompression} //nolint:gocheckn
 func (f Frame) PNG() []byte {
 	var buf bytes.Buffer
 
-	buf.Grow(len(f.Image.Pix) + len(f.Image.Pix)/16) //nolint:mnd // reason: room for the PNG framing around raw rows.
+	buf.Grow(len(f.Image.Pix) + len(f.Image.Pix)/16)
 
 	if err := pngFast.Encode(&buf, f.Image); err != nil {
 		return nil

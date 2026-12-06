@@ -53,7 +53,7 @@ func TestRowsHaveAboutTwelveExamplesWithUniqueIDs(t *testing.T) {
 func TestRowTabsDrawEveryExample(t *testing.T) {
 	app := newTestApp(t)
 
-	for _, tab := range []string{"rhythm", "sizing", "mathml"} {
+	for _, tab := range []string{"rhythm", "rhythm-grid", "sizing", "mathml"} {
 		page, err := app.NewPage(context.Background(), tab, 1000, 1000)
 		if err != nil {
 			t.Fatal(err)
@@ -71,7 +71,7 @@ func TestRowTabsDrawEveryExample(t *testing.T) {
 
 			for _, c := range cases {
 				for _, id := range []string{c.ID + "-card", c.ID + "-pic", c.ID + "-sum"} {
-					if !have[id] && !(id == c.ID+"-sum" && c.ID[:2] == "bs") {
+					if !have[id] && (id != c.ID+"-sum" || c.ID[:2] != "bs") {
 						t.Errorf("%s/%s: no box %q on the page", tab, name, id)
 					}
 				}
@@ -99,7 +99,7 @@ func tabHasProp(app *App, tab, prop string) bool {
 // line-height-step row: each rounded line is a whole number of steps tall, and
 // its original line box sits in the middle of it.
 func TestLineHeightStepBoxesEndOnTheStep(t *testing.T) {
-	page, err := newTestApp(t).NewPage(context.Background(), "rhythm", 1000, 1000)
+	page, err := newTestApp(t).NewPage(context.Background(), "rhythm-grid", 1000, 1000)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -134,6 +134,14 @@ linters:
       - linters: [contextcheck]
         path: "examples/"
         text: 'Function `[^`]*(paletteRows|loadIgnoredPaths)` should pass the context parameter'
+      # mnd: the rhythm, sizing and MathML example tables of blinkless-all
+      # list CSS design values (a 24px grid, a 300x500 document, 7 flex
+      # items) next to the declaration they exercise, so the number is the
+      # data of the example and a named constant would only hide it. Scoped
+      # to these files; every other file of the example keeps mnd.
+      - linters: [mnd]
+        path: "examples/blinkless-all/(mathml_view|rhythm_blockstep|rhythm_blockstep_cases|rhythm_grid|rhythm_grid_cases|rhythm_lhs|sizing_flex|sizing_frame|sizing_interp|sizing_mis)\\.go"
+
       # errcheck flags `recover()` because it returns a value, but a bare
       # `recover()` in a deferred guard (internal/ipc/send.go) intentionally
       # discards it: the value never affects control flow. The code spells

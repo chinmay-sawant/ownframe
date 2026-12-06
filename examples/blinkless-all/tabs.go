@@ -84,7 +84,7 @@ func allTabsWith(scrollSt *scrollDemoState, speech *speechSession) []Tab {
 		navTab(), shapesTab(), motionTab(), fragTab(), readTab(), svgTab(),
 	}
 	handBottom := []Tab{
-		scrollTab(scrollSt), svgPaintTab(), speechTab(speech), rhythmTab(), sizingTab(), mathmlTab(),
+		scrollTab(scrollSt), svgPaintTab(), speechTab(speech), rhythmTab(), rhythmGridTab(), sizingTab(), mathmlTab(),
 	}
 	for i := range handBottom {
 		handBottom[i].Tag = "v0.1.14"

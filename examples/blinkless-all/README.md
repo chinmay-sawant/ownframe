@@ -1,6 +1,6 @@
 # blinkless-all
 
-One window for every implemented CSS property in the catalog. Twelve hand-built
+One window for every implemented CSS property in the catalog. Thirteen hand-built
 tabs hold 150 properties: the ones that needed a custom example, mostly the
 v0.1.14 draft properties. Generated
 tabs hold the remaining implemented properties, grouped by area (layout and
@@ -42,7 +42,8 @@ covers.
 | Scroll and scrollbars | 34 |
 | SVG fill and stroke | 20 |
 | Speech and aural | 19 |
-| Rhythm and line grid | 9 |
+| Block step | 5 |
+| Line grid and line step | 4 |
 | Draft sizing and values | 4 |
 | MathML layout | 3 |
 | Generated tabs (`all-*`) | the other implemented properties |

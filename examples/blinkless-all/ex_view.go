@@ -73,11 +73,16 @@ func exN(kv ...any) map[string]float64 {
 	m := map[string]float64{}
 
 	for i := 0; i+1 < len(kv); i += 2 {
+		key, ok := kv[i].(string)
+		if !ok {
+			continue
+		}
+
 		switch v := kv[i+1].(type) {
 		case int:
-			m[kv[i].(string)] = float64(v)
+			m[key] = float64(v)
 		case float64:
-			m[kv[i].(string)] = v
+			m[key] = v
 		}
 	}
 
@@ -225,18 +230,7 @@ func exLen(s string, em float64) (float64, bool) {
 	return 0, false
 }
 
-// exPx reads a length with the usual 16px em.
-func exPx(s string) (float64, bool) { return exLen(s, 16) }
-
 // exValues are a row's lines: what to say under a picture.
 func exVal(id, format string, args ...any) string {
 	return fmt.Sprintf(`<div id="%s" class="ex-val">%s</div>`, id, html.EscapeString(fmt.Sprintf(format, args...)))
-}
-
-func exSigned(v float64) string {
-	if v >= 0 {
-		return fmt.Sprintf("+%.0f", v)
-	}
-
-	return fmt.Sprintf("%.0f", v)
 }

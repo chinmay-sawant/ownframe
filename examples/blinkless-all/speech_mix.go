@@ -89,7 +89,7 @@ func speechMixSegs(ctx context.Context, r speechRenderer, s speechScript) ([]int
 
 		switch st.Kind {
 		case stepGap:
-			out = append(out, make([]int16, speechSamples(st.Ms)*2)...)
+			out = append(out, make([]int16, speechSamples(st.Ms)*speechChannels)...)
 		case stepCue:
 			out = append(out, speechCueAudio(st.Cue)...)
 		case stepTick:
@@ -217,7 +217,7 @@ func speechCueAudio(c speechCue) []int16 {
 	level := math.Min(speechCueLevel*math.Pow(10, c.DB/20), 1) //nolint:mnd // 20 log10 is the decibel definition
 	n := speechSamples(speechCueMs)
 	fade := speechSamples(speechCueFadeMs)
-	out := make([]int16, n*2)
+	out := make([]int16, n*speechChannels)
 
 	for i := 0; i < n; i++ {
 		env := 1.0
@@ -238,7 +238,7 @@ func speechCueAudio(c speechCue) []int16 {
 // silence at its start or end.
 func speechTickAudio() []int16 {
 	n := speechSamples(speechTickMs)
-	out := make([]int16, n*2)
+	out := make([]int16, n*speechChannels)
 
 	for i := 0; i < n; i++ {
 		env := 1 - float64(i)/float64(n)
@@ -260,7 +260,7 @@ func speechPan(p speechPCM, volume, balance float64) []int16 {
 	}
 
 	if peak == 0 {
-		return make([]int16, len(p.Samples)*2)
+		return make([]int16, len(p.Samples)*speechChannels)
 	}
 
 	gain := speechPeak * wavMaxSample / peak * math.Min(math.Max(volume, 0), speechPercent) / speechPercent
@@ -272,7 +272,7 @@ func speechPan(p speechPCM, volume, balance float64) []int16 {
 		right = 1 + balance/speechBalanceLimit
 	}
 
-	out := make([]int16, len(p.Samples)*2)
+	out := make([]int16, len(p.Samples)*speechChannels)
 	for i, s := range p.Samples {
 		out[2*i] = int16(float64(s) * gain * left)
 		out[2*i+1] = int16(float64(s) * gain * right)
@@ -332,7 +332,7 @@ func speechWAV(samples []int16) []byte {
 	binary.LittleEndian.PutUint32(buf[40:], uint32(dataBytes)) //nolint:gosec // bounded by the length of one spoken element
 
 	for _, s := range samples {
-		buf = binary.LittleEndian.AppendUint16(buf, uint16(s))
+		buf = binary.LittleEndian.AppendUint16(buf, pcmWord(s))
 	}
 
 	return buf
@@ -353,7 +353,7 @@ func speechParseWAV(b []byte) (speechPCM, error) {
 
 	for pos := 12; pos+8 <= len(b); {
 		id, size := string(b[pos:pos+4]), int(binary.LittleEndian.Uint32(b[pos+4:]))
-		body := pos + 8
+		body := pos + wavChunkHeader
 
 		switch id {
 		case "fmt ":
@@ -367,7 +367,7 @@ func speechParseWAV(b []byte) (speechPCM, error) {
 
 			channels = int(binary.LittleEndian.Uint16(b[body+2:]))
 			rate = int(binary.LittleEndian.Uint32(b[body+4:]))
-			bits = int(binary.LittleEndian.Uint16(b[body+14:])) //nolint:mnd // offset of the bits per sample field
+			bits = int(binary.LittleEndian.Uint16(b[body+14:]))
 		case "data":
 			if bits != wavBits || channels < 1 || rate <= 0 {
 				return speechPCM{}, fmt.Errorf("unsupported WAV: %d channels, %d bits, %d Hz", channels, bits, rate)
@@ -385,7 +385,7 @@ func speechParseWAV(b []byte) (speechPCM, error) {
 			break
 		}
 
-		pos = body + size + size%2
+		pos = body + size + size%wavChunkPad
 	}
 
 	return speechPCM{}, errors.New("the WAV file has no audio")
@@ -403,8 +403,17 @@ func speechMono(data []byte, channels, rate int) speechPCM {
 			sum += int(int16(binary.LittleEndian.Uint16(data[i+c*2:]))) //nolint:gosec // reinterpreting the sample bits as signed is the WAV format
 		}
 
-		out = append(out, int16(sum/channels))
+		out = append(out, int16(min(max(sum/channels, math.MinInt16), math.MaxInt16)))
 	}
 
 	return speechPCM{Rate: rate, Samples: out}
 }
+
+// pcmWord is the 16 bits of sample s as a WAV file stores them.
+func pcmWord(s int16) uint16 { return uint16(int32(s) & math.MaxUint16) }
+
+const (
+	speechChannels = 2 // the mix is interleaved stereo
+	wavChunkHeader = 8 // a RIFF chunk starts with its id and size, 4 bytes each
+	wavChunkPad    = 2 // RIFF chunks are padded to an even length
+)

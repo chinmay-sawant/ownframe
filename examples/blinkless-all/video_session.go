@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -198,7 +199,7 @@ func (s *videoSession) View() videoView {
 		MuteLabel: "Mute",
 		TimeText:  videoClock(pos) + " / " + videoClock(dur),
 		FrameText: fmt.Sprintf("frame %d/%d", p.Frame().Index+1, p.Frames()),
-		VolText:   fmt.Sprintf("%d%%", int(p.Volume()*percent+0.5)),
+		VolText:   fmt.Sprintf("%d%%", int(math.Round(p.Volume()*percent))),
 		Volume:    p.Volume(),
 		Fraction:  float64(pos) / float64(dur),
 		Status:    videoStatus(p),
@@ -244,9 +245,9 @@ func videoPlayLabel(st video.State) string {
 
 // videoClock writes a time as m:ss.t.
 func videoClock(d time.Duration) string {
-	tenths := int(d / (100 * time.Millisecond))
+	tenths := int(d / videoTenth)
 
-	return fmt.Sprintf("%d:%02d.%d", tenths/600, tenths/10%60, tenths%10)
+	return fmt.Sprintf("%d:%02d.%d", tenths/tenthsPerMinute, tenths/tenthsPerSecond%secondsPerMinute, tenths%tenthsPerSecond)
 }
 
 // videoStatus is the one line under the controls: where playback stands, and
@@ -349,3 +350,10 @@ func videoAudioDevice(goos string, env func(string) string, exists func(string) 
 
 	return fmt.Errorf("no audio device found (no PulseAudio or PipeWire socket, no ALSA card in /dev/snd)")
 }
+
+const (
+	videoTenth       = 100 * time.Millisecond
+	tenthsPerSecond  = 10
+	secondsPerMinute = 60
+	tenthsPerMinute  = tenthsPerSecond * secondsPerMinute
+)

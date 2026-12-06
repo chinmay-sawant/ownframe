@@ -14,7 +14,7 @@ import (
 // implemented properties.
 var handCounts = map[string]int{
 	"nav": 20, "shapes": 18, "motion": 6, "frag": 7, "read": 5, "svg": 5,
-	"scroll": 34, "svg-paint": 20, "speech": 19, "rhythm": 9, "sizing": 4, "mathml": 3,
+	"scroll": 34, "svg-paint": 20, "speech": 19, "rhythm": 5, "rhythm-grid": 4, "sizing": 4, "mathml": 3,
 }
 
 func newTestApp(t *testing.T) *App {
@@ -111,7 +111,7 @@ func TestHeaderCounts(t *testing.T) {
 	for _, want := range []string{
 		fmt.Sprintf("lists %d CSS properties", app.cat.Total()),
 		fmt.Sprintf("%d are implemented", app.cat.Count(StatusImplemented)),
-		"150 properties on 12 hand-built tabs",
+		"150 properties on 13 hand-built tabs",
 		"A family is a group of properties that one example covers",
 	} {
 		if !strings.Contains(head, want) {
@@ -127,7 +127,9 @@ func TestHeaderCounts(t *testing.T) {
 
 func TestNewTabsAtBottomOfList(t *testing.T) {
 	app := newTestApp(t)
-	wantTail := []string{"scroll", "svg-paint", "speech", "rhythm", "sizing", "mathml"}
+	// The v0.1.14 tabs come first, then the two media tabs, which carry no tag.
+	wantTail := []string{"scroll", "svg-paint", "speech", "rhythm", "rhythm-grid", "sizing", "mathml", "audio", "video"}
+	tagged := len(wantTail) - 2
 
 	if len(app.tabs) < len(wantTail) {
 		t.Fatalf("only %d tabs, want at least %d", len(app.tabs), len(wantTail))
@@ -138,8 +140,14 @@ func TestNewTabsAtBottomOfList(t *testing.T) {
 		if tail[i].ID != want {
 			t.Errorf("tail tab %d = %q, want %q", i, tail[i].ID, want)
 		}
-		if tail[i].Tag != "v0.1.14" {
-			t.Errorf("tail tab %q Tag = %q, want v0.1.14", tail[i].ID, tail[i].Tag)
+
+		wantTag := "v0.1.14"
+		if i >= tagged {
+			wantTag = ""
+		}
+
+		if tail[i].Tag != wantTag {
+			t.Errorf("tail tab %q Tag = %q, want %q", tail[i].ID, tail[i].Tag, wantTag)
 		}
 	}
 

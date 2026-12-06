@@ -35,7 +35,7 @@ type Clip struct {
 }
 
 //go:embed assets/bbb.mpg
-var bigBuckBunny []byte //nolint:gochecknoglobals // reason: embedded read-only asset.
+var bigBuckBunny []byte
 
 // BigBuckBunny is the bundled clip: 16 seconds of the open movie "Big Buck
 // Bunny" by the Blender Foundation (CC BY 3.0), scaled to 320x180 and encoded

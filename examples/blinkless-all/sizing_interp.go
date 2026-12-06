@@ -166,11 +166,13 @@ func ic(id, title, style string, kv ...any) exCase {
 // list of pairs.
 func (c exCase) with(kv ...any) exCase {
 	for i := 0; i+1 < len(kv); i += 2 {
+		key, _ := kv[i].(string)
+
 		switch v := kv[i+1].(type) {
 		case string:
-			c.Str[kv[i].(string)] = v
+			c.Str[key] = v
 		case int:
-			c.Num[kv[i].(string)] = float64(v)
+			c.Num[key] = float64(v)
 		case bool:
 			c.Child = v
 		}

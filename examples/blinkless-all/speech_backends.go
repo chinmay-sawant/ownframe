@@ -47,7 +47,7 @@ const (
 )
 
 // speechAndroidHint is shown on Android until the host bridge exists.
-const speechAndroidHint = "Android speech needs the android.speech.tts.TextToSpeech bridge of examples/android-host, which this build does not include"
+const speechAndroidHint = "speech on Android needs the android.speech.tts.TextToSpeech bridge of examples/android-host, which this build does not include"
 
 // speechCmd is one command to run.
 type speechCmd struct {
@@ -464,7 +464,7 @@ func (e *espeakRenderer) knownVoices(ctx context.Context) map[string]bool {
 				continue
 			}
 
-			for _, name := range []string{f[1], f[3], f[4]} { //nolint:mnd // the language, the name and the file columns
+			for _, name := range []string{f[1], f[3], f[4]} {
 				e.list[strings.ToLower(name)] = true
 				e.list[strings.ToLower(strings.TrimPrefix(name[strings.LastIndex(name, "/")+1:], "/"))] = true
 			}

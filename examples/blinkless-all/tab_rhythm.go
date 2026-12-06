@@ -1,6 +1,11 @@
 package main
 
-// rhythmTab is the "Rhythmic sizing and line grid" tab: 9 properties.
+// The rhythm properties are two tabs, because their examples drawn together
+// are taller than the largest picture the window painter makes (16,777,216
+// pixels, 16,777 px at this width): a screenshot of one tab would come back
+// empty.
+
+// rhythmTab is the "Block step" tab: the 5 block-step properties.
 func rhythmTab() Tab {
 	bs := func(prop string, p Prop) Prop {
 		p.Name = prop
@@ -9,7 +14,7 @@ func rhythmTab() Tab {
 		return p
 	}
 
-	return Tab{ID: "rhythm", Title: "Rhythm and line grid", Props: []Prop{
+	return Tab{ID: "rhythm", Title: "Block step", Props: []Prop{
 		bs("block-step", Prop{
 			Note:        "Rhythmic block-size rounding shorthand: it expands to block-step-size, block-step-insert, block-step-align and block-step-round.",
 			Description: "block-step: <block-step-size> || <block-step-insert> || <block-step-align> || <block-step-round>, in any order; a value left out is its initial value. The engine only exports the four longhands, so the host draws the stepped block from them: this picture is host-drawn, not engine layout.",
@@ -35,6 +40,13 @@ func rhythmTab() Tab {
 			Description: "block-step-round: up | down | nearest. up adds space to reach the next multiple, down takes space away to reach the one below, nearest picks the smaller change and goes up on a tie. Not inherited.",
 			Validate:    "Each group of three is one box with up, down and nearest. up always ends at or above the box, down at or below, and nearest at whichever multiple of 24 is closer. The exact tie (60px between 48 and 72) goes up. A box that is already a multiple of 24 is unchanged by all three. A red bar is space taken away.",
 		}),
+	}, Head: func() string { return navHeadCSS + exCardCSS }}
+}
+
+// rhythmGridTab is the "Line grid and line step" tab: line-height-step and
+// the 3 line-grid properties.
+func rhythmGridTab() Tab {
+	return Tab{ID: "rhythm-grid", Title: "Line grid and line step", Props: []Prop{
 		{Name: "line-height-step",
 			Note:        "The step unit line boxes are rounded up to, so lines of different heights keep the rhythm of a baseline grid.",
 			Description: "line-height-step: <length [0,inf]>. When it is positive each line box is rounded up to a multiple of it, and the extra space goes half over and half under the line, so the original line box sits in the middle of the steps. Inherited. A negative length is invalid. 0 is off. Host-drawn: the engine exports the value to the blocks inside and leaves every line as tall as its line-height.",

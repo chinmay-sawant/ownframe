@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -58,7 +59,7 @@ func (m *fakeMachine) env() speechEnv {
 		TempFile: func(ext string) (string, func(), error) {
 			m.mu.Lock()
 			m.n++
-			name := filepath.Join(m.dir, "clip"+string(rune('a'+m.n))+ext)
+			name := filepath.Join(m.dir, "clip"+strconv.Itoa(m.n)+ext)
 			m.mu.Unlock()
 
 			return name, func() {}, os.WriteFile(name, nil, 0o600)
@@ -148,7 +149,7 @@ func fakeVoiceWAV(ssml string, args []string) []byte {
 	binary.LittleEndian.PutUint32(b[40:], 0x7fffffff)
 
 	for i := 0; i < n; i++ {
-		b = binary.LittleEndian.AppendUint16(b, uint16(int16(math.Sin(float64(i)*0.1)*16000)))
+		b = binary.LittleEndian.AppendUint16(b, pcmWord(int16(math.Sin(float64(i)*0.1)*16000)))
 	}
 
 	return b
@@ -422,7 +423,7 @@ func TestSpeechCuesDiffer(t *testing.T) {
 func int16sBytes(s []int16) []byte {
 	b := make([]byte, 0, len(s)*2)
 	for _, v := range s {
-		b = binary.LittleEndian.AppendUint16(b, uint16(v))
+		b = binary.LittleEndian.AppendUint16(b, pcmWord(v))
 	}
 
 	return b

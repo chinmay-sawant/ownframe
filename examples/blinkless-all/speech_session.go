@@ -148,7 +148,7 @@ func (s *speechSession) speak(ctx context.Context, sc speechScript, onPlay func(
 
 	defer remove()
 
-	if err = os.WriteFile(path, speechWAV(samples), 0o600); err != nil {
+	if err = os.WriteFile(path, speechWAV(samples), speechFileMode); err != nil { //nolint:gosec // path is the fresh os.CreateTemp file speechTempFile returns, not input
 		return err
 	}
 
@@ -195,7 +195,9 @@ func (s *speechSession) speak(ctx context.Context, sc speechScript, onPlay func(
 }
 
 // frames is the length of interleaved stereo samples in milliseconds.
-func frames(samples []int16) float64 { return float64(len(samples)/2) / speechMixRate * speechMsPerSec }
+func frames(samples []int16) float64 {
+	return float64(len(samples)/speechChannels) / speechMixRate * speechMsPerSec
+}
 
 // voiceName is the voice the engine says it spoke with, empty when it does not say.
 func (s *speechSession) voiceName() string {
@@ -225,7 +227,7 @@ func (s *speechSession) update(gen int, fn func(st *speechState)) {
 }
 
 // Start plays the script in the background and stops whatever was playing.
-func (s *speechSession) Start(target speechTarget, sc speechScript) {
+func (s *speechSession) Start(ctx context.Context, target speechTarget, sc speechScript) {
 	s.Stop()
 
 	if !s.Ready() {
@@ -234,7 +236,9 @@ func (s *speechSession) Start(target speechTarget, sc speechScript) {
 		return
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	// The sound outlives the click that started it, so it keeps the values of
+	// ctx and not its cancellation.
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	done := make(chan struct{})
 
 	s.mu.Lock()
@@ -400,13 +404,13 @@ func (a *App) handleSpeechAction(ctx context.Context, page *ownframe.Page, actio
 func (a *App) startSpeech(ctx context.Context, page *ownframe.Page, t speechTarget, sc speechScript) error {
 	switch {
 	case !a.speech.Ready():
-		a.speech.Start(t, sc) // logs why
+		a.speech.Start(ctx, t, sc) // logs why
 		a.speechSay(ctx, page, t.Engine, "Cannot play: "+a.speech.Status())
 	case sc.Skipped:
 		a.speech.Stop()
 		a.speechSay(ctx, page, t.Engine, "Nothing to play: speak skips this element, so its pauses and cues are skipped too. ("+speechShort(t.Title, speechTitleChars)+")")
 	default:
-		a.speech.Start(t, sc)
+		a.speech.Start(ctx, t, sc)
 	}
 
 	if page != nil {
@@ -415,3 +419,5 @@ func (a *App) startSpeech(ctx context.Context, page *ownframe.Page, t speechTarg
 
 	return nil
 }
+
+const speechFileMode = 0o600 // the temporary clip is private to the user

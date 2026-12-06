@@ -11,7 +11,6 @@ import (
 // and video tabs. It reads the same style string the player is painted with, so
 // the list and the snippet cannot drift from what is on the screen.
 
-//nolint:gochecknoglobals // compiled once, read-only
 var mediaDecl = regexp.MustCompile(`[{;]\s*([a-z-]+)\s*:`)
 
 const mediaCardCSS = `<style>` +
