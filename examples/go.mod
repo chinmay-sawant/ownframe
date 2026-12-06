@@ -8,7 +8,7 @@ go 1.26.11
 require (
 	github.com/brianvoe/gofakeit/v7 v7.18.0
 	github.com/chinmay-sawant/blinkless v0.1.15
-	github.com/chinmay-sawant/ownframe v0.0.14
+	github.com/chinmay-sawant/ownframe v0.0.15
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gen2brain/mpeg v0.6.2
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
