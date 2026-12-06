@@ -348,7 +348,7 @@ try {
   await evaluate(`navigator.clipboard.writeText = async (text) => { window.copiedCommand = text; };
     document.querySelector('.h-hero .h-install button').click()`);
   await pause(50);
-  assert.equal(await evaluate('window.copiedCommand'), 'go get github.com/chinmay-sawant/ownframe@v0.0.13');
+  assert.equal(await evaluate('window.copiedCommand'), 'go get github.com/chinmay-sawant/ownframe@v0.0.14');
   assert.equal(await evaluate('document.querySelector(".h-hero .h-install button").textContent'), 'Copied');
   await evaluate(`navigator.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
     document.querySelector('.h-hero .h-install button').click()`);
