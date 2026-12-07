@@ -151,7 +151,9 @@ main { outline: none; }
 /* ---------- Footer ---------- */
 .site-footer { border-top: 1px solid var(--border); margin-top: 0; }
 .site-footer-inner { max-width: var(--wrap-wide); margin: 0 auto; padding: 32px var(--gutter) 24px; display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 28px; }
-.footer-blurb p { margin-top: 8px; color: var(--muted); font-size: 13px; max-width: 32ch; line-height: 1.55; }
+.footer-blurb p { margin-top: 8px; color: var(--muted); font-size: 13px; max-width: 38ch; line-height: 1.55; }
+.footer-contribute a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 38%, transparent); text-underline-offset: 3px; }
+.footer-contribute a:hover { text-decoration-color: currentColor; }
 .footer-col h2 { font: 500 11px/1 var(--mono); color: var(--faint); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
 .footer-col a { display: block; padding: 3px 0; color: var(--muted); font-size: 13px; text-decoration: none; }
 .footer-col a:hover { color: var(--text); }

@@ -37,12 +37,12 @@ Two mechanisms cause that cost:
 1. **Per-op CPU corner and raster caches thrash during animation.** `internal/replay/shapes.go` and `borders.go` bake rounded corners into `corner_cache.go` and `raster_cache.go`. When sizes, radii, or colors change every frame, cache keys miss, new textures are allocated and uploaded to Ebiten's atlas, and GC pressure spikes.
 2. **256 px tile-grid repainting multiplies draw calls on dense motion.** `internal/window/replay_tile.go` splits the viewport into 256x256 offscreen tiles. That works well for scrolling static documents, but when most of the viewport animates every frame, repainting and blitting 15 to 30 offscreen tiles adds overhead that a single batched viewport draw avoids.
 
-## 3. How 600+ CSS properties map to 8 draw operations
+## 3. How 777 CSS properties map to 8 draw operations
 
-Blinkless acts as a compiler that reduces all 600+ CSS properties down to a fixed display list (`*layout.Display`). In `internal/replay/draw.go`, the entire renderer dispatches on 8 operation kinds:
+Blinkless acts as a compiler that reduces all 777 implemented CSS properties down to a fixed display list (`*layout.Display`). In `internal/replay/draw.go`, the entire renderer dispatches on 8 operation kinds:
 
 ```text
-  600+ CSS properties (flexbox, grid, margin, padding, colors, borders, radii,
+  777 CSS properties (flexbox, grid, margin, padding, colors, borders, radii,
   position, z-index, calc(), variables, hover, keyframes, transitions, fonts...)
                               |
                               v   blinkless (pure Go, platform-agnostic)
@@ -78,7 +78,7 @@ What the batcher takes, and what it does not:
 | | Blend, isolation, mask and backdrop-filter groups |
 | | `box-shadow`, gradients and `clip-path`, when they arrive as paths, images or groups |
 
-Why porting 600 CSS properties one by one is unnecessary:
+Why porting 777 CSS properties one by one is unnecessary:
 
 1. **Over 450 layout and cascade properties resolve before draw.** Properties like `display: flex`, `grid-template-columns`, `justify-content`, `margin`, `padding`, `gap`, `position`, `calc()`, `var()`, `@media`, and `:hover` turn into plain coordinates and paint attributes (`X, Y, W, H, R, G, B, Alpha, Radius, Width, Transform`) inside Blinkless. The GPU only receives positioned boxes. Property support itself is unchanged by this work.
 2. **Text, images, blend modes, and backdrop blur already run on the GPU,** but not through the batcher. `internal/replay/text.go` uses Ebiten's glyph atlas, `images.go` uses GPU textures, and `group_blend.kage` / `backdrop_blur.kage` already compile to Kage shaders. They cost one or more draw calls per op.
@@ -91,7 +91,7 @@ The next steps are tracked in [plans/v0.0.13/gpu-batched-coverage/README.md](../
 Putting the GPU batcher inside `internal/replay` (instead of bypassing Blinkless in `ownframegen` or importing Ebiten into Blinkless) preserves three guarantees:
 
 - **Full Ebiten cross-platform portability.** The fast path uses `ebiten.NewShader` and `DrawTrianglesShader` with standard Kage. Ebiten compiles the same Kage shader to DirectX 11 (Windows), OpenGL (Linux), Metal (macOS), OpenGL ES (Android), and WebGL (Wasm) with zero platform-specific GPU code.
-- **Zero breaking changes for apps and tools.** `ownframe.Page`, `cmd/ownframegen`, `ui` builders (`ui.Mount`, `*ui.Element`), `components/chadcn`, Blinkless (~600 CSS properties), accessibility bridges (UIA, AT-SPI, TalkBack), IME, forms, and DevTools stay unchanged.
+- **Zero breaking changes for apps and tools.** `ownframe.Page`, `cmd/ownframegen`, `ui` builders (`ui.Mount`, `*ui.Element`), `components/chadcn`, Blinkless (777 implemented CSS properties), accessibility bridges (UIA, AT-SPI, TalkBack), IME, forms, and DevTools stay unchanged.
 - **Exact CSS paint order with automatic fallback.** Any op the SDF batcher does not handle (`box-shadow`, `filter`, CSS `linear-gradient`/`radial-gradient`, `clip-path`, elliptical corners, dashed borders, SVG paths, text, images, blend/isolation layers, 3D projective transforms) flushes the open vertex batch and executes the existing `internal/replay` painter in order. Because `box-shadow`, gradients, and `clip-path` are common in `components/chadcn`, the fallback path stays first-class.
 
 ## 5. Status

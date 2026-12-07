@@ -1,6 +1,8 @@
 # Contributing
 
-ownframe keeps one Go process and one HTML template. Bug reports, docs fixes, examples, and library changes are welcome. The map of the codebase is in [AGENTS.md](AGENTS.md), and the feature index is [documentation/features.md](documentation/features.md).
+ownframe keeps one Go process and one HTML template. This project is accelerated using an AI-assisted development cycle, with every change reviewed and backed by tests and benchmarks.
+
+Bug reports, feature ideas, docs fixes, examples, and library changes are all welcome. Start by opening an issue on [GitHub Issues](https://github.com/chinmay-sawant/ownframe/issues) or picking up an open one. The map of the codebase is in [AGENTS.md](AGENTS.md), and the feature index is [documentation/features.md](documentation/features.md).
 
 ## Setup
 
@@ -92,13 +94,11 @@ Open a PR with the template in [skills/PR/PR_TEMPLATE.md](skills/PR/PR_TEMPLATE.
 
 ## Bugs
 
-Report a bug with the issue template in [skills/PR/ISSUE_TEMPLATE.md](skills/PR/ISSUE_TEMPLATE.md) and the `bug` label. Include what you did, what you expected, what happened, your Go version, and the platform (desktop, `-web`, wasm, or mobile). A small HTML template that shows the problem is the most useful attachment.
+Report a bug on [GitHub Issues](https://github.com/chinmay-sawant/ownframe/issues) using the template in [skills/PR/ISSUE_TEMPLATE.md](skills/PR/ISSUE_TEMPLATE.md) and the `bug` label. Include what you did, what you expected, what happened, your Go version, and the platform (desktop, `-web`, wasm, or mobile). A small HTML template that shows the problem is the most useful attachment.
 
 ## AI-assisted code guardrails
 
-Parts of this repo are AI-assisted, so two failure modes need manual
-review on every PR: hallucinated or typosquatted module names, and
-plausible-but-wrong security code.
+ownframe is accelerated using an AI-assisted development cycle, and AI-assisted contributions are welcome when every change is reviewed and tested. Two failure modes need manual review on every PR: hallucinated or typosquatted module names, and plausible-but-wrong security code.
 
 - Every new module (Go or npm) needs manual provenance review before it
   merges: real owner, `pkg.go.dev` or registry page, stars and history,
