@@ -62,11 +62,19 @@ export default function Documentation({ hash }) {
   const menuButton = useRef(null);
   const [, rawSlug = 'showcase', anchor] = hash.split('/');
   const slug = rawSlug === 'readme' ? 'showcase' : rawSlug;
+  const activeGroupTitle = documentGroups.find((group) => group.documents.some((entry) => entry.slug === slug))?.title;
+  const [openGroups, setOpenGroups] = useState(() => new Set(activeGroupTitle ? [activeGroupTitle] : []));
+  const lastSlugByGroup = useRef(activeGroupTitle ? { [activeGroupTitle]: slug } : {});
   const doc = documents.find((entry) => entry.slug === slug);
   const isShowcase = doc?.slug === 'showcase';
   const activeShowcase = showcaseSections.some((entry) => entry.id === anchor) ? anchor : showcaseSections[0].id;
   const showcase = isShowcase ? showcaseSections.find((entry) => entry.id === activeShowcase) : null;
   const text = doc?.text;
+  useEffect(() => {
+    if (!activeGroupTitle) return;
+    lastSlugByGroup.current[activeGroupTitle] = slug;
+    setOpenGroups((prev) => (prev.has(activeGroupTitle) ? prev : new Set([...prev, activeGroupTitle])));
+  }, [activeGroupTitle, slug]);
   useEffect(() => {
     setMenuOpen(false);
     setLightbox(null);
@@ -151,9 +159,24 @@ export default function Documentation({ hash }) {
       </button>
       <nav id="documentation-topics" className="docs-nav" aria-label="Documentation topics"
         onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false); }}>
-        {documentGroups.map((group) => <details key={`${group.title}/${slug}`} className="docs-nav-group"
-          open={group.documents.some((entry) => entry.slug === slug)}>
-            <summary>{group.title}</summary>
+        {documentGroups.map((group) => <details key={group.title} className="docs-nav-group"
+          open={openGroups.has(group.title)}
+          onToggle={(event) => {
+            const isOpen = event.currentTarget.open;
+            setOpenGroups((prev) => {
+              if (prev.has(group.title) === isOpen) return prev;
+              const next = new Set(prev);
+              if (isOpen) next.add(group.title);
+              else next.delete(group.title);
+              return next;
+            });
+          }}>
+            <summary onClick={() => {
+              if (openGroups.has(group.title) || !group.documents.length) return;
+              const target = lastSlugByGroup.current[group.title] || group.documents[0].slug;
+              const nextHash = target === 'showcase' ? `#docs/showcase/${showcaseSections[0].id}` : `#docs/${target}`;
+              if (location.hash !== nextHash) location.hash = nextHash;
+            }}>{group.title}</summary>
             <div className="docs-nav-links">
               {group.documents.map((entry) => <div key={entry.slug} className="docs-nav-entry">
                 <a href={entry.slug === 'showcase' ? `#docs/showcase/${showcaseSections[0].id}` : `#docs/${entry.slug}`}

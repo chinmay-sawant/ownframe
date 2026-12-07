@@ -86,6 +86,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Compare with WebView](compare-webview.md)
 - [Compare with Fyne](compare-fyne.md)
 - [Compare with Gio](compare-gio.md)
+- [Compare with MyGo](compare-mygo.md)
 - [Compare with Ebitengine](compare-ebitengine.md)
 - [Compare with Rust GPUI](compare-rust-gpui.md)
 

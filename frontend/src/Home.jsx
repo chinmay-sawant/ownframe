@@ -92,8 +92,12 @@ function Picker({ label, value, onChange, options }) {
   </div>;
 }
 
+const heroPhrases = ['Build native Go UI', 'Native UI in Go'];
+
 export default function Home() {
   const [copyStatus, setCopyStatus] = useState('Copy');
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [hasSwapped, setHasSwapped] = useState(false);
   const [starter, setStarter] = useState('hello');
   const [builderPattern, setBuilderPattern] = useState(false);
   // The builder pattern exists only for Hello World.
@@ -102,6 +106,15 @@ export default function Home() {
   const demoUrl = `${import.meta.env.BASE_URL}demo/index.html`;
 
   useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return undefined;
+    const timer = setInterval(() => {
+      setHasSwapped(true);
+      setPhraseIndex((current) => (current + 1) % heroPhrases.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, []);
 
   async function copyCommand() {
     clearTimeout(copyTimer.current);
@@ -121,30 +134,46 @@ export default function Home() {
   </div>;
 
   return <div className="home">
-    <section className="h-hero container" aria-labelledby="hero-title">
-      <div className="h-hero-copy">
-        <p className="eyebrow">Go logic · HTML and CSS interfaces</p>
-        <h1 id="hero-title">Native apps in Go, styled with HTML and CSS.</h1>
-        <p className="lede">Desktop and Android interfaces with Go handlers and an in-process renderer. No embedded browser.</p>
-        <div className="h-actions">
+    <section className="h-hero" aria-labelledby="hero-title">
+      <div className="container h-hero-inner">
+        <h1 id="hero-title">
+          <span className="h-flip" aria-label={heroPhrases[0]}>
+            {heroPhrases.map((phrase, index) => (
+              <span
+                key={phrase}
+                className={`h-flip-word${index === phraseIndex ? (hasSwapped ? ' is-active is-entering' : ' is-active') : (hasSwapped ? ' is-exiting' : '')}`}
+                aria-hidden={index !== phraseIndex}
+              >
+                {phrase}
+              </span>
+            ))}
+          </span>
+          <span className="h-hero-static">with HTML and CSS.</span>
+        </h1>
+        <p className="lede">Ship native desktop and Android interfaces straight from Go. Blinkless computes layout and Ebitengine paints directly on the GPU, with no Chromium, WebView, or JavaScript runtime.</p>
+        <div className="h-actions h-actions-center">
           <a href="#start" className="btn btn-primary">Get started</a>
-          <a href="#live-demo" className="btn">Try the demo</a>
+          <a href="#engine" className="btn">How it works</a>
+          {installBox('Copy install command')}
         </div>
-        {installBox('Copy install command')}
-        <p className="h-platforms">Linux · macOS · Windows · Android · MIT</p>
+        <dl className="h-proof" aria-label="Key capabilities">
+          <div><dt>Embedded browsers</dt><dd>Zero</dd></div>
+          <div><dt>1-row DOM patch</dt><dd>176 µs</dd></div>
+          <div><dt>GPU-batched replay</dt><dd>240+ FPS</dd></div>
+          <div><dt>ownframegen</dt><dd>28.2x</dd></div>
+        </dl>
       </div>
-      <img className="h-mascot" src={gopher} width="300" height="300" alt="The blue ownframe mascot waving hello" />
     </section>
 
     <section id="live-demo" className="h-demo container-wide" aria-labelledby="live-title">
       <h2 id="live-title" className="visually-hidden">Live demo and source</h2>
+      <div className="h-controls">
+        <Picker label="Choose a pattern" value={pattern} onChange={(id) => setBuilderPattern(id === 'builder')}
+          options={[['template', 'HTML template'], ['builder', 'Builder', starter === 'hello' ? '' : 'The builder pattern is available for Hello World only.']]} />
+        <Picker label="Choose an example" value={starter} onChange={setStarter} options={[['hello', 'Hello World'], ['split', 'Split with friends'], ['builder', 'Builder basics']]} />
+      </div>
       <div className="h-demo-grid">
         <div className="h-source">
-          <div className="h-controls">
-            <Picker label="Choose a pattern" value={pattern} onChange={(id) => setBuilderPattern(id === 'builder')}
-              options={[['template', 'HTML template'], ['builder', 'Builder', starter === 'hello' ? '' : 'The builder pattern is available for Hello World only.']]} />
-            <Picker label="Choose an example" value={starter} onChange={setStarter} options={[['hello', 'Hello World'], ['split', 'Split with friends'], ['builder', 'Builder basics']]} />
-          </div>
           <ExampleCode key={`${starter}-${pattern}`} files={exampleFiles(pattern, starter)} initialFile={0} path="" />
         </div>
         <div className="h-preview">
@@ -166,15 +195,15 @@ export default function Home() {
 
     <section className="h-values container" aria-label="Why ownframe">
       <ul>
-        {values.map(v => <li key={v.title}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{v.icon}</svg>
+        {values.map((v, index) => <li key={v.title}>
+          <span className="h-value-num">{String(index + 1).padStart(2, '0')}</span>
           <h3>{v.title}</h3>
           <p>{v.text}</p>
         </li>)}
       </ul>
     </section>
 
-    <section id="demos" className="section container-wide" aria-labelledby="demos-title">
+    <section id="demos" className="section section-ruled container-wide" aria-labelledby="demos-title">
       <div className="h-head">
         <p className="eyebrow">Examples</p>
         <h2 id="demos-title">See what you can build</h2>
@@ -199,7 +228,7 @@ export default function Home() {
       <p className="h-note"><a href="#docs/showcase/code-view">Browse all examples in documentation</a>. Product-inspired showcases are unofficial technical demonstrations.</p>
     </section>
 
-    <section id="start" className="section h-start container" aria-labelledby="start-title">
+    <section id="start" className="section section-ruled h-start container" aria-labelledby="start-title">
       <div className="h-head">
         <p className="eyebrow">Get started</p>
         <h2 id="start-title">Your first native window</h2>
@@ -240,7 +269,10 @@ export default function Home() {
     </section>
 
     <section className="h-cta container" aria-labelledby="cta-title">
-      <h2 id="cta-title">Build your first window today.</h2>
+      <div className="h-cta-brand">
+        <img className="h-mascot" src={gopher} width="44" height="44" alt="The blue ownframe mascot waving hello" />
+        <h2 id="cta-title">Build your first window today.</h2>
+      </div>
       <div className="h-actions h-actions-center">
         <a href="#start" className="btn btn-primary">Get started</a>
         <a href={repository} className="btn">View on GitHub</a>

@@ -13,21 +13,23 @@ const extras = import.meta.glob([
 const labels = {
   showcase: 'Example apps',
   'why-ownframe': 'Why ownframe exists',
+  codegen: 'HTML codegen (ownframegen)',
   'examples-readme': 'Feature example',
   'compare-rust-gpui': 'Rust GPUI',
   'compare-electron': 'Electron',
   'compare-wails': 'Wails',
   'compare-fyne': 'Fyne',
   'compare-gio': 'Gio',
+  'compare-mygo': 'MyGo',
   'compare-webview': 'webview_go',
   'compare-ebitengine': 'Ebitengine',
 };
 
 const keptSlugs = new Set([
   'showcase', 'examples-readme', 'why-ownframe',
-  'starters', 'builder', 'components',
+  'starters', 'builder', 'components', 'codegen',
   'compare-rust-gpui', 'compare-electron',
-  'compare-wails', 'compare-fyne', 'compare-gio', 'compare-webview',
+  'compare-wails', 'compare-fyne', 'compare-gio', 'compare-mygo', 'compare-webview',
   'compare-ebitengine',
 ]);
 
@@ -57,7 +59,7 @@ const navigation = [
   },
   {
     title: 'Builder',
-    slugs: ['starters', 'builder', 'components'],
+    slugs: ['starters', 'builder', 'components', 'codegen'],
   },
   {
     title: 'Examples',
@@ -65,7 +67,7 @@ const navigation = [
   },
   {
     title: 'Comparisons',
-    slugs: ['compare-rust-gpui', 'compare-electron', 'compare-wails', 'compare-fyne', 'compare-gio', 'compare-webview', 'compare-ebitengine'],
+    slugs: ['compare-rust-gpui', 'compare-electron', 'compare-wails', 'compare-fyne', 'compare-gio', 'compare-mygo', 'compare-webview', 'compare-ebitengine'],
   },
 ];
 

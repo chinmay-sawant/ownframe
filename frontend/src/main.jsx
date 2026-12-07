@@ -64,6 +64,7 @@ function App() {
             <path d="M9 21V9" />
           </svg>
           <span className="brand-name">ownframe</span>
+          <span className="brand-version">v0.0.15</span>
         </a>
         <nav className="site-nav" id="site-navigation" aria-label="Main navigation" data-open={menuOpen}
           onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false); }}>
