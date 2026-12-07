@@ -11,6 +11,8 @@ Notes from building GoPDFSuit, [Blinkless](https://github.com/chinmay-sawant/bli
 - Replaced `wkhtmltopdf` with a pure-Go renderer and split it along the browser seam: [Blinkless](https://github.com/chinmay-sawant/blinkless) turns HTML and CSS into a display list, and ownframe handles windows, accessibility, input, and GPU replay.
 - Turned the CSS spec property list into a JSON catalog, growing from **300 properties** with periodic review passes to **777 implemented CSS properties** backed by automated rendering checks and manual animation validation.
 - Chased the animation speed of frameworks like Mygo and GPUI: replaced `html/template` reflection with `ownframegen`, then moved the 3 slow Blinkless display ops out of 8 from CPU corner and raster caches to batched Kage GPU shaders, reaching **240+ FPS** on desktop, **18.6x to 375x faster** than CPU painters, with under **1 KB** of per-frame heap allocation.
+- In 2026, models like Claude Sonnet 5.5 and Google's Gemini 4 Neon moved from helper tools to diagnosing real bottlenecks on their own. Gemini 4 Neon tracked down the `html/template` bottleneck by itself and suggested building `ownframegen`.
+- Built as a side project in evenings and weekends over **69 calendar days**, from October 1, 2026 to December 8, 2026, covering `ownframe`, [Blinkless](https://github.com/chinmay-sawant/blinkless), and [own-code](https://github.com/chinmay-sawant/own-code) in roughly **170 to 255 hours** of part-time effort.
 
 Click any topic below to expand the full notes.
 
@@ -92,6 +94,30 @@ Ebitengine compiles the same Kage shader code to DirectX 11, OpenGL, Metal, Open
 - On Android Pixel 7 with OpenGL ES, the same Kage shaders reach **88.3 FPS** at 240 elements, **9.0x faster** than legacy painters.
 
 See [GPU-batched replay architecture](gpu-rendering-architecture.md) and [BENCHMARKS.md](../BENCHMARKS.md) for the full measurements.
+
+</details>
+
+<details name="what-i-learned">
+<summary>How much AI has improved in 2026</summary>
+
+The jump in 2026 models, especially **Claude Sonnet 5.5** and Google's **Gemini 4 Neon**, has been huge compared to where this project started in 2024.
+
+The clearest example for me was the `ownframegen` bottleneck. I did not point Gemini 4 Neon to a specific file or tell it what to rewrite. I just asked it to find what was slowing down HTML generation. It investigated the codebase on its own, traced the bottleneck back to Go's `html/template` library, and suggested writing a dedicated compile-time HTML parser and code generator instead. That single diagnosis led directly to `ownframegen`.
+
+</details>
+
+<details name="what-i-learned">
+<summary>How much time this took as a side project</summary>
+
+ownframe was never a full-time project. I worked on it whenever I had free time outside my day job: usually **1 to 2 hours** on weekday evenings, and longer full-day stretches on weekends.
+
+Looking at the git timeline from the first commit on **October 1, 2026** through **December 8, 2026**:
+
+- **Calendar span:** **69 days**, just over two months.
+- **Active days:** commits landed on **67 of those 69 days**, split across **47 weekdays** and **20 weekend days**, totaling **1,235 commits**.
+- **Estimated hours:** at 1 to 2 hours on active weekdays and 6 to 8 hours on heavier weekend days, the total comes out to roughly **170 to 255 hours** of side-project time, about **4 to 6 weeks** of full-time equivalent effort.
+
+That pace is a big reason the AI-assisted workflow mattered here. Within that same 69-day window of evenings and weekends, I also built [Blinkless](https://github.com/chinmay-sawant/blinkless) from October 8, 2026 onward and dogfooded ownframe by building [own-code](https://github.com/chinmay-sawant/own-code) starting October 30, 2026, a desktop code viewer and review app with a file explorer, in-place editor, diff review, git history, search, and Markdown preview. Getting a 777-property CSS engine, Kage GPU batcher, `ownframegen`, Android support, native accessibility bridges, and a working code editor to this stage in two months of part-time work would not have been realistic by hand.
 
 </details>
 

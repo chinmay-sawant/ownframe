@@ -89,7 +89,7 @@ export default function Architecture() {
     </section>
 
     <section className="p-section" aria-label="Rendering pipeline">
-      <div className="container">
+      <div className="container p-block">
         <ol className="p-steps">
           {steps.map((s) => <li key={s.n} className="p-step">
             <span className="p-step-num">{s.n}</span>
@@ -97,6 +97,73 @@ export default function Architecture() {
             <p>{s.body}</p>
           </li>)}
         </ol>
+        <figure className="p-diagram" aria-label="Ownframe single-process rendering pipeline diagram">
+          <svg viewBox="0 0 980 280" role="img" aria-label="Flowchart showing Go state and HTML/CSS feeding Blinkless (777 CSS properties into 8 DisplayOps), splitting into the Kage SDF batcher and GPU ops and layers, rendering through Ebitengine GPU, and looping back via native events, accessibility, and in-place PatchElements.">
+            <defs>
+              <marker id="p-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </marker>
+            </defs>
+
+            <rect className="p-diag-frame" x="12" y="12" width="956" height="256" rx="10" />
+            <text className="p-diag-eyebrow" x="28" y="33">SINGLE GO PROCESS · NO BROWSER · NO JS RUNTIME</text>
+
+            {/* Primary forward edges */}
+            <path className="p-diag-edge" d="M 208 104 H 250" markerEnd="url(#p-arrow)" />
+            <path className="p-diag-edge p-diag-edge--hl" d="M 440 104 H 466 V 76 H 490" markerEnd="url(#p-arrow)" />
+            <path className="p-diag-edge" d="M 440 104 H 466 V 148 H 490" markerEnd="url(#p-arrow)" />
+            <path className="p-diag-edge p-diag-edge--hl" d="M 704 76 H 730 V 104 H 754" markerEnd="url(#p-arrow)" />
+            <path className="p-diag-edge" d="M 704 148 H 730 V 104 H 754" markerEnd="url(#p-arrow)" />
+
+            {/* Return loop */}
+            <path className="p-diag-edge p-diag-edge--dashed" d="M 853 144 V 222 H 666" markerEnd="url(#p-arrow)" />
+            <path className="p-diag-edge p-diag-edge--dashed" d="M 318 222 H 120 V 148" markerEnd="url(#p-arrow)" />
+            <text className="p-diag-edge-label" x="760" y="213" textAnchor="middle">native events</text>
+            <text className="p-diag-edge-label" x="219" y="213" textAnchor="middle">in-place patch</text>
+
+            {/* Node 1: Go state + HTML/CSS */}
+            <g className="p-diag-node">
+              <rect x="32" y="64" width="176" height="80" rx="8" />
+              <text className="p-diag-title" x="120" y="99" textAnchor="middle">Go state + HTML/CSS</text>
+              <text className="p-diag-sub" x="120" y="119" textAnchor="middle">ownframegen · ui.Mount</text>
+            </g>
+
+            {/* Node 2: Blinkless */}
+            <g className="p-diag-node">
+              <rect x="254" y="64" width="186" height="80" rx="8" />
+              <text className="p-diag-title" x="347" y="99" textAnchor="middle">Blinkless</text>
+              <text className="p-diag-sub" x="347" y="119" textAnchor="middle">777 CSS props → 8 ops</text>
+            </g>
+
+            {/* Node 3a: Kage SDF batcher */}
+            <g className="p-diag-node p-diag-node--hl">
+              <rect x="494" y="46" width="210" height="60" rx="8" />
+              <text className="p-diag-title" x="599" y="72" textAnchor="middle">Kage SDF batcher</text>
+              <text className="p-diag-sub" x="599" y="91" textAnchor="middle">FillRect · StrokeRect · Line</text>
+            </g>
+
+            {/* Node 3b: GPU ops & layers */}
+            <g className="p-diag-node">
+              <rect x="494" y="118" width="210" height="60" rx="8" />
+              <text className="p-diag-title" x="599" y="144" textAnchor="middle">GPU ops &amp; layers</text>
+              <text className="p-diag-sub" x="599" y="163" textAnchor="middle">Text · Image · Path · Blur</text>
+            </g>
+
+            {/* Node 4: Ebitengine GPU */}
+            <g className="p-diag-node">
+              <rect x="758" y="64" width="190" height="80" rx="8" />
+              <text className="p-diag-title" x="853" y="99" textAnchor="middle">Ebitengine GPU</text>
+              <text className="p-diag-sub" x="853" y="119" textAnchor="middle">DX11 · GL · Metal · GLES</text>
+            </g>
+
+            {/* Feedback node: Events, A11y & PatchElements */}
+            <g className="p-diag-node">
+              <rect x="318" y="198" width="344" height="48" rx="8" />
+              <text className="p-diag-title" x="490" y="218" textAnchor="middle">Events, A11y &amp; PatchElements</text>
+              <text className="p-diag-sub" x="490" y="235" textAnchor="middle">Click · Key · Scroll · UIA / AT-SPI / TalkBack</text>
+            </g>
+          </svg>
+        </figure>
       </div>
     </section>
 
