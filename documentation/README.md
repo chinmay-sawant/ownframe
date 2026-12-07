@@ -69,6 +69,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Starter templates](starters.md)
 - [Validate a change](testing.md)
 - [Why ownframe](why-ownframe.md)
+- [What I learned building ownframe](what-we-learned.md)
 
 ## 3. Comparisons and reference
 

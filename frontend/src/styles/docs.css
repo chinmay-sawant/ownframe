@@ -63,12 +63,17 @@
 .markdown blockquote { margin: 0 0 1.1em; padding: 2px 0 2px 14px; border-left: 2px solid var(--border-hover); color: var(--muted); }
 .markdown blockquote p { color: inherit; margin-bottom: 0.5em; }
 .markdown img { display: block; max-width: 100%; height: auto; margin: 1.1em auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.markdown details { margin: 0 0 1em; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
-.markdown summary { padding: 8px 12px; cursor: pointer; font-weight: 500; }
+.markdown details { margin: 0 0 0.75em; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); transition: border-color .12s; }
+.markdown details:hover { border-color: var(--border-hover); }
+.markdown summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; font-weight: 600; color: var(--text); list-style: none; user-select: none; }
+.markdown summary::-webkit-details-marker { display: none; }
+.markdown summary::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--faint); border-bottom: 1.5px solid var(--faint); transform: rotate(-45deg); transition: transform .15s, border-color .15s; flex: none; }
+.markdown summary:hover::after { border-color: var(--text); }
 .markdown details[open] > summary { border-bottom: 1px solid var(--border); }
-.markdown details > :not(summary) { margin-left: 12px; margin-right: 12px; }
-.markdown details > :last-child { margin-bottom: 12px; }
-.markdown details > summary + * { margin-top: 10px; }
+.markdown details[open] > summary::after { transform: rotate(45deg); border-color: var(--text); }
+.markdown details > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.markdown details > :last-child { margin-bottom: 14px; }
+.markdown details > summary + * { margin-top: 12px; }
 .markdown kbd { padding: 1px 5px; border: 1px solid var(--border-hover); border-bottom-width: 2px; border-radius: 4px; font-size: 0.84em; background: var(--surface); }
 .markdown-table-scroll { margin: 0 0 1.2em; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); -webkit-overflow-scrolling: touch; }
 .markdown table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
