@@ -55,16 +55,53 @@ function ShowcasePreview({ media, doc, onOpen }) {
   </>;
 }
 
+// CopyablePre wraps rendered markdown code fences with a top-right Copy button.
+function CopyablePre({ children, ...props }) {
+  const preRef = useRef(null);
+  const [status, setStatus] = useState('Copy');
+  const timer = useRef(null);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function onCopy() {
+    const text = preRef.current?.textContent ?? '';
+    if (!text) return;
+    clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('Copied');
+    } catch {
+      setStatus('Failed');
+    }
+    timer.current = setTimeout(() => setStatus('Copy'), 2000);
+  }
+
+  return <div className="md-code-wrap">
+    <button type="button" className="md-code-copy" onClick={onCopy} aria-label="Copy code block">{status}</button>
+    <pre ref={preRef} {...props}>{children}</pre>
+  </div>;
+}
+
 export default function Documentation({ hash }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [lightbox, setLightbox] = useState(null);
+  const [query, setQuery] = useState('');
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const contentPane = useRef(null);
   const menuButton = useRef(null);
+  const searchInput = useRef(null);
   const [, rawSlug = 'showcase', anchor] = hash.split('/');
   const slug = rawSlug === 'readme' ? 'showcase' : rawSlug;
+  const entryHref = (entry) => (
+    entry.slug === 'showcase'
+      ? `#docs/showcase/${showcaseSections[0].id}`
+      : entry.anchor
+        ? `#docs/${entry.slug}/${entry.anchor}`
+        : `#docs/${entry.slug}`
+  );
   const activeGroupTitle = documentGroups.find((group) => group.documents.some((entry) => entry.slug === slug))?.title;
   const [openGroups, setOpenGroups] = useState(() => new Set(activeGroupTitle ? [activeGroupTitle] : []));
-  const lastSlugByGroup = useRef(activeGroupTitle ? { [activeGroupTitle]: slug } : {});
+  const lastHashByGroup = useRef(activeGroupTitle ? { [activeGroupTitle]: hash } : {});
   const doc = documents.find((entry) => entry.slug === slug);
   const isShowcase = doc?.slug === 'showcase';
   const activeShowcase = showcaseSections.some((entry) => entry.id === anchor) ? anchor : showcaseSections[0].id;
@@ -72,9 +109,9 @@ export default function Documentation({ hash }) {
   const text = doc?.text;
   useEffect(() => {
     if (!activeGroupTitle) return;
-    lastSlugByGroup.current[activeGroupTitle] = slug;
+    lastHashByGroup.current[activeGroupTitle] = hash;
     setOpenGroups((prev) => (prev.has(activeGroupTitle) ? prev : new Set([...prev, activeGroupTitle])));
-  }, [activeGroupTitle, slug]);
+  }, [activeGroupTitle, hash]);
   useEffect(() => {
     setMenuOpen(false);
     setLightbox(null);
@@ -123,7 +160,37 @@ export default function Documentation({ hash }) {
     if (items.length) setLightbox({ items, index });
   };
 
+  useEffect(() => {
+    const onShortcut = (event) => {
+      const isCmdK = (event.metaKey || event.ctrlKey) && (event.key.toLowerCase() === 'k' || event.code === 'KeyK');
+      const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey
+        && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+      if (isCmdK || isSlash) {
+        event.preventDefault();
+        event.stopPropagation();
+        setMenuOpen(true);
+        searchInput.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onShortcut, true);
+    return () => window.removeEventListener('keydown', onShortcut, true);
+  }, []);
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const visibleGroups = trimmedQuery
+    ? documentGroups
+      .map((group) => ({
+        ...group,
+        documents: group.documents.filter((entry) =>
+          entry.title.toLowerCase().includes(trimmedQuery)
+          || entry.slug.toLowerCase().includes(trimmedQuery)
+          || group.title.toLowerCase().includes(trimmedQuery)),
+      }))
+      .filter((group) => group.documents.length > 0)
+    : documentGroups;
+
   const components = {
+    pre: CopyablePre,
     table: ({ children, className }) => <div className={`markdown-table-scroll${className ? ` ${className}-scroll` : ''}`}>
       <table className={className}>{children}</table>
     </div>,
@@ -159,9 +226,39 @@ export default function Documentation({ hash }) {
       </button>
       <nav id="documentation-topics" className="docs-nav" aria-label="Documentation topics"
         onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false); }}>
-        {documentGroups.map((group) => <details key={group.title} className="docs-nav-group"
-          open={openGroups.has(group.title)}
+        <div className="docs-search">
+          <input
+            ref={searchInput}
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setQuery('');
+                event.currentTarget.blur();
+              } else if (event.key === 'Enter' && visibleGroups.length > 0) {
+                const first = visibleGroups[0].documents[0];
+                if (first) {
+                  location.hash = entryHref(first);
+                  setMenuOpen(false);
+                }
+              }
+            }}
+            placeholder="Filter docs..."
+            aria-label="Filter documentation"
+          />
+          {query
+            ? <button type="button" className="docs-search-clear" aria-label="Clear filter" onClick={() => {
+              setQuery('');
+              searchInput.current?.focus();
+            }}>×</button>
+            : <kbd className="docs-search-kbd" aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</kbd>}
+        </div>
+        {visibleGroups.length === 0 && <p className="docs-search-empty">No matching docs.</p>}
+        {visibleGroups.map((group) => <details key={group.title} className="docs-nav-group"
+          open={trimmedQuery ? true : openGroups.has(group.title)}
           onToggle={(event) => {
+            if (trimmedQuery) return;
             const isOpen = event.currentTarget.open;
             setOpenGroups((prev) => {
               if (prev.has(group.title) === isOpen) return prev;
@@ -173,18 +270,20 @@ export default function Documentation({ hash }) {
           }}>
             <summary onClick={() => {
               if (openGroups.has(group.title) || !group.documents.length) return;
-              const target = lastSlugByGroup.current[group.title] || group.documents[0].slug;
-              const nextHash = target === 'showcase' ? `#docs/showcase/${showcaseSections[0].id}` : `#docs/${target}`;
+              const nextHash = lastHashByGroup.current[group.title] || entryHref(group.documents[0]);
               if (location.hash !== nextHash) location.hash = nextHash;
             }}>{group.title}</summary>
             <div className="docs-nav-links">
-              {group.documents.map((entry) => <div key={entry.slug} className="docs-nav-entry">
-                <a href={entry.slug === 'showcase' ? `#docs/showcase/${showcaseSections[0].id}` : `#docs/${entry.slug}`}
-                  aria-current={slug === entry.slug && entry.slug !== 'showcase' ? 'page' : undefined}
-                  className={slug === 'showcase' && entry.slug === 'showcase' ? 'docs-nav-parent active' : 'docs-nav-parent'}>
-                  {entry.title}
-                </a>
-              </div>)}
+              {group.documents.map((entry) => {
+                const isCurrent = entry.slug !== 'showcase' && slug === entry.slug && (entry.anchor ? anchor === entry.anchor : !anchor);
+                return <div key={`${entry.slug}/${entry.anchor ?? ''}`} className="docs-nav-entry">
+                  <a href={entryHref(entry)}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    className={slug === 'showcase' && entry.slug === 'showcase' ? 'docs-nav-parent active' : 'docs-nav-parent'}>
+                    {entry.title}
+                  </a>
+                </div>;
+              })}
             </div>
           </details>)}
       </nav>

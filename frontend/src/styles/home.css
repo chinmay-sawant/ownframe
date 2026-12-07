@@ -132,6 +132,11 @@
 .h-card-phone .h-card-media { padding: 12px 12px 0; align-items: flex-end; }
 .h-card-phone .h-card-media img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: center bottom; border-radius: 12px 12px 0 0; border-bottom: 0; }
 .h-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 20px; flex: 1; }
+.h-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.h-card-theme { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 5px; background: var(--background); }
+.h-card-theme button { height: 22px; padding: 0 8px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font: 500 11px/1 var(--mono); cursor: pointer; transition: background .12s, color .12s; }
+.h-card-theme button:hover { color: var(--text); }
+.h-card-theme button[aria-pressed="true"] { background: var(--text); color: var(--background); }
 .h-card-body h3 { font-size: 1.05rem; font-weight: 600; margin-top: 2px; color: var(--text); }
 .h-card-body p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 .h-card-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: auto; padding-top: 8px; font-size: 13px; }
@@ -159,6 +164,12 @@
 
 /* Final CTA */
 .h-cta { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding-block: clamp(44px, 6vw, 64px); border-top: 1px solid var(--border); }
+
+/* Subtle scroll reveal */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="pending"] { opacity: 0; transform: translateY(14px); }
+  [data-reveal="visible"] { opacity: 1; transform: none; transition: opacity .45s ease, transform .45s cubic-bezier(0.22, 1, 0.36, 1); }
+}
 
 @media (max-width: 960px) {
   .h-demo-grid { grid-template-columns: minmax(0, 1fr); }

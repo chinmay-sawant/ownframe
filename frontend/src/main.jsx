@@ -89,7 +89,7 @@ function App() {
       </div>
     </header>
     <main id="main" className={isDocs ? 'docs-main' : undefined} tabIndex="-1">
-      {isDocs ? <Suspense fallback={<p role="status">Loading documentation...</p>}><Documentation hash={hash} /></Suspense> : isTeam ? <Team /> : isArchitecture ? <Architecture /> : isBenchmarks ? <Benchmarks /> : <Home />}
+      {isDocs ? <Suspense fallback={<div className="docs-loading" role="status" aria-label="Loading documentation"><span className="docs-spinner" aria-hidden="true" /></div>}><Documentation hash={hash} /></Suspense> : isTeam ? <Team /> : isArchitecture ? <Architecture /> : isBenchmarks ? <Benchmarks /> : <Home />}
     </main>
     <footer className="site-footer">
       <div className="site-footer-inner">

@@ -1,10 +1,12 @@
 /* Shared code surfaces: highlight.js tokens and the ExampleCode tabbed viewer. */
 .hljs { color: var(--code-text); background: transparent; }
 .hljs-comment, .hljs-quote { color: var(--code-comment); font-style: italic; }
-.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-name, .hljs-tag { color: var(--code-keyword); }
-.hljs-string, .hljs-attr, .hljs-attribute, .hljs-template-variable { color: var(--code-string); }
+.hljs-keyword, .hljs-selector-tag, .hljs-name, .hljs-tag, .hljs-meta { color: var(--code-keyword); }
+.hljs-built_in { color: var(--code-builtin); }
+.hljs-string, .hljs-attr, .hljs-attribute, .hljs-template-variable, .hljs-regexp { color: var(--code-string); }
 .hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet { color: var(--code-number); }
-.hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id, .hljs-type, .hljs-function { color: var(--code-title); }
+.hljs-type, .hljs-class, .hljs-title.class_ { color: var(--code-type); }
+.hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id, .hljs-function, .hljs-title.function_ { color: var(--code-title); }
 
 .preview-pane { display: flex; flex-direction: column; min-width: 0; }
 .preview-code-pane { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--code-border); border-radius: var(--radius-lg); overflow: hidden; height: 520px; min-height: 0; }
