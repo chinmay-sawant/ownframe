@@ -12,6 +12,7 @@ Notes from building GoPDFSuit, [Blinkless](https://github.com/chinmay-sawant/bli
 - Turned the CSS spec property list into a JSON catalog, growing from **300 properties** with periodic review passes to **777 implemented CSS properties** backed by automated rendering checks and manual animation validation.
 - Chased the animation speed of frameworks like Mygo and GPUI: replaced `html/template` reflection with `ownframegen`, then moved the 3 slow Blinkless display ops out of 8 from CPU corner and raster caches to batched Kage GPU shaders, reaching **240+ FPS** on desktop, **18.6x to 375x faster** than CPU painters, with under **1 KB** of per-frame heap allocation.
 - In 2026, models like Claude Sonnet 5.5 and Google's Gemini 4 Neon moved from helper tools to diagnosing real bottlenecks on their own. Gemini 4 Neon tracked down the `html/template` bottleneck by itself and suggested building `ownframegen`.
+- Before GPT-6 I leaned heavily on agent skills, but afterward a clean codebase and stronger models made most skills unnecessary. Even so, models still default to unoptimized logic with extra heap allocations, so profiling and deciding how far to optimize remain the developer's job.
 - Built as a side project in evenings and weekends over **69 calendar days**, from October 1, 2026 to December 8, 2026, covering `ownframe`, [Blinkless](https://github.com/chinmay-sawant/blinkless), and [own-code](https://github.com/chinmay-sawant/own-code) in roughly **170 to 255 hours** of part-time effort.
 
 Click any topic below to expand the full notes.
@@ -103,6 +104,17 @@ See [GPU-batched replay architecture](gpu-rendering-architecture.md) and [BENCHM
 The jump in 2026 models, especially **Claude Sonnet 5.5** and Google's **Gemini 4 Neon**, has been huge compared to where this project started in 2024.
 
 The clearest example for me was the `ownframegen` bottleneck. I did not point Gemini 4 Neon to a specific file or tell it what to rewrite. I just asked it to find what was slowing down HTML generation. It investigated the codebase on its own, traced the bottleneck back to Go's `html/template` library, and suggested writing a dedicated compile-time HTML parser and code generator instead. That single diagnosis led directly to `ownframegen`.
+
+</details>
+
+<details name="what-i-learned">
+<summary>What I learned about working with AI</summary>
+
+Before **GPT-6**, I relied on agent skills for most of my workflow to keep model output aligned with the repo. After that jump, I barely needed skills anymore. The codebase was already structured well enough on its own, and the newer models picked up its patterns and complemented the existing architecture without extra prompting.
+
+Even with much stronger models, the code they produce by default is rarely optimized. The logic works, yet it still introduces extra heap allocations and slower hot paths that the model does not flag on its own. Left alone, models reach for the straightforward implementation rather than the fast one.
+
+Fixing those paths still takes profiling with tools like `pprof`, reading the numbers, and pushing back. That is where the developer's judgment matters: knowing how far an optimization is worth taking, what tradeoffs make sense, and which approach actually fits the application.
 
 </details>
 
