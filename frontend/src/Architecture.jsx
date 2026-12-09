@@ -51,6 +51,10 @@ const specs = [
     title: 'Native hosts and accessibility',
     text: <>Desktop windows run on Linux, macOS, and Windows. Android binds via <code>BindMobile</code>. Native bridges expose UIA on Windows, AT-SPI on Linux, and TalkBack on Android.</>,
   },
+  {
+    title: 'Loopback debug server and pprof',
+    text: <>Build with <code>-tags ownframe_debug</code> and set <code>DebugAddr</code> to expose <code>/debug/frame.png</code> screenshots, <code>/debug/ops/all</code> display-list dumps, and full-process <code>/debug/pprof/*</code> profiles covering your app and ownframe together.</>,
+  },
 ];
 
 const compareRows = [

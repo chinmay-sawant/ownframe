@@ -14,6 +14,7 @@ const labels = {
   showcase: 'Example apps',
   'why-ownframe': 'Why ownframe exists',
   'what-we-learned': 'What I Learned',
+  'ui-rendering-and-debugging': 'Debugging, screenshots & pprof',
   codegen: 'HTML codegen (ownframegen)',
   'examples-readme': 'Feature example',
   'compare-rust-gpui': 'Rust GPUI',
@@ -28,6 +29,7 @@ const labels = {
 
 const keptSlugs = new Set([
   'showcase', 'examples-readme', 'why-ownframe', 'what-we-learned',
+  'ui-rendering-and-debugging',
   'starters', 'builder', 'components',
   'compare-rust-gpui', 'compare-electron',
   'compare-wails', 'compare-fyne', 'compare-gio', 'compare-mygo', 'compare-webview',
@@ -96,7 +98,7 @@ export const documents = [
 const navigation = [
   {
     title: 'About',
-    slugs: ['why-ownframe', 'what-we-learned'],
+    slugs: ['why-ownframe', 'what-we-learned', 'ui-rendering-and-debugging'],
   },
   {
     title: 'Builder',
