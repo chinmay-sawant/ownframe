@@ -303,7 +303,16 @@ so the display list and box list are rebuilt there. A custom screen implements
 `host.Inspector` to opt in; a screen without it gets no overlay.
 `GET /debug/state` serves the page pipeline and runtime memory in web mode when the endpoint is enabled (`ServeOptions{InsecureAllowDebugState: true}`) and the build uses `-tags ownframe_debug`; it has no native frame ring.
 
-Detail is in [devtools.md](devtools.md).
+### Debug server and profiling
+
+Desktop builds compiled with `-tags ownframe_debug` can bind a loopback HTTP server through `WindowOptions.DebugAddr` (examples expose `-debug-addr`). Release builds compile the server out, and non-loopback addresses are rejected.
+
+- `GET /debug/frame.png` returns a PNG of the current page rendered from the display list by the CPU painter (`internal/bitmap`), with no OS window chrome.
+- `GET /debug/ops` and `GET /debug/ops/all` dump the current display list as JSON with op counts, coordinates, and overflow-clip boxes (`?contains=`, `?y0=&y1=`, `?limit=`, `?noop=1`).
+- `GET /debug/state` and `GET /debug/devtools` return window size, scroll offsets, laid-out boxes, op tallies, and frame timing snapshots.
+- `GET /debug/pprof/*` mounts Go's `net/http/pprof` handlers (`profile`, `heap`, `allocs`, `goroutine`, `trace`, `cmdline`, `symbol`). Because pprof reads from the Go runtime, every app built on ownframe gets full-process CPU, heap, and goroutine profiles covering its own packages alongside `ownframe`, `blinkless`, and Ebiten with no extra profiler setup in the app.
+
+Detail is in [devtools.md](devtools.md) and [ui-rendering-and-debugging.md](ui-rendering-and-debugging.md).
 
 ## Performance
 

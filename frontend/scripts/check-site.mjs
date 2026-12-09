@@ -298,16 +298,19 @@ try {
     await pause(500);
     const frame = await evaluate(`document.querySelector('.h-frame').getBoundingClientRect().toJSON()`);
     const before = (await send('Page.captureScreenshot', { format: 'png' })).data;
+    await screenshot(`home-demo-before-${width}`);
     async function clickDemo(x, y) {
       const point = { x: frame.x + x, y: frame.y + y };
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
       await pause(300);
     }
-    await clickDemo(160, 417);
+    // The preview is 480 px tall on phones, so the frame is only about 374 px
+    // high there. Click the first task row, which sits near y=360 at both widths.
+    await clickDemo(160, 358);
     const completed = (await send('Page.captureScreenshot', { format: 'png' })).data;
-    assert.notEqual(completed, before, 'Embedded task click did not change the rendered page');
     await screenshot(`home-demo-completed-${width}`);
+    assert.notEqual(completed, before, 'Embedded task click did not change the rendered page');
     await clickDemo(width === 390 ? 192 : 215, 305);
     const filtered = (await send('Page.captureScreenshot', { format: 'png' })).data;
     assert.notEqual(filtered, completed, 'Embedded filter click did not change the rendered page');

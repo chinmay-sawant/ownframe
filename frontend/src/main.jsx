@@ -64,6 +64,7 @@ function App() {
             <path d="M9 21V9" />
           </svg>
           <span className="brand-name">ownframe</span>
+          <span className="brand-version">v0.0.15</span>
         </a>
         <nav className="site-nav" id="site-navigation" aria-label="Main navigation" data-open={menuOpen}
           onClick={(event) => { if (event.target.closest('a')) setMenuOpen(false); }}>
@@ -88,13 +89,14 @@ function App() {
       </div>
     </header>
     <main id="main" className={isDocs ? 'docs-main' : undefined} tabIndex="-1">
-      {isDocs ? <Suspense fallback={<p role="status">Loading documentation...</p>}><Documentation hash={hash} /></Suspense> : isTeam ? <Team /> : isArchitecture ? <Architecture /> : isBenchmarks ? <Benchmarks /> : <Home />}
+      {isDocs ? <Suspense fallback={<div className="docs-loading" role="status" aria-label="Loading documentation"><span className="docs-spinner" aria-hidden="true" /></div>}><Documentation hash={hash} /></Suspense> : isTeam ? <Team /> : isArchitecture ? <Architecture /> : isBenchmarks ? <Benchmarks /> : <Home />}
     </main>
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div className="footer-blurb">
           <a className="brand" href="#home"><span className="brand-name">ownframe</span></a>
-          <p>Native Go desktop and Android apps styled with HTML and CSS.</p>
+          <p>Native Go desktop and Android apps styled with HTML and CSS. Accelerated using an AI-assisted development cycle, with every change reviewed and tested.</p>
+          <p className="footer-contribute">Want to contribute? <a href={`${repository}/issues`}>Open an issue</a> or read <a href={`${repository}/blob/master/CONTRIBUTING.md`}>CONTRIBUTING.md</a>.</p>
         </div>
         <div className="footer-col">
           <h2>Product</h2>
@@ -112,6 +114,8 @@ function App() {
         <div className="footer-col">
           <h2>Project</h2>
           <a href={repository}>GitHub</a>
+          <a href={`${repository}/issues`}>Issues</a>
+          <a href={`${repository}/blob/master/CONTRIBUTING.md`}>Contributing</a>
           <a href="#team">About</a>
         </div>
       </div>

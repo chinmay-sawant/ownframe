@@ -41,7 +41,9 @@ remote opt-in. An app turns it on by setting `WindowOptions.DebugAddr` (examples
 | `/debug/frame.png` | PNG of the current page |
 | `/debug/ops` | filtered op list (`contains`, `y0`/`y1`), capped at 200 |
 | `/debug/ops/all` | every op, optional `limit`, `noop=1`; returns `counts` and `total_ops` |
-| `/debug/pprof/*` | profiles |
+| `/debug/pprof/*` | standard Go `net/http/pprof` profiles for the full host process (app packages, ownframe, blinkless, and Ebiten) |
+
+Because `/debug/pprof/*` wires Go's standard `net/http/pprof` handlers directly into the running binary, any application built on ownframe (such as `own-code`) gets full-process CPU, heap, allocs, goroutine, and trace dumps automatically when built with `-tags ownframe_debug` and given a loopback `WindowOptions.DebugAddr`. No separate pprof listener is needed in the app itself.
 
 **Threading.** The window (game) thread publishes an immutable snapshot about every 500 ms
 (`debug_snapshot.go`). The snapshot carries the display list pointer and the viewport rectangle.

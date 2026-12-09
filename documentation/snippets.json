@@ -99,6 +99,17 @@
       "github.com/chinmay-sawant/ownframe"
     ]
   },
+  "documentation/compare-mygo.md#1": {
+    "mode": "illustration",
+    "reason": "Third-party API comparison or optional keyring integration; not an ownframe API example."
+  },
+  "documentation/compare-mygo.md#2": {
+    "mode": "expression",
+    "after": "return nil",
+    "imports": [
+      "github.com/chinmay-sawant/ownframe"
+    ]
+  },
   "documentation/compare-rust-gpui.md#1": {
     "mode": "file"
   },

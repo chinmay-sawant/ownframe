@@ -38,6 +38,8 @@ const team = [
     title: 'Claude',
     role: 'AI coding tool',
     description: 'Used for implementation and the website redesign. The maintainer reviews the resulting changes.',
+    image: `${base}team/claude.svg`,
+    alt: 'Claude tool artwork.',
   },
 ];
 

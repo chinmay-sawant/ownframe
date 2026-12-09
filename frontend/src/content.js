@@ -13,23 +13,62 @@ const extras = import.meta.glob([
 const labels = {
   showcase: 'Example apps',
   'why-ownframe': 'Why ownframe exists',
+  'what-we-learned': 'What I Learned',
+  'ui-rendering-and-debugging': 'Debugging, screenshots & pprof',
+  codegen: 'HTML codegen (ownframegen)',
   'examples-readme': 'Feature example',
   'compare-rust-gpui': 'Rust GPUI',
   'compare-electron': 'Electron',
   'compare-wails': 'Wails',
   'compare-fyne': 'Fyne',
   'compare-gio': 'Gio',
+  'compare-mygo': 'MyGo',
   'compare-webview': 'webview_go',
   'compare-ebitengine': 'Ebitengine',
 };
 
 const keptSlugs = new Set([
-  'showcase', 'examples-readme', 'why-ownframe',
+  'showcase', 'examples-readme', 'why-ownframe', 'what-we-learned',
+  'ui-rendering-and-debugging',
   'starters', 'builder', 'components',
   'compare-rust-gpui', 'compare-electron',
-  'compare-wails', 'compare-fyne', 'compare-gio', 'compare-webview',
+  'compare-wails', 'compare-fyne', 'compare-gio', 'compare-mygo', 'compare-webview',
   'compare-ebitengine',
 ]);
+
+const codegenSectionSpecs = [
+  { slug: 'codegen', title: 'Quickstart', heading: 'Quickstart:' },
+  { slug: 'codegen-why', title: 'Why compile to Go', heading: 'Why compile HTML templates to Go' },
+  { slug: 'codegen-benchmarks', title: 'Benchmarks', heading: 'Measured benchmarks' },
+  { slug: 'codegen-cli', title: 'CLI flags & -bind', heading: 'Running `cmd/ownframegen`' },
+  { slug: 'codegen-syntax', title: 'Template syntax', heading: 'Template syntax' },
+  { slug: 'codegen-builder', title: 'Builder & PatchBuilder', heading: 'Using the generated builder' },
+];
+
+function splitCodegenDocuments(entry) {
+  if (!entry) return [];
+  const parts = entry.text.split(/^## /m);
+  const intro = parts[0].replace(/^# .+\n+/, '').trim();
+  const sections = parts.slice(1).map((part) => {
+    const newline = part.indexOf('\n');
+    const heading = (newline === -1 ? part : part.slice(0, newline)).trim();
+    const body = (newline === -1 ? '' : part.slice(newline + 1)).trim();
+    return { heading, body };
+  });
+  return codegenSectionSpecs.map((spec, index) => {
+    const match = sections.find((s) => s.heading.startsWith(spec.heading));
+    if (!match) return null;
+    const body = index === 0 ? `${intro}\n\n## ${match.heading}\n\n${match.body}` : match.body;
+    const h1 = index === 0 ? 'Compile-time HTML codegen (`ownframegen`)' : match.heading;
+    const highlighted = body.replace(/^```text\n/gm, '```go\n');
+    return {
+      path: entry.path,
+      slug: spec.slug,
+      title: spec.title,
+      text: `# ${h1}\n\n${highlighted}`,
+    };
+  }).filter(Boolean);
+}
 
 const markdownDocuments = Object.entries({ ...sources, ...extras }).map(([path, text]) => {
   const slug = path.startsWith('../../documentation/')
@@ -43,21 +82,31 @@ const markdownDocuments = Object.entries({ ...sources, ...extras }).map(([path, 
   };
 }).map((entry) => ({ ...entry, title: labels[entry.slug] ?? entry.title }));
 
-export const documents = [...markdownDocuments.filter((entry) => keptSlugs.has(entry.slug)), {
-  path: 'showcase.md',
-  slug: 'showcase',
-  title: labels.showcase,
-  text: '',
-}].sort((a, b) => a.title.localeCompare(b.title));
+const codegenDocs = splitCodegenDocuments(markdownDocuments.find((entry) => entry.slug === 'codegen'));
+
+export const documents = [
+  ...markdownDocuments.filter((entry) => keptSlugs.has(entry.slug)),
+  ...codegenDocs,
+  {
+    path: 'showcase.md',
+    slug: 'showcase',
+    title: labels.showcase,
+    text: '',
+  },
+].sort((a, b) => a.title.localeCompare(b.title));
 
 const navigation = [
   {
     title: 'About',
-    slugs: ['why-ownframe'],
+    slugs: ['why-ownframe', 'what-we-learned', 'ui-rendering-and-debugging'],
   },
   {
     title: 'Builder',
     slugs: ['starters', 'builder', 'components'],
+  },
+  {
+    title: 'ownframegen',
+    slugs: codegenSectionSpecs.map((spec) => spec.slug),
   },
   {
     title: 'Examples',
@@ -65,7 +114,7 @@ const navigation = [
   },
   {
     title: 'Comparisons',
-    slugs: ['compare-rust-gpui', 'compare-electron', 'compare-wails', 'compare-fyne', 'compare-gio', 'compare-webview', 'compare-ebitengine'],
+    slugs: ['compare-rust-gpui', 'compare-electron', 'compare-wails', 'compare-fyne', 'compare-gio', 'compare-mygo', 'compare-webview', 'compare-ebitengine'],
   },
 ];
 

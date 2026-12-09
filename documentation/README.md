@@ -69,6 +69,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Starter templates](starters.md)
 - [Validate a change](testing.md)
 - [Why ownframe](why-ownframe.md)
+- [What I learned building ownframe](what-we-learned.md)
 
 ## 3. Comparisons and reference
 
@@ -86,6 +87,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Compare with WebView](compare-webview.md)
 - [Compare with Fyne](compare-fyne.md)
 - [Compare with Gio](compare-gio.md)
+- [Compare with MyGo](compare-mygo.md)
 - [Compare with Ebitengine](compare-ebitengine.md)
 - [Compare with Rust GPUI](compare-rust-gpui.md)
 
