@@ -114,9 +114,9 @@ scale and opacity. A spring with zero damping never settles.
 - Color, border radius and layout-affecting size are not springs. Animating a
   size means a relayout per frame, which this API does not do.
 - Overshoot past 1 is clamped for opacity, not for scale.
-- Not checked: Windows, macOS, a real GPU, a display faster than 60 Hz,
-  retained layer promotion under a spring, and a sprung element inside a
-  clipping container.
+- Not checked: macOS, Linux on a real GPU, retained layer promotion under a
+  spring, and a sprung element inside a clipping container. Windows was checked
+  for frame rate only (see Cost).
 
 ## Cost
 
@@ -152,3 +152,33 @@ the steady seconds after the first.
 - After the springs settled the window went idle: about 0.2 presents a second
   and 1-4.5% CPU, the same 2-3% it used before the click. Relayouts stayed 0.
   The one extra redraw in the run is the click handler's own.
+
+### Windows
+
+Measured on 2026-12-10 on the same machine's Windows side, with a Windows
+build of the same example (`-tags ownframe_debug`, `-perf`). The window sat on
+the 2560 x 1600 panel, which reports 165 Hz and runs at 150% scaling, with a
+1280 x 720 page: 1920 x 1080 pixels. The example started its own trip (`-move`),
+so no input was involved, and a near-undamped spring kept it moving for the
+whole 12-16 second run. Which GPU Windows used for the panel was not checked.
+
+| `MaxFPS` | Presents per second while moving | CPU of one core | Frame p95 / p99 (ms) | RSS (MB) |
+| --- | --- | --- | --- | --- |
+| 60 | **59.8-60.1** | 14-22% | 0.8-1.1 / 1.1-2.0 | 156-165 |
+| 120 | **119.8-120.2** | 22-42% | 0.6-1.3 / 1.1-1.8 | 158-168 |
+| 144 | **143.9-144.1** | 35-81% | 1.1-1.8 / 1.1-1.9 | 159-168 |
+| 165 | **159-165** | 38-72% | 0.7-1.6 / 1.1-2.1 | 157-167 |
+| 0 (default) | **160-165** (reports 165) | 44-84% | 0.9-1.6 / 1.2-2.2 | 160-168 |
+| -1 (uncapped) | **169-259** | 44-76% | 1.1-1.5 / 1.2-1.8 | 159-169 |
+
+- Windows meets every cap that the panel's refresh rate allows, 3 to 4 times
+  the 45 presents a second the same build reaches under WSLg, and the default
+  paces to the panel at 165.
+- Relayouts stayed 0. The CPU figures include the sampling script and vary a
+  lot from second to second.
+- Idle on Windows is not near zero. With nothing moving the window still
+  presents in short bursts: a `hello` window with no springs and no tick
+  averaged about 4 presents a second (2.7% CPU), the springs window with no
+  spring ever started 3-5 a second (3%), and the springs window 7-32 seconds
+  after a trip 7-16 a second (4-8%). WSLg shows about 0.2 a second. The cause is
+  not identified, so Windows idle behavior is an open item.

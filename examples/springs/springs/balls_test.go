@@ -47,3 +47,14 @@ func TestSetBallPhysicsSlowsTheTrip(t *testing.T) {
 		t.Fatal("the slow trip should still be moving after four seconds")
 	}
 }
+
+func TestStartTripMovesTheBallsWithoutInput(t *testing.T) {
+	a := newApp(t)
+	if a.Springs().Active() {
+		t.Fatal("the app must start still")
+	}
+	a.StartTrip()
+	if !a.Springs().Active() {
+		t.Fatal("StartTrip did not start the balls")
+	}
+}

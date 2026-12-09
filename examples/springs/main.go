@@ -21,6 +21,7 @@ func main() {
 	width := flag.Int("width", 0, "window width (0 uses the example default)")
 	height := flag.Int("height", 0, "window height (0 uses the example default)")
 	monitor := flag.Int("monitor", -1, "monitor index to open on (-1 uses the current monitor)")
+	move := flag.Bool("move", false, "start the balls moving at launch, as if Right had been clicked; for frame-rate runs without input")
 	perf := flag.Bool("perf", false, "record pipeline and frame timings for the DevTools Frame tab and -debug-addr")
 	debugAddr := flag.String("debug-addr", "", "serve window profiling on this loopback address (needs -tags ownframe_debug)")
 	ballPeriod := flag.Duration("ball-period", 0, "period of the ball springs (0 keeps 600ms); a long period keeps one click moving for seconds")
@@ -46,6 +47,9 @@ func main() {
 		}
 	}
 	app.SetBallPhysics(*ballPeriod, *ballBounce)
+	if *move {
+		app.StartTrip()
+	}
 
 	if *webMode {
 		if err := ownframe.Serve(ctx, app.Page(), *addr); err != nil {

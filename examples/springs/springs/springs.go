@@ -150,6 +150,10 @@ func (a *App) moveBalls(right bool) {
 	a.springs.Target("ball-bouncy", ownframe.SpringX, x)
 }
 
+// StartTrip sends both balls to the right, as if Right had been clicked. A
+// frame-rate run uses it to start the motion without any input.
+func (a *App) StartTrip() { a.moveBalls(true) }
+
 // SetBallPhysics sets the period and bounce of the bouncy ball, for example to
 // make one click move it for several seconds while measuring frame rates. A
 // non-positive period keeps the current physics.
