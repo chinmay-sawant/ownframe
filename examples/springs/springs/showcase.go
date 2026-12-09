@@ -14,6 +14,9 @@ const (
 	slideTravelY  = 30  // and down, to the far corner of its taller lane
 	slideBounce   = 0.5
 	showcaseSlide = 600 * time.Millisecond
+	widthDelta    = 190 // CSS pixels the Width lane's bar grows by
+	widthBounce   = 0.4
+	showcaseWidth = 650 * time.Millisecond
 	spinDegrees   = 135  // rotation of the Rotate lane
 	popScale      = 1.7  // scale of the Scale lane
 	ghostOpacity  = 0.15 // opacity of the Opacity lane
@@ -38,6 +41,8 @@ func showcaseElement(clicked string) string {
 	switch clicked {
 	case "lane-slide", "slide":
 		return "slide"
+	case "lane-width", "stretch":
+		return "stretch"
 	case "lane-spin", "spin":
 		return "spin"
 	case "lane-pop", "pop":
@@ -63,6 +68,9 @@ func (a *App) toggleShowcase(clicked string) {
 	case "slide":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseSlide, slideBounce))
 		a.springs.MoveTo(id, pick(on, slideTravelX, 0), pick(on, slideTravelY, 0))
+	case "stretch":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseWidth, widthBounce))
+		a.springs.WidthTo(id, pick(on, widthDelta, 0))
 	case "spin":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseSpin, spinBounce))
 		a.springs.RotateTo(id, pick(on, spinDegrees, 0))

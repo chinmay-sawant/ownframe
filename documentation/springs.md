@@ -6,9 +6,11 @@ when the user closes it turns around smoothly. A CSS `transition` restarts from
 the current value with no velocity, and a CSS timing function cannot carry
 velocity across a retarget.
 
-Springs write retained paint only: a baked transform and an alpha on the
-element's display operations, the same operations [frames.md](frames.md)
-patches. They never lay the page out again and never call `Redraw`.
+Five of the six properties write retained paint only: a baked transform and an
+alpha on the element's display operations, the same operations
+[frames.md](frames.md) patches. They never lay the page out again and never call
+`Redraw`. The sixth, `SpringWidth`, is layout: it asks the page to lay one
+element out again each frame it moves. See [Width](#width).
 
 ```go
 springs := ownframe.NewSprings(page, ownframe.SpringFromDuration(450*time.Millisecond, 0.25))
@@ -39,6 +41,7 @@ does not tick, so it shows their committed frame without motion.
 | `SpringScale` | factor, about the center of the element's painted box | 1 |
 | `SpringOpacity` | factor on the element's own alpha | 1 |
 | `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
+| `SpringWidth` | CSS pixels added to the laid-out width; layout, not paint (see [Width](#width)) | 0 |
 
 The properties of one element compose into one transform per operation, so
 moving, turning and scaling the same element do not overwrite each other. The
@@ -53,7 +56,8 @@ unset.
 ## What stays where layout put it
 
 Hit-test boxes (`Page.Boxes`), accessibility geometry and the template do not
-move with a spring. Hit testing still sees the element at its laid-out place,
+move with a paint spring. A width spring is the exception: it changes layout, so
+the boxes follow it. Hit testing still sees the element at its laid-out place,
 so lay the page out at the resting place and spring the offset, and keep a
 hidden element away from controls: a drawer parked off screen by a spring still
 has its box where layout placed it. The example's template places its drawer
@@ -95,7 +99,8 @@ until the next redraw.
 | `SetPaused(true)` | Stop stepping. Resuming continues from the same velocity and does not play back the pause. |
 | `Close()` | Detach from the page tick. Elements stay in their pose until the next redraw. |
 | `OnSettled(fn)` | `fn(id)` runs when every spring of an element has come to rest. |
-| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 by construction. |
+| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a `SpringWidth` is used. |
+| `Err()` | The last error the engine returned for a width relayout, or nil. |
 
 The library has no operating system reduced-motion switch to read. The app
 decides and calls `SetReducedMotion`, as the example's button does.
@@ -121,27 +126,66 @@ scale and opacity. A spring with zero damping never settles.
 - Do not spring a property that a CSS animation or transition also writes. The
   two overwrite each other every frame. Turn the automatic driver off with
   `Page.Window().SetAnimations(false)` first.
-- Color, border radius and layout-affecting size are not springs, and neither
-  is any other CSS property: a spring drives these five channels and nothing
-  else. See "Other properties" below. Animating a
-  size means a relayout per frame, which this API does not do.
+- Color, border radius, height and every other CSS property are not springs: a
+  spring drives these six channels and nothing else. See "Other properties"
+  below. Width is the one layout channel; its limits are in [Width](#width).
 - Overshoot past 1 is clamped for opacity, not for scale.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
 
+## Width
+
+`SpringWidth` sets the element's real CSS width, so siblings reflow around it
+and text keeps its shape, which a paint-only stretch could not do. It uses the
+engine's one-element relayout, the path a CSS `width` transition takes
+([css-motion.md](css-motion.md)). The value is a delta in CSS pixels from the
+declared width, floored at a width of zero.
+
+```go
+springs.WidthTo("bar", 190)  // 190 px wider than laid out
+springs.WidthTo("bar", 0)    // back to the declared width
+if err := springs.Err(); err != nil { /* the engine refused */ }
+```
+
+What it costs and where it stops:
+
+- **A relayout per frame.** While the width moves, each frame lays that one
+  element out again and the page adopts the new display. `Stats().Relayouts`
+  counts them. The five paint properties stay at 0. A settled width costs
+  nothing.
+- **First use owes one redraw.** The relayout needs retained layout state. The
+  first width spring turns it on and the page pays one redraw on that tick, so
+  the width starts one frame late.
+- **In-flow elements only.** The engine cannot lay out again an element that
+  sits inside an absolute or fixed box ("subtree holds an out-of-flow box"). The
+  spring reports that through `Err()`, drops the width, and stops asking for
+  frames until the next target. Keep the element and its ancestors in normal
+  flow (`position: relative` is fine).
+- **A redraw puts the declared width back**, and the spring applies the sprung
+  width again on the next tick. The delta stays measured from the declared
+  width.
+- **Other elements' poses are kept.** A relayout hands back a display whose
+  unchanged operations still carry their spring pose. The set keeps each
+  element's declared paint instead of reading the pose back as paint, so a
+  moved sibling is not moved twice. One width relayout per element per frame.
+- **Hit boxes follow the new width**, because layout really changed.
+- Do not also drive the same element's `width` with a CSS animation or
+  transition.
+
 ## Other properties
 
 A spring can drive any property that boils down to a number written onto
 retained paint. Five do today: the two translations, scale, opacity and
-rotation. CSS has far more properties than that, and they fall into groups with
+rotation. Width is a sixth, through a relayout. CSS has far more properties than that, and they fall into groups with
 different answers:
 
 | Group | Examples | Spring? |
 | --- | --- | --- |
 | Paint numbers on retained ops | the five channels above; skew | Yes, one channel each, cheap |
 | Colors | `background-color`, `color`, border colors | Possible: blend RGB per op and write it, no relayout. Not built |
-| Layout | `width`, `height`, `top`, `left`, `margin`, `padding`, `font-size` | Costs a one-element relayout per frame. [css-motion.md](css-motion.md) does this for CSS transitions; a spring over it is not built |
+| Layout | `width` | Yes, `SpringWidth`, at the cost of one element relayout per frame (see [Width](#width)) |
+| Layout | `height`, `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
 | Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
 

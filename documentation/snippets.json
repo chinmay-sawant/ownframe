@@ -318,6 +318,14 @@
     ],
     "params": "page *ownframe.Page"
   },
+  "documentation/springs.md#2": {
+    "mode": "body",
+    "after": "return nil",
+    "imports": [
+      "github.com/chinmay-sawant/ownframe"
+    ],
+    "params": "springs *ownframe.Springs"
+  },
   "documentation/theming.md#1": {
     "mode": "body",
     "after": "return nil",

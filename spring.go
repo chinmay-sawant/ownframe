@@ -61,18 +61,23 @@ const (
 	// SpringRotate rotates the element, in degrees clockwise, about the center
 	// of its painted box.
 	SpringRotate SpringProperty = SpringProperty(frame.SpringRotate)
+	// SpringWidth changes the element's CSS width by this many pixels from its
+	// laid-out width. It is layout, not paint: every frame it moves, the page
+	// lays that one element out again, so siblings reflow and Stats.Relayouts
+	// counts the work. See documentation/springs.md for the cost.
+	SpringWidth SpringProperty = SpringProperty(frame.SpringWidth)
 )
 
-// SpringStats counts the work Springs did. Relayouts is the number of page
-// layouts springs caused and stays 0 by construction: a spring writes only
-// retained paint.
+// SpringStats counts the work Springs did. Relayouts is the number of
+// one-element relayouts springs caused. It stays 0 unless a SpringWidth is
+// used: every other property writes only retained paint.
 type SpringStats struct {
 	// Steps is the number of frames that advanced at least one spring.
 	Steps int
 	// Rebinds is the number of times springs re-resolved an element's paint
 	// after a Redraw or resize replaced the display list.
 	Rebinds int
-	// Relayouts is the number of full layouts springs caused.
+	// Relayouts is the number of one-element relayouts springs caused.
 	Relayouts int
 }
 
@@ -113,7 +118,7 @@ func NewSprings(p *Page, cfg SpringConfig) *Springs {
 	}
 
 	s := &Springs{set: frame.NewSpringSet(inner, motion.SpringConfig(cfg))}
-	s.remove = inner.AddTickHook(func(context.Context) { s.set.Step(time.Now()) })
+	s.remove = inner.AddTickHook(func(ctx context.Context) { s.set.StepContext(ctx, time.Now()) })
 
 	return s
 }
@@ -172,6 +177,13 @@ func (s *Springs) RotateTo(id string, degrees float64) bool {
 	return s.Target(id, SpringRotate, degrees)
 }
 
+// WidthTo springs the element's width to delta CSS pixels wider than its
+// laid-out width (negative is narrower, down to zero). Each frame it moves costs
+// one element relayout.
+func (s *Springs) WidthTo(id string, delta float64) bool {
+	return s.Target(id, SpringWidth, delta)
+}
+
 // FadeTo springs the element's opacity factor to opacity, between 0 and 1.
 func (s *Springs) FadeTo(id string, opacity float64) bool {
 	return s.Target(id, SpringOpacity, opacity)
@@ -185,6 +197,17 @@ func (s *Springs) Configure(id string, cfg SpringConfig) bool {
 	}
 
 	return s.set.Configure(id, motion.SpringConfig(cfg))
+}
+
+// Err is the last error the page returned for a width relayout, or nil. The
+// engine cannot relayout an element that sits inside an out-of-flow (absolute or
+// fixed) box; a refused width is dropped, not retried, until the next target.
+func (s *Springs) Err() error {
+	if s == nil || s.set == nil {
+		return nil
+	}
+
+	return s.set.LayoutError()
 }
 
 // Value is the current value of a property: its resting value when the

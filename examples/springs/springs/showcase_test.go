@@ -1,6 +1,7 @@
 package springs
 
 import (
+	"context"
 	"math"
 	"testing"
 	"time"
@@ -73,5 +74,45 @@ func TestShowcaseClickMidFlightKeepsVelocity(t *testing.T) {
 	click(t, a, "lane-spin") // reverse while it is still turning forward
 	if got := a.Springs().Velocity("spin", ownframe.SpringRotate); got != v {
 		t.Fatalf("retargeting changed the speed from %v to %v", v, got)
+	}
+}
+
+// tickIdle drives the page's own ticks, which is where a width spring lays its
+// element out, until the springs have nothing left to do.
+func tickIdle(t *testing.T, a *App) {
+	t.Helper()
+	for i := 0; a.Springs().Active(); i++ {
+		if i > 800 {
+			t.Fatal("springs never settled")
+		}
+		time.Sleep(5 * time.Millisecond)
+		if err := a.Page().Testing().Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestWidthLaneGrowsTheBarAndPushesTheMarker(t *testing.T) {
+	a := newApp(t)
+	bar, _ := a.Page().BoxByID("stretch")
+	tag, _ := a.Page().BoxByID("tag")
+	click(t, a, "lane-width")
+	tickIdle(t, a)
+	if err := a.Springs().Err(); err != nil {
+		t.Fatalf("the engine refused the width: %v", err)
+	}
+	grown, _ := a.Page().BoxByID("stretch")
+	moved, _ := a.Page().BoxByID("tag")
+	if math.Abs(grown.W-(bar.W+widthDelta)) > 0.1 {
+		t.Fatalf("bar is %v wide, want %v", grown.W, bar.W+widthDelta)
+	}
+	if math.Abs(moved.X-(tag.X+widthDelta)) > 0.1 {
+		t.Fatalf("marker is at %v, want %v: it did not reflow", moved.X, tag.X+widthDelta)
+	}
+	click(t, a, "stretch")
+	tickIdle(t, a)
+	back, _ := a.Page().BoxByID("stretch")
+	if math.Abs(back.W-bar.W) > 0.1 {
+		t.Fatalf("bar is %v wide after the second click, want %v", back.W, bar.W)
 	}
 }

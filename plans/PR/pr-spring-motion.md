@@ -1,6 +1,6 @@
 ## Summary
 
-Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an element with damped-spring physics (`MoveTo`, `ScaleTo`, `RotateTo`, `FadeTo`, `Jump`), so it overshoots and settles instead of following a fixed curve. Springs step through a new tick hook that does not make the page poll, so a settled window parks.
+Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an element with damped-spring physics (`MoveTo`, `ScaleTo`, `RotateTo`, `WidthTo`, `FadeTo`, `Jump`), so it overshoots and settles instead of following a fixed curve. Springs step through a new tick hook that does not make the page poll, so a settled window parks.
 
 ---
 
@@ -24,8 +24,8 @@ Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an elem
 
 ### Public API and example
 
-- `ownframe.Springs`, `SpringConfig`, `SpringFromDuration`, `SpringProperty` and `SpringStats`. Five properties: X, Y, scale, opacity and rotation. All methods are nil-safe.
-- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch, two balls with different physics, and one lane each for translate, rotation, scale and opacity plus a combined one. Clicking a lane plays it, and clicking again mid-flight bends it. Below a horizontal rule, the same properties plus colour (also as a CSS `transition`) and width run as plain CSS lanes for comparison. A `-move` flag starts the trip with no input, for frame-rate runs.
+- `ownframe.Springs`, `SpringConfig`, `SpringFromDuration`, `SpringProperty` and `SpringStats`. Six properties: X, Y, scale, opacity, rotation and width. Width is layout, not paint: it relayouts one element per frame through `Page.SetElementWidth`, and the other five never relayout. All methods are nil-safe.
+- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch, two balls with different physics, and one lane each for translate, rotation, scale, opacity and width plus a combined one. Clicking a lane plays it, and clicking again mid-flight bends it. Below a horizontal rule, the same properties plus colour (also as a CSS `transition`) and width run as plain CSS lanes for comparison. A `-move` flag starts the trip with no input, for frame-rate runs.
 - `documentation/springs.md`, linked from the README, `frames.md` and `updates.md`.
 
 ---
@@ -36,8 +36,8 @@ Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an elem
 |------|--------|
 | **Performance** | About 550 ns per step for a two-op element. On Windows (165 Hz panel) the example holds **60 / 120 / 144 / 164.8** presents a second at caps 60 / 120 / 144 / 165 with frame p99 near 1.3 ms. Under WSLg software rendering it reaches **44-49** a second whatever the cap. Relayouts stayed 0. |
 | **Memory** | Windows RSS 155-170 MB, WSLg 182-185 MB, for the example window. |
-| **Behavior / correctness** | No change without `NewSprings`. A settled window presents 0 times in 12 s on Windows and about 0.2 a second under WSLg. Hit boxes do not follow the spring pose, by design. |
-| **API / CLI** | New public `ownframe.Springs` set. New `Page.AddTickHook` on `internal/page` only, not on `ownframe.Page`. |
+| **Behavior / correctness** | No change without `NewSprings`. A width spring relayouts one element per frame and cannot run inside an absolute box; the engine's refusal is reported through `Springs.Err()`. A settled window presents 0 times in 12 s on Windows and about 0.2 a second under WSLg. Hit boxes do not follow the spring pose, by design. |
+| **API / CLI** | New public `ownframe.Springs` set. New `Page.AddTickHook` and `Page.SetElementWidth` on `internal/page` only, not on `ownframe.Page`. |
 | **Dependencies** | None. |
 | **Binary size / build time** | Not measured. |
 
@@ -115,7 +115,7 @@ Real-window runs used `-tags ownframe_debug` with `-perf` and `/debug/state`. CP
 
 - macOS and a real Linux GPU.
 - A sprung element inside a clipping container, and overlapping paint order.
-- Colour springs (blend RGB per op) and a layout-property spring (one-element relayout per frame). `documentation/springs.md` has the property groups.
+- Colour springs (blend RGB per op) and springs for the other layout properties such as height. `documentation/springs.md` has the property groups.
 - Side-by-side comparison with a cubic-bezier transition, and a draggable demo.
 
 ---

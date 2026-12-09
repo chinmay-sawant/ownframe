@@ -188,7 +188,7 @@ func TestReducedMotionButtonSnaps(t *testing.T) {
 // controlIDs are every clickable box a hidden panel must stay clear of.
 var controlIDs = []string{
 	"track", "open-drawer", "open-sheet", "reduce", "left", "right",
-	"lane-soft", "lane-bouncy", "lane-slide", "lane-spin", "lane-pop", "lane-fade", "lane-combo",
+	"lane-soft", "lane-bouncy", "lane-slide", "lane-width", "lane-spin", "lane-pop", "lane-fade", "lane-combo",
 	"css-lane-move", "css-lane-spin", "css-lane-pop", "css-lane-fade", "css-lane-combo",
 	"css-lane-color", "css-lane-tcolor", "css-lane-width",
 }

@@ -8,7 +8,7 @@
   body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; position: relative; overflow: hidden; }
   h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
   p.note { margin: 0; padding: 0 24px 10px; color: #5b554b; font-size: 13px; }
-  .row { display: flex; align-items: center; padding: 5px 24px; height: 34px; }
+  .row { display: flex; align-items: center; padding: 4px 24px; height: 30px; }
   .label { width: 130px; font-size: 14px; }
   .btn { background: #1c1915; color: #fff; padding: 8px 14px; margin-right: 8px; font-size: 13px; }
   .btn.alt { background: #d8d2c6; color: #1c1915; }
@@ -16,10 +16,11 @@
   #track { width: 56px; height: 32px; background: #c9c2b4; position: relative; }
   #knob { width: 26px; height: 26px; background: #ffffff; position: absolute; left: 3px; top: 3px; }
 
-  .lane { width: 280px; height: 34px; background: #e7e2d8; position: relative; }
+  .lane { width: 280px; height: 30px; background: #e7e2d8; position: relative; }
   .lane.tall { height: 64px; }
   .row.tall { height: 64px; }
-  .ball { width: 26px; height: 26px; position: absolute; top: 4px; left: 4px; }
+  .ball { width: 26px; height: 26px; position: absolute; top: 2px; left: 4px; }
+  .lane.tall .ball { top: 4px; }
   #ball-soft { background: #2563eb; }
   #ball-bouncy { background: #dc2626; }
 
@@ -27,10 +28,17 @@
      spring moves it; the lane is the click target, because hit testing keeps
      the laid-out place. */
   #slide { background: #2563eb; }
-  #spin { background: #7c3aed; width: 44px; height: 12px; top: 11px; }
+  #spin { background: #7c3aed; width: 44px; height: 12px; top: 9px; }
   #pop { background: #0d9488; }
   #ghost { background: #ea580c; }
-  #combo { background: #be185d; width: 40px; height: 20px; top: 7px; }
+
+  /* The width lane keeps its bar in normal flow, because the engine cannot lay
+     out again an element inside an absolute box. The marker after the bar shows
+     the reflow a paint-only stretch could not. */
+  .lane.flow { display: flex; align-items: center; }
+  #stretch { width: 26px; height: 26px; margin-left: 4px; background: #0891b2; flex: none; }
+  #tag { width: 10px; height: 26px; margin-left: 4px; background: #1c1915; flex: none; }
+  #combo { background: #be185d; width: 40px; height: 20px; top: 5px; }
 
   /* Hit testing keeps the laid-out place, so the two panels are laid out
      where no control sits: a hidden panel must not cover a button. */
@@ -39,7 +47,7 @@
   #drawer .item { padding: 8px 20px; font-size: 14px; color: #d8d2c6; }
   #close-drawer { background: #fff; color: #1c1915; margin: 14px 20px; padding: 8px 14px; font-size: 13px; }
 
-  #sheet { position: absolute; left: 0; top: 856px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
+  #sheet { position: absolute; left: 0; top: 832px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
   #sheet h2 { font-size: 16px; margin: 0; padding: 16px 24px 4px; }
   #sheet p { margin: 0; padding: 0 24px; font-size: 13px; color: #5b554b; }
   #close-sheet { background: #1c1915; color: #fff; margin: 14px 24px; padding: 8px 14px; font-size: 13px; }
@@ -153,6 +161,10 @@
   <div class="row">
     <div class="label">All together</div>
     <div id="lane-combo" class="lane"><div id="combo" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Width</div>
+    <div id="lane-width" class="lane flow"><div id="stretch"></div><div id="tag"></div></div>
   </div>
 
   <hr class="rule">
