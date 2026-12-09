@@ -176,9 +176,11 @@ whole 12-16 second run. Which GPU Windows used for the panel was not checked.
   paces to the panel at 165.
 - Relayouts stayed 0. The CPU figures include the sampling script and vary a
   lot from second to second.
-- Idle on Windows is not near zero. With nothing moving the window still
-  presents in short bursts: a `hello` window with no springs and no tick
-  averaged about 4 presents a second (2.7% CPU), the springs window with no
-  spring ever started 3-5 a second (3%), and the springs window 7-32 seconds
-  after a trip 7-16 a second (4-8%). WSLg shows about 0.2 a second. The cause is
-  not identified, so Windows idle behavior is an open item.
+- Idle on Windows is zero once the machine is quiet. A first run, made while
+  the machine was busy with other work, showed bursts of 3-16 presents a second
+  in an idle window, including a `hello` window with no springs. Repeated on an
+  idle machine, the springs window presented 0 times in 12 seconds, both when
+  no spring ever started and 20 seconds after a trip (about 2% CPU), and
+  `hello` was the same. Frame-rate runs on the idle machine gave 60.0, 120.1,
+  144.0 and 164.8 presents a second at caps 60, 120, 144 and 165, 164.8 at the
+  default, and 200-370 uncapped.
