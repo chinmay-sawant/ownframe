@@ -139,6 +139,19 @@ func NewSpring(cfg SpringConfig, value float64) Spring {
 	}
 }
 
+// SetConfig changes the physics from now on. Position, velocity and target
+// carry over, so a spring in flight bends instead of restarting. Rest bands
+// that tighten may un-settle a settled spring only through SetTarget.
+func (s *Spring) SetConfig(cfg SpringConfig) {
+	cfg = cfg.normalized()
+	s.cfg = cfg
+	s.omega0 = math.Sqrt(cfg.Stiffness / cfg.Mass)
+	s.zeta = cfg.Damping / (springCriticalFactor * math.Sqrt(cfg.Stiffness*cfg.Mass))
+	if !s.settled {
+		s.rest()
+	}
+}
+
 // Value is the current position.
 func (s *Spring) Value() float64 { return s.value }
 

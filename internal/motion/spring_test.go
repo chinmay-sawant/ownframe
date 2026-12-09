@@ -389,3 +389,33 @@ func BenchmarkSpringStep(b *testing.B) {
 		s.Step(frame60)
 	}
 }
+
+func TestSpringSetConfigKeepsStateAndChangesPhysics(t *testing.T) {
+	s := NewSpring(SpringConfig{Stiffness: 100, Damping: 4, Mass: 1}, 0)
+	s.SetTarget(10)
+	for range 5 {
+		s.Step(frame60)
+	}
+	value, velocity, target := s.Value(), s.Velocity(), s.Target()
+	if s.DampingRatio() >= 1 {
+		t.Fatalf("test needs an under-damped start, ratio %v", s.DampingRatio())
+	}
+
+	s.SetConfig(SpringConfig{Stiffness: 100, Damping: 20, Mass: 1})
+	if s.Value() != value || s.Velocity() != velocity || s.Target() != target {
+		t.Fatal("SetConfig changed position, velocity or target")
+	}
+	if r := s.DampingRatio(); r < 0.999 || r > 1.001 {
+		t.Fatalf("damping ratio = %v, want critical (1)", r)
+	}
+	settle(t, &s)
+	if s.Value() != 10 {
+		t.Fatalf("settled at %v, want 10", s.Value())
+	}
+
+	// Bad values fall back to defaults rather than breaking the spring.
+	s.SetConfig(SpringConfig{Stiffness: math.NaN(), Mass: -1, Damping: math.Inf(1)})
+	if got := s.Config(); got.Stiffness != defaultSpringStiffness || got.Mass != defaultSpringMass {
+		t.Fatalf("config after bad SetConfig = %+v", got)
+	}
+}

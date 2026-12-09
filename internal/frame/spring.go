@@ -1,0 +1,539 @@
+package frame
+
+import (
+	"image"
+	"time"
+
+	"github.com/chinmay-sawant/ownframe/internal/motion"
+	"github.com/chinmay-sawant/ownframe/internal/page"
+	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
+)
+
+// Channel names one spring-driven property of an element.
+type Channel uint8
+
+// The properties a SpringSet animates. They compose into one baked transform
+// and one alpha per retained op, so they never overwrite each other.
+const (
+	// SpringX and SpringY translate the element, in CSS pixels, from where
+	// layout placed it.
+	SpringX Channel = iota
+	SpringY
+	// SpringScale scales the element about the center of its painted box.
+	// 1 is full size.
+	SpringScale
+	// SpringOpacity multiplies the element's own alpha. 1 is unchanged and 0
+	// hides it (the engine's zero alpha means "unset", so a hidden element
+	// stops just above zero).
+	SpringOpacity
+
+	channelCount
+)
+
+// Rest values of each channel: where an untouched element sits.
+func (c Channel) rest() float64 {
+	if c == SpringScale || c == SpringOpacity {
+		return 1
+	}
+
+	return 0
+}
+
+// Rest bands: how close a channel must be to its target, and how slow, to
+// stop. Pixels and scale factors share a band that is invisible at either
+// unit; opacity steps are coarser than one 8-bit alpha level.
+func (c Channel) config(cfg motion.SpringConfig) motion.SpringConfig {
+	const (
+		pixelDelta = 0.05  // CSS pixels: far below one device pixel
+		pixelSpeed = 0.5   // CSS pixels per second
+		unitDelta  = 0.001 // scale and opacity
+		unitSpeed  = 0.01
+	)
+	if cfg.RestDelta == 0 || cfg.RestSpeed == 0 {
+		delta, speed := unitDelta, unitSpeed
+		if c == SpringX || c == SpringY {
+			delta, speed = pixelDelta, pixelSpeed
+		}
+		if cfg.RestDelta == 0 {
+			cfg.RestDelta = delta
+		}
+		if cfg.RestSpeed == 0 {
+			cfg.RestSpeed = speed
+		}
+	}
+
+	return cfg
+}
+
+// SpringHost is the page surface a SpringSet drives. *page.Page satisfies it.
+type SpringHost interface {
+	Display() *page.Display
+	Generation() uint64
+	MarkRect(r image.Rectangle)
+	WantFrameAt(at time.Time)
+}
+
+// SpringStats counts the work a SpringSet did, for the benchmark and the
+// tests. Relayouts stays 0: a SpringSet only writes retained ops and never
+// asks the page to lay out again.
+type SpringStats struct {
+	// Steps is the number of Step calls that advanced at least one spring.
+	Steps int
+	// Rebinds is the number of times the set re-resolved element ops after a
+	// Redraw or relayout replaced the display list.
+	Rebinds int
+	// Relayouts is the number of full layouts the set caused.
+	Relayouts int
+}
+
+// SpringSet drives spring motion for elements of one page over their
+// retained display ops. Every channel is a motion.Spring, so a retarget in
+// flight keeps position and velocity. The set writes only presentation: a
+// baked transform and an alpha. Layout, hit-test boxes and the DOM are not
+// touched, and no Redraw happens per frame.
+//
+// A SpringSet belongs to the page loop. Call it from the tick.
+type SpringSet struct {
+	host  SpringHost
+	cfg   motion.SpringConfig
+	elems map[string]*springElem
+	// order is the stepping order: element ids in first-target order, so a
+	// frame's damage and callbacks are deterministic.
+	order []string
+
+	d   *page.Display
+	gen uint64
+
+	last    time.Time
+	reduced bool
+	paused  bool
+	settled func(id string)
+	stats   SpringStats
+}
+
+// springElem is the springs and bound ops of one element id.
+type springElem struct {
+	id   string
+	ch   [channelCount]motion.Spring
+	used [channelCount]bool
+	cfg  motion.SpringConfig
+
+	// dirty asks the next apply to write this element's pose; pending asks
+	// finish to report it once it settles.
+	dirty, pending bool
+
+	ops   []*page.DisplayOp
+	base  []mat6
+	alpha []float64
+	// cx, cy is the center of the element's painted box in points, the origin
+	// scale turns about.
+	cx, cy float64
+}
+
+// NewSpringSet returns an empty set over host. cfg is the physics every new
+// element starts with; the zero SpringConfig is the default spring.
+func NewSpringSet(host SpringHost, cfg motion.SpringConfig) *SpringSet {
+	return &SpringSet{host: host, cfg: cfg, elems: make(map[string]*springElem)}
+}
+
+// SetReducedMotion makes every spring jump straight to its target: a target
+// set while it is on lands at once and no frames are requested. Turning it on
+// also settles springs already in flight.
+func (s *SpringSet) SetReducedMotion(on bool) {
+	s.reduced = on
+	if !on {
+		return
+	}
+	for _, id := range s.order {
+		if e := s.elems[id]; e != nil {
+			for c := range e.ch {
+				if e.used[c] {
+					e.ch[c].Snap(e.ch[c].Target())
+				}
+			}
+			e.dirty, e.pending = true, true
+		}
+	}
+	s.apply()
+	s.finish()
+}
+
+// ReducedMotion reports whether springs snap to their targets.
+func (s *SpringSet) ReducedMotion() bool { return s.reduced }
+
+// SetPaused stops stepping and frame requests without losing any state.
+// Resuming continues from the same position and velocity: the time spent
+// paused is not played back, and one oversized dt is bounded by the spring.
+func (s *SpringSet) SetPaused(paused bool) {
+	if s.paused && !paused {
+		s.last = time.Time{}
+	}
+	s.paused = paused
+}
+
+// Paused reports whether stepping is suspended.
+func (s *SpringSet) Paused() bool { return s.paused }
+
+// OnSettled registers fn to run once an element's springs have all come to
+// rest. fn runs inside Step after the final pose is written. nil removes it.
+func (s *SpringSet) OnSettled(fn func(id string)) { s.settled = fn }
+
+// Stats returns the counters since the set was created.
+func (s *SpringSet) Stats() SpringStats { return s.stats }
+
+// Active reports whether any element still has a moving spring. The tick uses
+// it to know whether the page needs another frame.
+func (s *SpringSet) Active() bool {
+	if s.reduced || s.paused {
+		return false
+	}
+	for _, e := range s.elems {
+		if e.moving() {
+			return true
+		}
+	}
+
+	return false
+}
+
+// Tracked is the number of elements the set still holds. An element that has
+// settled at its rest pose is released, so this counts moving elements and
+// elements parked away from rest.
+func (s *SpringSet) Tracked() int { return len(s.elems) }
+
+// Target moves one channel of element id toward value. The spring keeps its
+// current position and velocity, so retargeting a moving element bends the
+// motion instead of snapping it. It reports false when the page has no
+// display list or no element with that id painted anything, and then changes
+// nothing. A NaN or infinite value is ignored.
+func (s *SpringSet) Target(id string, ch Channel, value float64) bool {
+	if ch >= channelCount {
+		return false
+	}
+	e := s.element(id)
+	if e == nil {
+		return false
+	}
+	if !e.used[ch] {
+		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.rest())
+		e.used[ch] = true
+	}
+	if s.reduced {
+		e.ch[ch].Snap(value)
+	} else {
+		e.ch[ch].SetTarget(value)
+	}
+	e.dirty, e.pending = true, true
+	s.apply()
+	s.finish()
+	s.wake(time.Time{})
+
+	return true
+}
+
+// Configure sets the physics of element id from now on. Position and velocity
+// carry over. It reports false when the element is not found.
+func (s *SpringSet) Configure(id string, cfg motion.SpringConfig) bool {
+	e := s.element(id)
+	if e == nil {
+		return false
+	}
+	e.cfg = cfg
+	for c := range e.ch {
+		if e.used[c] {
+			e.ch[c].SetConfig(Channel(c).config(cfg))
+		}
+	}
+
+	return true
+}
+
+// Value returns the current value of a channel, or its rest value when the
+// element is not tracked.
+func (s *SpringSet) Value(id string, ch Channel) float64 {
+	if e := s.elems[id]; e != nil && ch < channelCount && e.used[ch] {
+		return e.ch[ch].Value()
+	}
+	if ch < channelCount {
+		return ch.rest()
+	}
+
+	return 0
+}
+
+// Velocity returns the current velocity of a channel, or 0 when untracked.
+func (s *SpringSet) Velocity(id string, ch Channel) float64 {
+	if e := s.elems[id]; e != nil && ch < channelCount && e.used[ch] {
+		return e.ch[ch].Velocity()
+	}
+
+	return 0
+}
+
+// Cancel stops stepping element id and forgets it. The element stays in its
+// current pose until the next Redraw, which paints it at its laid-out place.
+func (s *SpringSet) Cancel(id string) {
+	if _, ok := s.elems[id]; !ok {
+		return
+	}
+	delete(s.elems, id)
+	for i, v := range s.order {
+		if v == id {
+			s.order = append(s.order[:i], s.order[i+1:]...)
+			break
+		}
+	}
+}
+
+// Step advances every moving spring to now, writes the new poses into the
+// retained ops, marks the changed boxes dirty, and asks the host for another
+// frame while any spring still moves. It does nothing while paused or when no
+// spring is moving. It allocates nothing in steady state.
+func (s *SpringSet) Step(now time.Time) {
+	if s.paused || len(s.elems) == 0 {
+		return
+	}
+	s.sync()
+	var dt time.Duration
+	if !s.last.IsZero() {
+		dt = now.Sub(s.last)
+	}
+	s.last = now
+	moved := false
+	for _, id := range s.order {
+		e := s.elems[id]
+		for c := range e.ch {
+			if e.used[c] && !e.ch[c].Settled() {
+				e.ch[c].Step(dt)
+				e.dirty = true
+				moved = true
+			}
+		}
+	}
+	if !moved {
+		s.last = time.Time{}
+		return
+	}
+	s.stats.Steps++
+	s.apply()
+	s.finish()
+	if !s.Active() {
+		// Idle: the next motion starts with a zero dt, not the idle gap.
+		s.last = time.Time{}
+	}
+	s.wake(now)
+}
+
+// wake asks the host for the next frame while any spring moves. A zero now
+// reads the clock only when a request is needed.
+func (s *SpringSet) wake(now time.Time) {
+	if !s.Active() {
+		return
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	s.host.WantFrameAt(now)
+}
+
+func (e *springElem) moving() bool {
+	for c := range e.ch {
+		if e.used[c] && !e.ch[c].Settled() {
+			return true
+		}
+	}
+
+	return false
+}
+
+// atRest reports whether every used channel sits on its rest value, settled.
+func (e *springElem) atRest() bool {
+	for c := range e.ch {
+		if e.used[c] && (!e.ch[c].Settled() || e.ch[c].Value() != Channel(c).rest()) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// finish reports elements that just settled and releases the ones parked at
+// rest, so a finished animation holds no state.
+func (s *SpringSet) finish() {
+	var done []string
+	for _, id := range s.order {
+		if e := s.elems[id]; e != nil && e.pending && !e.moving() {
+			e.pending = false
+			done = append(done, id)
+		}
+	}
+	for _, id := range done {
+		if e := s.elems[id]; e != nil && e.atRest() {
+			s.Cancel(id)
+		}
+		if s.settled != nil {
+			s.settled(id)
+		}
+	}
+}
+
+// element returns the tracked element for id, binding it to the display when
+// it is new. nil means the page has no display or the id painted nothing.
+func (s *SpringSet) element(id string) *springElem {
+	s.sync()
+	if e := s.elems[id]; e != nil {
+		return e
+	}
+	if s.d == nil {
+		return nil
+	}
+	e := &springElem{id: id, cfg: s.cfg}
+	if !s.bind(e) {
+		return nil
+	}
+	s.elems[id] = e
+	s.order = append(s.order, id)
+
+	return e
+}
+
+// sync follows the page: when a Redraw or relayout replaced the display list,
+// it re-resolves every element against the new ops and re-applies the current
+// poses, so a settled pose survives a redraw. Elements that no longer paint
+// are released.
+func (s *SpringSet) sync() {
+	d, gen := s.host.Display(), s.host.Generation()
+	if d == s.d && gen == s.gen {
+		return
+	}
+	s.d, s.gen = d, gen
+	if len(s.elems) == 0 {
+		return
+	}
+	s.stats.Rebinds++
+	var gone []string
+	for _, id := range s.order {
+		if e := s.elems[id]; e == nil || !s.bind(e) {
+			gone = append(gone, id)
+		}
+	}
+	for _, id := range gone {
+		s.Cancel(id)
+	}
+	for _, id := range s.order {
+		s.elems[id].dirty = true
+	}
+	s.apply()
+}
+
+// bind resolves the retained ops of e in the current display. It reports
+// false when the display is missing or the element painted nothing.
+func (s *SpringSet) bind(e *springElem) bool {
+	d := s.d
+	if d == nil {
+		return false
+	}
+	idx := -1
+	for i := range d.Boxes {
+		if d.Boxes[i].ID == e.id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return false
+	}
+	ops := motion.NewIndex(d).Select(d.Boxes[idx], idx, motion.KindSubtree)
+	if len(ops) == 0 {
+		return false
+	}
+	e.ops, e.base, e.alpha = e.ops[:0], e.base[:0], e.alpha[:0]
+	var x0, y0, x1, y1 float64
+	first := true
+	for _, i := range ops {
+		op := &d.Ops[i]
+		e.ops = append(e.ops, op)
+		e.base = append(e.base, baseOf(op))
+		e.alpha = append(e.alpha, op.Alpha)
+		ox0, oy0, ox1, oy1 := dirty.LocalPaintBox(op)
+		if ox1 <= ox0 || oy1 <= oy0 {
+			continue
+		}
+		if first {
+			x0, y0, x1, y1, first = ox0, oy0, ox1, oy1, false
+			continue
+		}
+		x0, y0 = min(x0, ox0), min(y0, oy0)
+		x1, y1 = max(x1, ox1), max(y1, oy1)
+	}
+	e.cx, e.cy = (x0+x1)/halfDivisor, (y0+y1)/halfDivisor
+
+	return true
+}
+
+// apply writes the pose of every element that moved or was retargeted, and
+// marks the union of the old and new boxes dirty.
+func (s *SpringSet) apply() {
+	d := s.d
+	if d == nil {
+		return
+	}
+	var dmg image.Rectangle
+	for _, id := range s.order {
+		e := s.elems[id]
+		if e == nil || !e.dirty {
+			continue
+		}
+		e.dirty = false
+		dmg = dmg.Union(e.write(d))
+	}
+	if !dmg.Empty() {
+		s.host.MarkRect(dmg)
+	}
+}
+
+// write applies the element's channels to its ops: translate, then scale
+// about the painted center, outside the op's own baked transform, and the
+// opacity factor on the op's own alpha. It returns the damage box.
+func (e *springElem) write(d *page.Display) image.Rectangle {
+	dx, dy, scale, opacity := 0.0, 0.0, 1.0, 1.0
+	if e.used[SpringX] {
+		dx = e.ch[SpringX].Value()
+	}
+	if e.used[SpringY] {
+		dy = e.ch[SpringY].Value()
+	}
+	if e.used[SpringScale] {
+		scale = e.ch[SpringScale].Value()
+	}
+	if e.used[SpringOpacity] {
+		opacity = e.ch[SpringOpacity].Value()
+	}
+	pose := translateBy(dx*d.PointsPerPixel, dy*d.PointsPerPixel).mul(scaleAbout(scale, e.cx, e.cy))
+
+	var dmg image.Rectangle
+	for i, op := range e.ops {
+		if op == nil {
+			continue
+		}
+		old := OpBox(d, op)
+		pose.mul(e.base[i]).write(op)
+		if opacity >= 1 {
+			op.Alpha = e.alpha[i]
+		} else {
+			op.Alpha = clampAlpha(rawAlpha(e.alpha[i]) * opacity)
+		}
+		dmg = dmg.Union(old).Union(OpBox(d, op))
+	}
+
+	return dmg
+}
+
+// rawAlpha reads the engine's zero ("unset") as opaque.
+func rawAlpha(a float64) float64 {
+	if a > 0 && a < 1 {
+		return a
+	}
+
+	return 1
+}
