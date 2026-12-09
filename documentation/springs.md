@@ -174,8 +174,10 @@ whole 12-16 second run. Which GPU Windows used for the panel was not checked.
 - Windows meets every cap that the panel's refresh rate allows, 3 to 4 times
   the 45 presents a second the same build reaches under WSLg, and the default
   paces to the panel at 165.
-- Relayouts stayed 0. The CPU figures include the sampling script and vary a
-  lot from second to second.
+- Relayouts stayed 0. CPU is the CPU time of the app process alone, as a share
+  of one core (all its threads, so it can pass 100%). It leaves out GPU time,
+  the Windows compositor and other processes, and includes the app answering
+  one `/debug/state` request a second. It varies a lot from second to second.
 - Idle on Windows is zero once the machine is quiet. A first run, made while
   the machine was busy with other work, showed bursts of 3-16 presents a second
   in an idle window, including a `hello` window with no springs. Repeated on an
