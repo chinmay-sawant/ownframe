@@ -121,6 +121,8 @@ property coverage, the counters, and the limits.
 new boxes as damage. Use it for an audio position, a game sprite, or a one-off
 effect that no stylesheet declares.
 
+[springs.md](springs.md) covers `ownframe.Springs`, which drives spring motion over the same retained operations from the public API and keeps velocity across a retarget.
+
 Both paths write the same retained operations. Do not drive an operation that a
 CSS animation already writes: the automatic sample and the manual step overwrite
 each other every frame. Turn the automatic driver off for the page with
