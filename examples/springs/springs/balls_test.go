@@ -26,3 +26,24 @@ func TestBallsUseDifferentPhysics(t *testing.T) {
 		t.Fatalf("the bouncy ball peaked at %v, want a clear overshoot of %v", bouncy, float64(laneTravel))
 	}
 }
+
+func TestSetBallPhysicsSlowsTheTrip(t *testing.T) {
+	fast, slow := newApp(t), newApp(t)
+	slow.SetBallPhysics(3*time.Second, 0.5)
+	slow.SetBallPhysics(0, 0.9) // a non-positive period keeps the last physics
+	for _, a := range []*App{fast, slow} {
+		click(t, a, "right")
+	}
+	now := time.Unix(1, 0)
+	for range 240 { // four seconds at 60 FPS
+		now = now.Add(time.Second / 60)
+		fast.Springs().Step(now)
+		slow.Springs().Step(now)
+	}
+	if fast.Springs().Active() {
+		t.Fatal("the default trip should be over after four seconds")
+	}
+	if !slow.Springs().Active() {
+		t.Fatal("the slow trip should still be moving after four seconds")
+	}
+}

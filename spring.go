@@ -82,10 +82,11 @@ type SpringStats struct {
 // per frame. Hit testing therefore still sees the element where layout put it.
 // Lay the page out at the resting place and spring the offset.
 //
-// Springs asks the window for another frame only while a spring moves. Run it
-// from the page tick: page.SetTick(springs.Tick(nil)), or wrap an existing
-// callback with springs.Tick(fn). A registered tick keeps the window on its
-// 125 ms compatibility wake while idle; the tick itself does nothing then.
+// Springs steps itself every frame through a page tick hook, so the app does
+// not register a tick for it and Page.SetTick stays free. Unlike SetTick, the
+// hook does not make the page poll: it asks the window for another frame only
+// while a spring moves, and a page whose springs have settled parks like a
+// static page.
 //
 // Do not drive a property of an element that a CSS animation or transition
 // also writes: the two overwrite each other. Turn the automatic driver off for
@@ -95,7 +96,8 @@ type SpringStats struct {
 // Springs belongs to the page loop. Call it from the tick or from event
 // handlers, never from another goroutine.
 type Springs struct {
-	set *frame.SpringSet
+	set    *frame.SpringSet
+	remove func()
 }
 
 // NewSprings returns springs for p. cfg is the physics every element starts
@@ -107,7 +109,21 @@ func NewSprings(p *Page, cfg SpringConfig) *Springs {
 		return &Springs{}
 	}
 
-	return &Springs{set: frame.NewSpringSet(inner, motion.SpringConfig(cfg))}
+	s := &Springs{set: frame.NewSpringSet(inner, motion.SpringConfig(cfg))}
+	s.remove = inner.AddTickHook(func(context.Context) { s.set.Step(time.Now()) })
+
+	return s
+}
+
+// Close stops the springs from stepping with the page. Elements stay in their
+// current pose until the next Redraw. It is safe to call more than once and on
+// nil springs.
+func (s *Springs) Close() {
+	if s == nil || s.remove == nil {
+		return
+	}
+	s.remove()
+	s.remove = nil
 }
 
 // Target moves one property of the element with the given id toward value.
@@ -246,24 +262,11 @@ func (s *Springs) Stats() SpringStats {
 	return SpringStats(s.set.Stats())
 }
 
-// Step advances every moving spring to now. Tick calls it with the wall clock;
-// call it directly to drive springs from a clock of your own.
+// Step advances every moving spring to now. The page tick hook calls it with
+// the wall clock each frame; call it directly to drive springs from a clock of
+// your own, for example in a test.
 func (s *Springs) Step(now time.Time) {
 	if s != nil && s.set != nil {
 		s.set.Step(now)
-	}
-}
-
-// Tick returns a frame callback for Page.SetTick that steps the springs and
-// then runs next, if it is not nil. An error from next stops the window, like
-// any tick error.
-func (s *Springs) Tick(next func(ctx context.Context) error) func(ctx context.Context) error {
-	return func(ctx context.Context) error {
-		s.Step(time.Now())
-		if next == nil {
-			return nil
-		}
-
-		return next(ctx)
 	}
 }

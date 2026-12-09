@@ -3,7 +3,6 @@ package ownframe_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"testing"
@@ -305,38 +304,49 @@ func TestSpringsUnknownAndNilAreSafe(t *testing.T) {
 		if sp.Stats() != (ownframe.SpringStats{}) {
 			t.Fatalf("%s: stats not zero", name)
 		}
-		if err := sp.Tick(nil)(context.Background()); err != nil {
-			t.Fatalf("%s: Tick = %v", name, err)
-		}
+		sp.Close()
 	}
 }
 
-func TestSpringsTickRunsNextAndPropagatesErrors(t *testing.T) {
+func TestSpringsStepWithThePageTickWithoutRegisteringOne(t *testing.T) {
 	p := newSpringPage(t)
 	s := ownframe.NewSprings(p, ownframe.SpringConfig{})
-	var calls int
-	boom := errors.New("boom")
-	p.SetTick(s.Tick(func(context.Context) error {
-		calls++
-		if calls == 2 {
-			return boom
-		}
-
-		return nil
-	}))
+	if p.Probe().Ticking() {
+		t.Fatal("springs must not register a frame callback: that would keep the window polling")
+	}
 	s.MoveTo("card", 60, 0)
 	ctx := context.Background()
 	if err := p.Testing().Tick(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Testing().Tick(ctx); !errors.Is(err, boom) {
-		t.Fatalf("Tick error = %v, want boom", err)
+	time.Sleep(20 * time.Millisecond)
+	if err := p.Testing().Tick(ctx); err != nil {
+		t.Fatal(err)
 	}
-	if calls != 2 {
-		t.Fatalf("next ran %d times, want 2", calls)
+	if v := s.Value("card", ownframe.SpringX); v <= 0 || v >= 60 {
+		t.Fatalf("value = %v after two page ticks, want it moving toward 60", v)
 	}
-	if err := s.Tick(nil)(ctx); err != nil {
-		t.Fatalf("Tick(nil) = %v", err)
+	if at := p.Testing().NextFrameAt(); at.IsZero() {
+		t.Fatal("a moving spring asked for no frame")
+	}
+
+	// The app's own tick still works beside the springs.
+	var calls int
+	p.SetTick(func(context.Context) error { calls++; return nil })
+	if err := p.Testing().Tick(ctx); err != nil || calls != 1 {
+		t.Fatalf("app tick err=%v calls=%d", err, calls)
+	}
+
+	// Close detaches the springs from the tick.
+	s.Close()
+	s.Close()
+	value := s.Value("card", ownframe.SpringX)
+	time.Sleep(20 * time.Millisecond)
+	if err := p.Testing().Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if s.Value("card", ownframe.SpringX) != value {
+		t.Fatal("closed springs kept stepping")
 	}
 }
 

@@ -12,7 +12,6 @@ patches. They never lay the page out again and never call `Redraw`.
 
 ```go
 springs := ownframe.NewSprings(page, ownframe.SpringFromDuration(450*time.Millisecond, 0.25))
-page.SetTick(springs.Tick(nil))
 
 springs.Jump("drawer", ownframe.SpringX, 210)   // start hidden, no motion
 springs.Target("drawer", ownframe.SpringX, 0)   // slide in
@@ -52,12 +51,13 @@ and sheet where no button sits, and a test fails if that changes.
 
 ## Frames and idle
 
-Springs request a frame only while one is moving. `Tick` steps them from the
-page tick; `page.SetTick(springs.Tick(next))` runs `next` afterwards. Once every
-spring has settled, `Step` does nothing, makes no damage, and asks for no frame.
-A registered tick still gives the desktop window its 125 ms compatibility wake
-when the page is idle ([frames.md](frames.md)); that wake runs a tick that does
-nothing.
+`NewSprings` steps itself every frame through a page tick hook, so there is no
+tick to register and `Page.SetTick` stays free for the app. The hook does not
+make the page poll. A page whose only per-frame work is a spring hook asks the
+window for a frame only while a spring moves, and parks like a static page once
+every spring has settled: no damage, no frame request, no 125 ms compatibility
+wake. (`SetTick` does keep that wake alive, which is why springs do not use it.)
+`Close` detaches the hook.
 
 `Step(now)` takes a clock of your own. One step integrates at most 100 ms, so a
 window that was hidden or paused for a minute resumes where it was instead of
@@ -83,6 +83,7 @@ until the next redraw.
 | `Configure(id, cfg)` | Change one element's physics. Position and velocity carry over. |
 | `SetReducedMotion(true)` | Targets land at once and springs in flight settle at their targets. No frames are requested. |
 | `SetPaused(true)` | Stop stepping. Resuming continues from the same velocity and does not play back the pause. |
+| `Close()` | Detach from the page tick. Elements stay in their pose until the next redraw. |
 | `OnSettled(fn)` | `fn(id)` runs when every spring of an element has come to rest. |
 | `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 by construction. |
 
@@ -112,21 +113,42 @@ scale and opacity. A spring with zero damping never settles.
   `Page.Window().SetAnimations(false)` first.
 - Color, border radius and layout-affecting size are not springs. Animating a
   size means a relayout per frame, which this API does not do.
-- A spring that overshoots scale or opacity past the range the engine accepts is
-  clamped for opacity, not for scale.
-- The tests run the real page headless and the example was checked through
-  `-web`. It was not run on Windows or macOS, on real GPU hardware, or with
-  retained layer promotion under a spring.
+- Overshoot past 1 is clamped for opacity, not for scale.
+- Not checked: Windows, macOS, a real GPU, a display faster than 60 Hz,
+  retained layer promotion under a spring, and a sprung element inside a
+  clipping container.
 
 ## Cost
 
-Measured on a WSL2 development machine, CPU only, with no rendering:
+Per-step CPU, measured with no rendering:
 
 | Benchmark | Time per step | Allocations |
 | --- | --- | --- |
 | `BenchmarkSpringStep` (`internal/motion`, one spring) | about 32 ns | 0 |
 | `BenchmarkSpringSetStep` (`internal/frame`, an element of two operations with two springs, including damage boxes) | about 550 ns | 0 |
 
-These are the cost of advancing and writing the pose, not of drawing it. No
-frame-latency percentile, memory or window CPU figure has been measured for
-springs, and none has been compared with a CSS keyframe example.
+Live window, measured on 2026-12-10 on WSL2 under WSLg (Xwayland, software
+rendering, a 2560 x 1600 monitor that reports 59.99 Hz). The
+[springs example](../examples/springs) ran built with `-tags ownframe_debug` and
+`-perf`, as a 1920 x 1080 page on that monitor. One xdotool click sent two balls
+on a spring trip that moved for about 5 seconds. Present counts, frame
+percentiles and RSS come from `/debug/state`, CPU from `/proc`. Moving rows are
+the steady seconds after the first.
+
+| `MaxFPS` | Presents per second while moving | CPU of one core | Frame p95 / p99 (ms) | RSS (MB) |
+| --- | --- | --- | --- | --- |
+| 60 | **44-48** | 78-84% | 11-14 / 16.4 | 182-184 |
+| 120 | **44-47** | 88-90% | 15-20 / 17-19 | 182-184 |
+| 144 | **44-49** | 89-98% | 17-22 / 19-21 | 182-185 |
+
+- The cap did not change the rate. Every setting settled at about 45 presents a
+  second with a core near saturation, so this machine cannot reach 60, 120 or
+  144 at 1920 x 1080, and these runs do not show a cap being met. They show the
+  loop stays on the active path and does not exceed the cap.
+- The CSS keyframe example (`examples/animations`) at the same size and a 60
+  cap ran at 40-47 presents a second with 90-106% CPU, p95 11-18 ms, p99
+  16-25 ms and 213-221 MB RSS. Its content differs, so this is a ceiling check
+  and not a comparison: the limit here is the renderer, not springs.
+- After the springs settled the window went idle: about 0.2 presents a second
+  and 1-4.5% CPU, the same 2-3% it used before the click. Relayouts stayed 0.
+  The one extra redraw in the run is the click handler's own.

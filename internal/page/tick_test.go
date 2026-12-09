@@ -424,3 +424,57 @@ func BenchmarkTick_FullTick_2000Ops_Mod0(b *testing.B) {
 func BenchmarkTick_FullTick_2000Ops_Mod1(b *testing.B) {
 	benchFullTick(b, 2000, true)
 }
+
+func TestTickHooksRunInOrderBeforeTheCallbackWithoutPolling(t *testing.T) {
+	p := &Page{}
+	var order []string
+	p.AddTickHook(func(context.Context) { order = append(order, "hook1") })
+	removeSecond := p.AddTickHook(func(context.Context) { order = append(order, "hook2") })
+	p.SetTick(func(context.Context) error {
+		order = append(order, "fn")
+		return nil
+	})
+
+	if err := p.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"hook1", "hook2", "fn"}
+	if len(order) != len(want) || order[0] != want[0] || order[1] != want[1] || order[2] != want[2] {
+		t.Fatalf("tick order = %v, want %v", order, want)
+	}
+
+	// A removed hook stops running; removing twice is harmless.
+	order = nil
+	removeSecond()
+	removeSecond()
+	if err := p.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(order) != 2 || order[0] != "hook1" || order[1] != "fn" {
+		t.Fatalf("tick order after remove = %v, want [hook1 fn]", order)
+	}
+}
+
+func TestTickHookDoesNotMakeThePagePoll(t *testing.T) {
+	p := &Page{}
+	remove := p.AddTickHook(func(context.Context) {})
+	if p.FramePolling() {
+		t.Fatal("a tick hook must not keep the 125 ms compatibility wake alive")
+	}
+	if p.Ticking() {
+		t.Fatal("a tick hook is not a frame callback")
+	}
+	if err := p.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	remove()
+
+	// SetTick still polls, so the hook is the only difference.
+	p.SetTick(func(context.Context) error { return nil })
+	if !p.FramePolling() {
+		t.Fatal("a SetTick callback must keep polling")
+	}
+	if p.AddTickHook(nil) == nil {
+		t.Fatal("AddTickHook(nil) must still return a remove func")
+	}
+}

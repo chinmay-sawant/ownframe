@@ -20,6 +20,9 @@ const (
 	DefaultWidth  = 640
 	DefaultHeight = 520
 
+	// DefaultBallBounce is the bounce of the bouncy ball.
+	DefaultBallBounce = 0.55
+
 	knobTravel   = 24  // CSS pixels the toggle knob moves
 	laneTravel   = 250 // CSS pixels a ball moves from left to right
 	drawerOffset = 210 // CSS pixels the drawer sits off the right edge
@@ -28,7 +31,6 @@ const (
 	springPeriod = 450 * time.Millisecond
 	ballPeriod   = 600 * time.Millisecond
 	panelBounce  = 0.25
-	bouncyBounce = 0.55
 )
 
 // View is the data the template prints.
@@ -48,6 +50,9 @@ type App struct {
 	drawerOpen   bool
 	sheetOpen    bool
 	reduceMotion bool
+
+	ballPeriod time.Duration
+	ballBounce float64
 }
 
 // New parses the embedded template and places the hidden panels.
@@ -62,11 +67,10 @@ func New() (*App, error) {
 		return nil, err
 	}
 
-	app := &App{page: page, view: View{Reduce: "off"}}
+	app := &App{page: page, view: View{Reduce: "off"}, ballPeriod: ballPeriod, ballBounce: DefaultBallBounce}
 	app.springs = ownframe.NewSprings(page, ownframe.SpringFromDuration(springPeriod, panelBounce))
 	page.SetData(&app.view)
 	page.Handle(ownframe.Handlers{Click: app.click})
-	page.SetTick(app.springs.Tick(nil))
 
 	if err := page.Redraw(context.Background()); err != nil {
 		return nil, err
@@ -140,10 +144,19 @@ func (a *App) moveBalls(right bool) {
 	}
 	// A critically damped spring never overshoots; the bouncy one does. Both
 	// keep their velocity when the button is pressed again mid-flight.
-	a.springs.Configure("ball-soft", ownframe.SpringFromDuration(ballPeriod, 0))
-	a.springs.Configure("ball-bouncy", ownframe.SpringFromDuration(ballPeriod, bouncyBounce))
+	a.springs.Configure("ball-soft", ownframe.SpringFromDuration(a.ballPeriod, 0))
+	a.springs.Configure("ball-bouncy", ownframe.SpringFromDuration(a.ballPeriod, a.ballBounce))
 	a.springs.Target("ball-soft", ownframe.SpringX, x)
 	a.springs.Target("ball-bouncy", ownframe.SpringX, x)
+}
+
+// SetBallPhysics sets the period and bounce of the bouncy ball, for example to
+// make one click move it for several seconds while measuring frame rates. A
+// non-positive period keeps the current physics.
+func (a *App) SetBallPhysics(period time.Duration, bounce float64) {
+	if period > 0 {
+		a.ballPeriod, a.ballBounce = period, bounce
+	}
 }
 
 func (a *App) setDrawer(open bool) {
