@@ -470,3 +470,27 @@ func BenchmarkSpringSetStep(b *testing.B) {
 		}
 	}
 }
+
+func TestSpringSetJumpPlacesWithoutMotion(t *testing.T) {
+	h := newSpringHost()
+	s := newTestSet(h)
+	s.Target("knob", SpringX, 100)
+	stepFrames(s, time.Unix(1, 0), 4)
+	if !s.Jump("knob", SpringX, -60) {
+		t.Fatal("Jump failed")
+	}
+	if s.Active() || s.Value("knob", SpringX) != -60 || s.Velocity("knob", SpringX) != 0 {
+		t.Fatalf("jump left value=%v velocity=%v active=%v", s.Value("knob", SpringX), s.Velocity("knob", SpringX), s.Active())
+	}
+	if got := poseOf(h.op(0))[4]; got != -45 {
+		t.Fatalf("op translation %vpt, want -45", got)
+	}
+	if s.Jump("nope", SpringX, 1) || s.Jump("knob", SpringX, math.NaN()) || s.Jump("knob", Channel(9), 1) {
+		t.Fatal("an invalid jump reported success")
+	}
+	// A jump back to rest releases the element.
+	s.Jump("knob", SpringX, 0)
+	if s.Tracked() != 0 {
+		t.Fatalf("tracked = %d, want release at rest", s.Tracked())
+	}
+}

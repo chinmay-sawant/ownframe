@@ -353,3 +353,27 @@ func TestSpringFromDurationReachesPublicAPI(t *testing.T) {
 		t.Fatalf("value = %v, want 40", got)
 	}
 }
+
+func TestSpringsJumpStartsInAnOffsetPose(t *testing.T) {
+	p := newSpringPage(t)
+	s := ownframe.NewSprings(p, ownframe.SpringConfig{})
+	if !s.Jump("card", ownframe.SpringX, -200) || !s.Jump("card", ownframe.SpringOpacity, 0) {
+		t.Fatal("Jump did not find the card")
+	}
+	if s.Active() {
+		t.Fatal("a jump must not animate")
+	}
+	if m := elementOps(t, p, "card")[0].Transform(); math.Abs(m.E+150) > 1e-9 {
+		t.Fatalf("card at %vpt, want -150", m.E)
+	}
+	s.MoveTo("card", 0, 0)
+	s.FadeTo("card", 1)
+	runSprings(t, s, time.Unix(1, 0))
+	if m := elementOps(t, p, "card")[0].Transform(); m.E != 0 {
+		t.Fatalf("card did not slide home, at %vpt", m.E)
+	}
+	var nilSprings *ownframe.Springs
+	if nilSprings.Jump("card", ownframe.SpringX, 1) {
+		t.Fatal("nil springs reported success")
+	}
+}

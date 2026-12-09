@@ -124,6 +124,17 @@ func (s *Springs) Target(id string, prop SpringProperty, value float64) bool {
 	return s.set.Target(id, frame.Channel(prop), value)
 }
 
+// Jump places one property at value at once, with no motion. Use it to start
+// an element in a hidden or offset pose before the first frame. It reports
+// false under the same rules as Target.
+func (s *Springs) Jump(id string, prop SpringProperty, value float64) bool {
+	if s == nil || s.set == nil {
+		return false
+	}
+
+	return s.set.Jump(id, frame.Channel(prop), value)
+}
+
 // MoveTo springs the element to offset (x, y) CSS pixels from its laid-out
 // place.
 func (s *Springs) MoveTo(id string, x, y float64) bool {

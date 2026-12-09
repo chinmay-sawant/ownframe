@@ -2,6 +2,7 @@ package frame
 
 import (
 	"image"
+	"math"
 	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/motion"
@@ -227,6 +228,32 @@ func (s *SpringSet) Target(id string, ch Channel, value float64) bool {
 	s.apply()
 	s.finish()
 	s.wake(time.Time{})
+
+	return true
+}
+
+// Jump places one channel at value at once, with no motion and no velocity:
+// the way to start an element in its hidden or offset pose before the first
+// frame. A spring toward another target on the same channel is cancelled. It
+// reports false when the element is not found or value is not finite.
+func (s *SpringSet) Jump(id string, ch Channel, value float64) bool {
+	if ch >= channelCount || math.IsNaN(value) || math.IsInf(value, 0) {
+		return false
+	}
+	e := s.element(id)
+	if e == nil {
+		return false
+	}
+	if !e.used[ch] {
+		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.Rest())
+		e.used[ch] = true
+	}
+	e.ch[ch].Snap(value)
+	e.dirty = true
+	s.apply()
+	if !e.moving() && e.atRest() {
+		s.Cancel(id)
+	}
 
 	return true
 }
