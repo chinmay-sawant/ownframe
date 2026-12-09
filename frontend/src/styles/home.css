@@ -165,10 +165,11 @@
 /* Final CTA */
 .h-cta { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding-block: clamp(44px, 6vw, 64px); border-top: 1px solid var(--border); }
 
-/* Subtle scroll reveal */
+/* Subtle scroll reveal. Fade only: a translateY on a pending section shifts the
+   position anchor links scroll to, so the section ends up higher once it shows. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal="pending"] { opacity: 0; transform: translateY(14px); }
-  [data-reveal="visible"] { opacity: 1; transform: none; transition: opacity .45s ease, transform .45s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-reveal="pending"] { opacity: 0; }
+  [data-reveal="visible"] { opacity: 1; transition: opacity .45s ease; }
 }
 
 @media (max-width: 960px) {
