@@ -124,8 +124,8 @@ Real-window runs used `-tags ownframe_debug` with `-perf` and `/debug/state`. CP
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 17 | 3293 | 3 |
-| `.html` | 1 | 106 | 0 |
+| `.go` | 19 | 3404 | 3 |
+| `.html` | 1 | 194 | 0 |
 | `.json` | 2 | 10 | 0 |
-| `.md` | 6 | 351 | 0 |
-| **Total** | **26** | **3760** | **3** |
+| `.md` | 6 | 356 | 0 |
+| **Total** | **28** | **3964** | **3** |
