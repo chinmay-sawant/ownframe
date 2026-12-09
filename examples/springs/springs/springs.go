@@ -18,7 +18,7 @@ var springsHTML string
 const (
 	// DefaultWidth and DefaultHeight are the size of a newly opened window.
 	DefaultWidth  = 640
-	DefaultHeight = 520
+	DefaultHeight = 656
 
 	// DefaultBallBounce is the bounce of the bouncy ball.
 	DefaultBallBounce = 0.55
@@ -47,6 +47,7 @@ type App struct {
 
 	toggleOn     bool
 	ballsRight   bool
+	showcaseOn   map[string]bool
 	drawerOpen   bool
 	sheetOpen    bool
 	reduceMotion bool
@@ -67,7 +68,7 @@ func New() (*App, error) {
 		return nil, err
 	}
 
-	app := &App{page: page, view: View{Reduce: "off"}, ballPeriod: ballPeriod, ballBounce: DefaultBallBounce}
+	app := &App{page: page, view: View{Reduce: "off"}, ballPeriod: ballPeriod, ballBounce: DefaultBallBounce, showcaseOn: map[string]bool{}}
 	app.springs = ownframe.NewSprings(page, ownframe.SpringFromDuration(springPeriod, panelBounce))
 	page.SetData(&app.view)
 	page.Handle(ownframe.Handlers{Click: app.click})
@@ -104,6 +105,8 @@ func (a *App) click(_ context.Context, box ownframe.Box) error {
 		a.springs.Target("knob", ownframe.SpringX, knobX(a.toggleOn))
 	case "lane-soft", "lane-bouncy", "ball-soft", "ball-bouncy":
 		a.moveBalls(!a.ballsRight)
+	case "lane-spin", "spin", "lane-pop", "pop", "lane-fade", "ghost", "lane-combo", "combo":
+		a.toggleShowcase(box.ID)
 	case "left":
 		a.moveBalls(false)
 	case "right":

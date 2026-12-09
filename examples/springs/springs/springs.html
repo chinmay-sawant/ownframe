@@ -8,7 +8,7 @@
   body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; position: relative; overflow: hidden; }
   h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
   p.note { margin: 0; padding: 0 24px 10px; color: #5b554b; font-size: 13px; }
-  .row { display: flex; align-items: center; padding: 8px 24px; height: 36px; }
+  .row { display: flex; align-items: center; padding: 5px 24px; height: 34px; }
   .label { width: 130px; font-size: 14px; }
   .btn { background: #1c1915; color: #fff; padding: 8px 14px; margin-right: 8px; font-size: 13px; }
   .btn.alt { background: #d8d2c6; color: #1c1915; }
@@ -21,6 +21,14 @@
   #ball-soft { background: #2563eb; }
   #ball-bouncy { background: #dc2626; }
 
+  /* One lane per property. Each element sits at the left of its lane and the
+     spring moves it; the lane is the click target, because hit testing keeps
+     the laid-out place. */
+  #spin { background: #7c3aed; width: 44px; height: 12px; top: 11px; }
+  #pop { background: #0d9488; }
+  #ghost { background: #ea580c; }
+  #combo { background: #be185d; width: 40px; height: 20px; top: 7px; }
+
   /* Hit testing keeps the laid-out place, so the two panels are laid out
      where no control sits: a hidden panel must not cover a button. */
   #drawer { position: absolute; right: 0; top: 0; width: 190px; height: 380px; background: #1c1915; color: #fff; }
@@ -28,7 +36,7 @@
   #drawer .item { padding: 8px 20px; font-size: 14px; color: #d8d2c6; }
   #close-drawer { background: #fff; color: #1c1915; margin: 14px 20px; padding: 8px 14px; font-size: 13px; }
 
-  #sheet { position: absolute; left: 0; top: 392px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
+  #sheet { position: absolute; left: 0; top: 528px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
   #sheet h2 { font-size: 16px; margin: 0; padding: 16px 24px 4px; }
   #sheet p { margin: 0; padding: 0 24px; font-size: 13px; color: #5b554b; }
   #close-sheet { background: #1c1915; color: #fff; margin: 14px 24px; padding: 8px 14px; font-size: 13px; }
@@ -36,7 +44,7 @@
 </head>
 <body>
   <h1>Springs</h1>
-  <p class="note">A spring keeps its velocity when the target changes. Click a lane, or Left and Right, to send both balls across. Click fast.</p>
+  <p class="note">A spring keeps its velocity when the target changes. Click a lane to play it. Click again mid-flight to bend it. Left and Right move both balls.</p>
 
   <div class="row">
     <div class="label">Toggle</div>
@@ -63,6 +71,22 @@
   <div class="row">
     <div class="label">Bouncy</div>
     <div id="lane-bouncy" class="lane"><div id="ball-bouncy" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Rotate</div>
+    <div id="lane-spin" class="lane"><div id="spin" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Scale</div>
+    <div id="lane-pop" class="lane"><div id="pop" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Opacity</div>
+    <div id="lane-fade" class="lane"><div id="ghost" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">All together</div>
+    <div id="lane-combo" class="lane"><div id="combo" class="ball"></div></div>
   </div>
 
   <div id="drawer">

@@ -1,6 +1,6 @@
 ## Summary
 
-Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an element with damped-spring physics (`MoveTo`, `ScaleTo`, `FadeTo`, `Jump`), so it overshoots and settles instead of following a fixed curve. Springs step through a new tick hook that does not make the page poll, so a settled window parks.
+Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an element with damped-spring physics (`MoveTo`, `ScaleTo`, `RotateTo`, `FadeTo`, `Jump`), so it overshoots and settles instead of following a fixed curve. Springs step through a new tick hook that does not make the page poll, so a settled window parks.
 
 ---
 
@@ -24,8 +24,8 @@ Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an elem
 
 ### Public API and example
 
-- `ownframe.Springs`, `SpringConfig`, `SpringFromDuration`, `SpringProperty` and `SpringStats`. All methods are nil-safe.
-- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch and two balls with different physics. Clicking a ball lane sends both balls across. A `-move` flag starts the trip with no input, for frame-rate runs.
+- `ownframe.Springs`, `SpringConfig`, `SpringFromDuration`, `SpringProperty` and `SpringStats`. Five properties: X, Y, scale, opacity and rotation. All methods are nil-safe.
+- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch, two balls with different physics, and one lane each for rotation, scale and opacity plus a combined one. Clicking a lane plays it, and clicking again mid-flight bends it. A `-move` flag starts the trip with no input, for frame-rate runs.
 - `documentation/springs.md`, linked from the README, `frames.md` and `updates.md`.
 
 ---
@@ -115,6 +115,7 @@ Real-window runs used `-tags ownframe_debug` with `-perf` and `/debug/state`. CP
 
 - macOS and a real Linux GPU.
 - A sprung element inside a clipping container, and overlapping paint order.
+- Colour springs (blend RGB per op) and a layout-property spring (one-element relayout per frame). `documentation/springs.md` has the property groups.
 - Side-by-side comparison with a cubic-bezier transition, and a draggable demo.
 
 ---

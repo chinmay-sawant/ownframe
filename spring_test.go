@@ -387,3 +387,27 @@ func TestSpringsJumpStartsInAnOffsetPose(t *testing.T) {
 		t.Fatal("nil springs reported success")
 	}
 }
+
+func TestSpringsRotateToTurnsTheElementAndComesHome(t *testing.T) {
+	p := newSpringPage(t)
+	s := ownframe.NewSprings(p, ownframe.SpringConfig{})
+	if !s.RotateTo("card", 90) {
+		t.Fatal("RotateTo did not find the card")
+	}
+	runSprings(t, s, time.Unix(1, 0))
+	if got := s.Value("card", ownframe.SpringRotate); math.Abs(got-90) > 0.1 {
+		t.Fatalf("rotation rests at %v, want 90", got)
+	}
+	if m := elementOps(t, p, "card")[0].Transform(); math.Abs(m.B-1) > 1e-6 || math.Abs(m.C+1) > 1e-6 {
+		t.Fatalf("card transform %+v, want a quarter turn", m)
+	}
+	s.RotateTo("card", 0)
+	runSprings(t, s, time.Unix(100, 0))
+	if m := elementOps(t, p, "card")[0].Transform(); m.A != 1 || m.B != 0 || m.E != 0 {
+		t.Fatalf("card did not turn home: %+v", m)
+	}
+	var nilSprings *ownframe.Springs
+	if nilSprings.RotateTo("card", 1) {
+		t.Fatal("nil springs reported success")
+	}
+}

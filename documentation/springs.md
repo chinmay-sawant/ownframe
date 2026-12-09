@@ -21,7 +21,9 @@ springs.FadeTo("sheet", 1)
 ```
 
 The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
-sheet, and two balls that retarget with different physics.
+sheet, two balls that retarget with different physics, and a lane for each of
+rotation, scale and opacity plus one element that moves, turns, scales and fades
+at once. Click a lane, then click it again while it is moving.
 
 ## Properties
 
@@ -30,9 +32,11 @@ sheet, and two balls that retarget with different physics.
 | `SpringX`, `SpringY` | CSS pixels from the laid-out place | 0 |
 | `SpringScale` | factor, about the center of the element's painted box | 1 |
 | `SpringOpacity` | factor on the element's own alpha | 1 |
+| `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
 
 The properties of one element compose into one transform per operation, so
-moving and scaling the same element do not overwrite each other. A baked
+moving, turning and scaling the same element do not overwrite each other. The
+order is translate, then rotate and scale about the painted center. A baked
 transform the operation already carries stays, and the spring pose applies
 outside it. Opacity multiplies each operation's own alpha. An element made of
 several overlapping operations is faded operation by operation, not as one
@@ -101,7 +105,7 @@ integrator checks itself against a numerical solution in `internal/motion`'s
 tests.
 
 A zero `RestDelta` or `RestSpeed` picks a band that suits the property: 0.05 CSS
-pixels and 0.5 pixels per second for `SpringX` and `SpringY`, 0.001 and 0.01 for
+pixels (or degrees) and 0.5 per second for `SpringX`, `SpringY` and `SpringRotate`, 0.001 and 0.01 for
 scale and opacity. A spring with zero damping never settles.
 
 ## Limits
@@ -111,12 +115,35 @@ scale and opacity. A spring with zero damping never settles.
 - Do not spring a property that a CSS animation or transition also writes. The
   two overwrite each other every frame. Turn the automatic driver off with
   `Page.Window().SetAnimations(false)` first.
-- Color, border radius and layout-affecting size are not springs. Animating a
+- Color, border radius and layout-affecting size are not springs, and neither
+  is any other CSS property: a spring drives these five channels and nothing
+  else. See "Other properties" below. Animating a
   size means a relayout per frame, which this API does not do.
 - Overshoot past 1 is clamped for opacity, not for scale.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
+
+## Other properties
+
+A spring can drive any property that boils down to a number written onto
+retained paint. Five do today: the two translations, scale, opacity and
+rotation. CSS has far more properties than that, and they fall into groups with
+different answers:
+
+| Group | Examples | Spring? |
+| --- | --- | --- |
+| Paint numbers on retained ops | the five channels above; skew | Yes, one channel each, cheap |
+| Colors | `background-color`, `color`, border colors | Possible: blend RGB per op and write it, no relayout. Not built |
+| Layout | `width`, `height`, `top`, `left`, `margin`, `padding`, `font-size` | Costs a one-element relayout per frame. [css-motion.md](css-motion.md) does this for CSS transitions; a spring over it is not built |
+| Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
+| Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
+
+Most of the long CSS property list is not animatable at all, so the work is a
+short list of channels, not one spring per property. Anything outside this
+table is not promised, the same rule [css-motion.md](css-motion.md) states for
+its own property set. For other properties today, use a CSS `transition` or
+`@keyframes`, which run through `internal/motion`.
 
 ## Cost
 

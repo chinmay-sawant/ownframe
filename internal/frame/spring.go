@@ -27,6 +27,9 @@ const (
 	// hides it (the engine's zero alpha means "unset", so a hidden element
 	// stops just above zero).
 	SpringOpacity
+	// SpringRotate rotates the element, in degrees clockwise, about the center
+	// of its painted box.
+	SpringRotate
 
 	channelCount
 )
@@ -45,14 +48,14 @@ func (c Channel) Rest() float64 {
 // unit; opacity steps are coarser than one 8-bit alpha level.
 func (c Channel) config(cfg motion.SpringConfig) motion.SpringConfig {
 	const (
-		pixelDelta = 0.05  // CSS pixels: far below one device pixel
-		pixelSpeed = 0.5   // CSS pixels per second
+		pixelDelta = 0.05  // CSS pixels or degrees: far below one device pixel
+		pixelSpeed = 0.5   // CSS pixels or degrees per second
 		unitDelta  = 0.001 // scale and opacity
 		unitSpeed  = 0.01
 	)
 	if cfg.RestDelta == 0 || cfg.RestSpeed == 0 {
 		delta, speed := unitDelta, unitSpeed
-		if c == SpringX || c == SpringY {
+		if c == SpringX || c == SpringY || c == SpringRotate {
 			delta, speed = pixelDelta, pixelSpeed
 		}
 		if cfg.RestDelta == 0 {
@@ -519,11 +522,11 @@ func (s *SpringSet) apply() {
 	}
 }
 
-// write applies the element's channels to its ops: translate, then scale
-// about the painted center, outside the op's own baked transform, and the
+// write applies the element's channels to its ops: translate, then rotate and
+// scale about the painted center, outside the op's own baked transform, and the
 // opacity factor on the op's own alpha. It returns the damage box.
 func (e *springElem) write(d *page.Display) image.Rectangle {
-	dx, dy, scale, opacity := 0.0, 0.0, 1.0, 1.0
+	dx, dy, scale, opacity, deg := 0.0, 0.0, 1.0, 1.0, 0.0
 	if e.used[SpringX] {
 		dx = e.ch[SpringX].Value()
 	}
@@ -536,7 +539,12 @@ func (e *springElem) write(d *page.Display) image.Rectangle {
 	if e.used[SpringOpacity] {
 		opacity = e.ch[SpringOpacity].Value()
 	}
-	pose := translateBy(dx*d.PointsPerPixel, dy*d.PointsPerPixel).mul(scaleAbout(scale, e.cx, e.cy))
+	if e.used[SpringRotate] {
+		deg = e.ch[SpringRotate].Value()
+	}
+	pose := translateBy(dx*d.PointsPerPixel, dy*d.PointsPerPixel).
+		mul(rotateAbout(deg, e.cx, e.cy)).
+		mul(scaleAbout(scale, e.cx, e.cy))
 
 	var dmg image.Rectangle
 	for i, op := range e.ops {

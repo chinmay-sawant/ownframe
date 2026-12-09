@@ -58,6 +58,9 @@ const (
 	// 0 hides the element; the engine reads an alpha of exactly 0 as unset, so
 	// a hidden element is drawn at a nearly invisible alpha above zero.
 	SpringOpacity SpringProperty = SpringProperty(frame.SpringOpacity)
+	// SpringRotate rotates the element, in degrees clockwise, about the center
+	// of its painted box.
+	SpringRotate SpringProperty = SpringProperty(frame.SpringRotate)
 )
 
 // SpringStats counts the work Springs did. Relayouts is the number of page
@@ -162,6 +165,11 @@ func (s *Springs) MoveTo(id string, x, y float64) bool {
 // ScaleTo springs the element to factor times its size about its center.
 func (s *Springs) ScaleTo(id string, factor float64) bool {
 	return s.Target(id, SpringScale, factor)
+}
+
+// RotateTo springs the element to degrees clockwise about its center.
+func (s *Springs) RotateTo(id string, degrees float64) bool {
+	return s.Target(id, SpringRotate, degrees)
 }
 
 // FadeTo springs the element's opacity factor to opacity, between 0 and 1.

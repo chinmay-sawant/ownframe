@@ -226,6 +226,30 @@ func TestSpringSetChannelsCompose(t *testing.T) {
 	}
 }
 
+func TestSpringSetRotatesAboutThePaintedCenter(t *testing.T) {
+	h := newSpringHost()
+	s := newTestSet(h)
+	s.Target("card", SpringRotate, 90)
+	s.Target("card", SpringScale, 2)
+	stepFrames(s, time.Unix(1, 0), 600)
+	m := poseOf(h.op(1))
+	// 90 degrees clockwise then a 2x scale: the basis vectors are (0, 2) and
+	// (-2, 0), and the card center stays where it was.
+	if !within(m[0], 0, 1e-9) || !within(m[1], 2, 1e-9) || !within(m[2], -2, 1e-9) || !within(m[3], 0, 1e-9) {
+		t.Fatalf("rotated and scaled pose %v", m)
+	}
+	cx, cy := m[0]*140+m[2]*60+m[4], m[1]*140+m[3]*60+m[5]
+	if !within(cx, 140, 1e-9) || !within(cy, 60, 1e-9) {
+		t.Fatalf("rotation moved the card center to (%v, %v)", cx, cy)
+	}
+	s.Target("card", SpringRotate, 0)
+	s.Target("card", SpringScale, 1)
+	stepFrames(s, time.Unix(100, 0), 600)
+	if m := poseOf(h.op(1)); m != (mat6{1, 0, 0, 1, 0, 0}) || s.Tracked() != 0 {
+		t.Fatalf("rest pose %v with %d tracked, want identity and released", m, s.Tracked())
+	}
+}
+
 func TestSpringSetOpacityMultipliesOwnAlpha(t *testing.T) {
 	h := newSpringHost()
 	s := newTestSet(h)

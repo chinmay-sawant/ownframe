@@ -90,7 +90,7 @@ func TestHiddenPanelsDoNotCoverControls(t *testing.T) {
 	a := newApp(t)
 	for _, panel := range []string{"drawer", "sheet"} {
 		p, _ := a.Page().BoxByID(panel)
-		for _, id := range []string{"track", "open-drawer", "open-sheet", "reduce", "left", "right"} {
+		for _, id := range []string{"track", "open-drawer", "open-sheet", "reduce", "left", "right", "lane-spin", "lane-pop", "lane-fade", "lane-combo"} {
 			c, ok := a.Page().BoxByID(id)
 			if !ok {
 				t.Fatalf("no control %q", id)

@@ -1,0 +1,81 @@
+package springs
+
+import (
+	"time"
+
+	"github.com/chinmay-sawant/ownframe"
+)
+
+// The showcase rows give each spring property a lane of its own, then combine
+// them in the last one. A click toggles the element between its two poses, and
+// a click while it is moving retargets it from the speed it has.
+const (
+	spinDegrees   = 135  // rotation of the Rotate lane
+	popScale      = 1.7  // scale of the Scale lane
+	ghostOpacity  = 0.15 // opacity of the Opacity lane
+	comboTravel   = 225  // CSS pixels the combined element moves
+	comboDegrees  = 90   // rotation of the combined element
+	comboScale    = 1.4  // scale of the combined element
+	comboOpacity  = 0.55 // opacity of the combined element
+	showcaseSpin  = 650 * time.Millisecond
+	showcasePop   = 450 * time.Millisecond
+	showcaseGhost = 500 * time.Millisecond
+	showcaseCombo = 800 * time.Millisecond
+
+	spinBounce  = 0.45
+	popBounce   = 0.6
+	ghostBounce = 0 // opacity past 1 is clamped, so a soft fade reads best
+	comboBounce = 0.4
+)
+
+// showcaseElement maps a clicked lane or element to the element it drives, or
+// "" for anything else.
+func showcaseElement(clicked string) string {
+	switch clicked {
+	case "lane-spin", "spin":
+		return "spin"
+	case "lane-pop", "pop":
+		return "pop"
+	case "lane-fade", "ghost":
+		return "ghost"
+	case "lane-combo", "combo":
+		return "combo"
+	}
+
+	return ""
+}
+
+func (a *App) toggleShowcase(clicked string) {
+	id := showcaseElement(clicked)
+	if id == "" {
+		return
+	}
+	on := !a.showcaseOn[id]
+	a.showcaseOn[id] = on
+
+	switch id {
+	case "spin":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseSpin, spinBounce))
+		a.springs.RotateTo(id, pick(on, spinDegrees, 0))
+	case "pop":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcasePop, popBounce))
+		a.springs.ScaleTo(id, pick(on, popScale, 1))
+	case "ghost":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGhost, ghostBounce))
+		a.springs.FadeTo(id, pick(on, ghostOpacity, 1))
+	case "combo":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseCombo, comboBounce))
+		a.springs.MoveTo(id, pick(on, comboTravel, 0), 0)
+		a.springs.RotateTo(id, pick(on, comboDegrees, 0))
+		a.springs.ScaleTo(id, pick(on, comboScale, 1))
+		a.springs.FadeTo(id, pick(on, comboOpacity, 1))
+	}
+}
+
+func pick(on bool, whenOn, whenOff float64) float64 {
+	if on {
+		return whenOn
+	}
+
+	return whenOff
+}
