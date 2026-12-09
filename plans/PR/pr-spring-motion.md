@@ -25,7 +25,7 @@ Add spring-driven element motion: `ownframe.NewSprings(page, cfg)` moves an elem
 ### Public API and example
 
 - `ownframe.Springs`, `SpringConfig`, `SpringFromDuration`, `SpringProperty` and `SpringStats`. Five properties: X, Y, scale, opacity and rotation. All methods are nil-safe.
-- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch, two balls with different physics, and one lane each for rotation, scale and opacity plus a combined one. Clicking a lane plays it, and clicking again mid-flight bends it. Below a horizontal rule, the same properties plus colour and width run as plain CSS `@keyframes` lanes for comparison. A `-move` flag starts the trip with no input, for frame-rate runs.
+- `examples/springs` (port 8153): toggle, drawer, sheet, reduced-motion switch, two balls with different physics, and one lane each for translate, rotation, scale and opacity plus a combined one. Clicking a lane plays it, and clicking again mid-flight bends it. Below a horizontal rule, the same properties plus colour (also as a CSS `transition`) and width run as plain CSS lanes for comparison. A `-move` flag starts the trip with no input, for frame-rate runs.
 - `documentation/springs.md`, linked from the README, `frames.md` and `updates.md`.
 
 ---

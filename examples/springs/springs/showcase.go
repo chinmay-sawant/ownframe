@@ -10,6 +10,10 @@ import (
 // them in the last one. A click toggles the element between its two poses, and
 // a click while it is moving retargets it from the speed it has.
 const (
+	slideTravelX  = 250 // CSS pixels the Translate lane moves right
+	slideTravelY  = 30  // and down, to the far corner of its taller lane
+	slideBounce   = 0.5
+	showcaseSlide = 600 * time.Millisecond
 	spinDegrees   = 135  // rotation of the Rotate lane
 	popScale      = 1.7  // scale of the Scale lane
 	ghostOpacity  = 0.15 // opacity of the Opacity lane
@@ -32,6 +36,8 @@ const (
 // "" for anything else.
 func showcaseElement(clicked string) string {
 	switch clicked {
+	case "lane-slide", "slide":
+		return "slide"
 	case "lane-spin", "spin":
 		return "spin"
 	case "lane-pop", "pop":
@@ -54,6 +60,9 @@ func (a *App) toggleShowcase(clicked string) {
 	a.showcaseOn[id] = on
 
 	switch id {
+	case "slide":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseSlide, slideBounce))
+		a.springs.MoveTo(id, pick(on, slideTravelX, 0), pick(on, slideTravelY, 0))
 	case "spin":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseSpin, spinBounce))
 		a.springs.RotateTo(id, pick(on, spinDegrees, 0))

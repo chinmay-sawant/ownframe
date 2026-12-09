@@ -17,6 +17,8 @@
   #knob { width: 26px; height: 26px; background: #ffffff; position: absolute; left: 3px; top: 3px; }
 
   .lane { width: 280px; height: 34px; background: #e7e2d8; position: relative; }
+  .lane.tall { height: 64px; }
+  .row.tall { height: 64px; }
   .ball { width: 26px; height: 26px; position: absolute; top: 4px; left: 4px; }
   #ball-soft { background: #2563eb; }
   #ball-bouncy { background: #dc2626; }
@@ -24,6 +26,7 @@
   /* One lane per property. Each element sits at the left of its lane and the
      spring moves it; the lane is the click target, because hit testing keeps
      the laid-out place. */
+  #slide { background: #2563eb; }
   #spin { background: #7c3aed; width: 44px; height: 12px; top: 11px; }
   #pop { background: #0d9488; }
   #ghost { background: #ea580c; }
@@ -36,7 +39,7 @@
   #drawer .item { padding: 8px 20px; font-size: 14px; color: #d8d2c6; }
   #close-drawer { background: #fff; color: #1c1915; margin: 14px 20px; padding: 8px 14px; font-size: 13px; }
 
-  #sheet { position: absolute; left: 0; top: 760px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
+  #sheet { position: absolute; left: 0; top: 856px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
   #sheet h2 { font-size: 16px; margin: 0; padding: 16px 24px 4px; }
   #sheet p { margin: 0; padding: 0 24px; font-size: 13px; color: #5b554b; }
   #close-sheet { background: #1c1915; color: #fff; margin: 14px 24px; padding: 8px 14px; font-size: 13px; }
@@ -89,6 +92,11 @@
   @keyframes color-on { from { background-color: #2563eb; } to { background-color: #dc2626; } }
   @keyframes color-off { from { background-color: #dc2626; } to { background-color: #2563eb; } }
 
+  /* A CSS transition instead of keyframes: the class change is the trigger, and
+     the transition rule on the element does the in-between. */
+  #css-tcolor { background: #2563eb; transition: background-color 900ms ease-in-out; }
+  #css-tcolor.on { background: #dc2626; }
+
   #css-width { background: #0891b2; }
   #css-width.on { width: 120px; animation: width-on 900ms ease-in-out; }
   #css-width.off { animation: width-off 900ms ease-in-out; }
@@ -126,6 +134,10 @@
     <div class="label">Bouncy</div>
     <div id="lane-bouncy" class="lane"><div id="ball-bouncy" class="ball"></div></div>
   </div>
+  <div class="row tall">
+    <div class="label">Translate</div>
+    <div id="lane-slide" class="lane tall"><div id="slide" class="ball"></div></div>
+  </div>
   <div class="row">
     <div class="label">Rotate</div>
     <div id="lane-spin" class="lane"><div id="spin" class="ball"></div></div>
@@ -145,7 +157,7 @@
 
   <hr class="rule">
   <h2 class="sub">The same properties with CSS @keyframes</h2>
-  <p class="note">No spring here. Click a lane, then click it again mid-flight: a keyframe animation restarts from the other end and drops the speed.</p>
+  <p class="note">No spring here. Click a lane, then click it again mid-flight: a keyframe animation restarts from the other end and drops the speed. The second color lane uses a CSS transition.</p>
   <div class="cells">
     <div class="cell">
       <div class="clabel">Translate</div>
@@ -170,6 +182,10 @@
     <div class="cell">
       <div class="clabel">Color</div>
       <div id="css-lane-color" class="clane"><div id="css-color" class="cball {{index .CSS "color"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Color, transition</div>
+      <div id="css-lane-tcolor" class="clane"><div id="css-tcolor" class="cball {{index .CSS "tcolor"}}"></div></div>
     </div>
     <div class="cell">
       <div class="clabel">Width</div>

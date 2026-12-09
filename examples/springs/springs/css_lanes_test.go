@@ -9,15 +9,15 @@ import (
 )
 
 func TestCSSLanesBindKeyframesWithoutGaps(t *testing.T) {
-	for _, key := range []string{"move", "spin", "pop", "fade", "combo", "color", "width"} {
+	for _, key := range []string{"move", "spin", "pop", "fade", "combo", "color", "tcolor", "width"} {
 		a := newApp(t)
 		click(t, a, "css-lane-"+key)
 		if got := a.view.CSS[key]; got != classOn {
 			t.Fatalf("%s: class after one click = %q, want %q", key, got, classOn)
 		}
 		m := a.Page().Probe().Motion()
-		if m.Bound < 1 {
-			t.Errorf("%s: no CSS animation bound (Bound = %d)", key, m.Bound)
+		if m.Bound+m.TransitionsBound < 1 {
+			t.Errorf("%s: no CSS animation or transition bound (Bound = %d, TransitionsBound = %d)", key, m.Bound, m.TransitionsBound)
 		}
 		if m.LastError != "" || len(m.Gaps) != 0 {
 			t.Errorf("%s: LastError %q, Gaps %v", key, m.LastError, m.Gaps)

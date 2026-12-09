@@ -22,10 +22,11 @@ springs.FadeTo("sheet", 1)
 
 The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
 sheet, two balls that retarget with different physics, and a lane for each of
-rotation, scale and opacity plus one element that moves, turns, scales and fades
-at once. Click a lane, then click it again while it is moving. Below a
+translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
+element that moves, turns, scales and fades at once. Click a lane, then click it again while it is moving. Below a
 horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
-color and width, which springs do not drive, so the two can be compared: a
+color (as keyframes and as a CSS `transition`) and width, which springs do not
+drive, so the two can be compared: a
 keyframe animation clicked mid-flight restarts from the other end and drops the
 speed, where a spring keeps it. The keyframe lanes need the desktop window; `-web`
 does not tick, so it shows their committed frame without motion.

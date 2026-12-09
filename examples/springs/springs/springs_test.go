@@ -90,7 +90,7 @@ func TestHiddenPanelsDoNotCoverControls(t *testing.T) {
 	a := newApp(t)
 	for _, panel := range []string{"drawer", "sheet"} {
 		p, _ := a.Page().BoxByID(panel)
-		for _, id := range []string{"track", "open-drawer", "open-sheet", "reduce", "left", "right", "lane-spin", "lane-pop", "lane-fade", "lane-combo"} {
+		for _, id := range controlIDs {
 			c, ok := a.Page().BoxByID(id)
 			if !ok {
 				t.Fatalf("no control %q", id)
@@ -183,4 +183,12 @@ func TestReducedMotionButtonSnaps(t *testing.T) {
 	if a.Springs().ReducedMotion() {
 		t.Fatal("second click did not turn reduced motion off")
 	}
+}
+
+// controlIDs are every clickable box a hidden panel must stay clear of.
+var controlIDs = []string{
+	"track", "open-drawer", "open-sheet", "reduce", "left", "right",
+	"lane-soft", "lane-bouncy", "lane-slide", "lane-spin", "lane-pop", "lane-fade", "lane-combo",
+	"css-lane-move", "css-lane-spin", "css-lane-pop", "css-lane-fade", "css-lane-combo",
+	"css-lane-color", "css-lane-tcolor", "css-lane-width",
 }

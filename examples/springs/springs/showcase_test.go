@@ -14,6 +14,8 @@ func TestShowcaseLanesDriveTheirProperty(t *testing.T) {
 		prop       ownframe.SpringProperty
 		on, off    float64
 	}{
+		{"lane-slide", "slide", ownframe.SpringX, slideTravelX, 0},
+		{"lane-slide", "slide", ownframe.SpringY, slideTravelY, 0},
 		{"lane-spin", "spin", ownframe.SpringRotate, spinDegrees, 0},
 		{"lane-pop", "pop", ownframe.SpringScale, popScale, 1},
 		{"lane-fade", "ghost", ownframe.SpringOpacity, ghostOpacity, 1},
