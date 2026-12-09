@@ -18,7 +18,7 @@ var springsHTML string
 const (
 	// DefaultWidth and DefaultHeight are the size of a newly opened window.
 	DefaultWidth  = 640
-	DefaultHeight = 656
+	DefaultHeight = 888
 
 	// DefaultBallBounce is the bounce of the bouncy ball.
 	DefaultBallBounce = 0.55
@@ -36,6 +36,9 @@ const (
 // View is the data the template prints.
 type View struct {
 	Reduce string
+	// CSS holds the class of each CSS keyframe lane: "" at rest, then "on" or
+	// "off" for the animation that is playing or last played.
+	CSS map[string]string
 }
 
 // App is the springs screen. Its state is a few booleans; every visible
@@ -68,7 +71,7 @@ func New() (*App, error) {
 		return nil, err
 	}
 
-	app := &App{page: page, view: View{Reduce: "off"}, ballPeriod: ballPeriod, ballBounce: DefaultBallBounce, showcaseOn: map[string]bool{}}
+	app := &App{page: page, view: View{Reduce: "off", CSS: map[string]string{}}, ballPeriod: ballPeriod, ballBounce: DefaultBallBounce, showcaseOn: map[string]bool{}}
 	app.springs = ownframe.NewSprings(page, ownframe.SpringFromDuration(springPeriod, panelBounce))
 	page.SetData(&app.view)
 	page.Handle(ownframe.Handlers{Click: app.click})
@@ -107,6 +110,10 @@ func (a *App) click(_ context.Context, box ownframe.Box) error {
 		a.moveBalls(!a.ballsRight)
 	case "lane-spin", "spin", "lane-pop", "pop", "lane-fade", "ghost", "lane-combo", "combo":
 		a.toggleShowcase(box.ID)
+	case "css-lane-move", "css-move", "css-lane-spin", "css-spin", "css-lane-pop", "css-pop",
+		"css-lane-fade", "css-fade", "css-lane-combo", "css-combo", "css-lane-color", "css-color",
+		"css-lane-width", "css-width":
+		a.toggleCSS(box.ID)
 	case "left":
 		a.moveBalls(false)
 	case "right":
