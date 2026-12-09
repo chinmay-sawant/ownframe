@@ -102,6 +102,8 @@ func (a *App) click(_ context.Context, box ownframe.Box) error {
 	case "track", "knob":
 		a.toggleOn = !a.toggleOn
 		a.springs.Target("knob", ownframe.SpringX, knobX(a.toggleOn))
+	case "lane-soft", "lane-bouncy", "ball-soft", "ball-bouncy":
+		a.moveBalls(!a.ballsRight)
 	case "left":
 		a.moveBalls(false)
 	case "right":

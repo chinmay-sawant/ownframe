@@ -36,7 +36,7 @@
 </head>
 <body>
   <h1>Springs</h1>
-  <p class="note">A spring keeps its velocity when the target changes. Click fast.</p>
+  <p class="note">A spring keeps its velocity when the target changes. Click a lane, or Left and Right, to send both balls across. Click fast.</p>
 
   <div class="row">
     <div class="label">Toggle</div>
@@ -52,17 +52,17 @@
     <div id="reduce" class="btn alt">{{.Reduce}}</div>
   </div>
   <div class="row">
-    <div class="label">Retarget</div>
+    <div class="label">Both balls</div>
     <div id="left" class="btn alt">Left</div>
     <div id="right" class="btn">Right</div>
   </div>
   <div class="row">
     <div class="label">No overshoot</div>
-    <div class="lane"><div id="ball-soft" class="ball"></div></div>
+    <div id="lane-soft" class="lane"><div id="ball-soft" class="ball"></div></div>
   </div>
   <div class="row">
     <div class="label">Bouncy</div>
-    <div class="lane"><div id="ball-bouncy" class="ball"></div></div>
+    <div id="lane-bouncy" class="lane"><div id="ball-bouncy" class="ball"></div></div>
   </div>
 
   <div id="drawer">

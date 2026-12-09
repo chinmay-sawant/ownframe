@@ -58,3 +58,31 @@ func TestStartTripMovesTheBallsWithoutInput(t *testing.T) {
 		t.Fatal("StartTrip did not start the balls")
 	}
 }
+
+func TestClickingALaneSendsBothBallsAcrossAndBack(t *testing.T) {
+	for _, lane := range []string{"lane-soft", "lane-bouncy"} {
+		a := newApp(t)
+		settle := func() {
+			now := time.Unix(1, 0)
+			for i := 0; i < 1200 && a.Springs().Active(); i++ {
+				now = now.Add(frame)
+				a.Springs().Step(now)
+			}
+		}
+		click(t, a, lane)
+		if !a.Springs().Active() {
+			t.Fatalf("clicking %s did not start the balls", lane)
+		}
+		settle()
+		for _, id := range []string{"ball-soft", "ball-bouncy"} {
+			if got := a.Springs().Value(id, ownframe.SpringX); math.Abs(got-laneTravel) > 0.1 {
+				t.Fatalf("after clicking %s, %s rests at %v, want %v", lane, id, got, float64(laneTravel))
+			}
+		}
+		click(t, a, lane)
+		settle()
+		if got := a.Springs().Value("ball-soft", ownframe.SpringX); math.Abs(got) > 0.1 {
+			t.Fatalf("a second click on %s left the ball at %v, want 0", lane, got)
+		}
+	}
+}
