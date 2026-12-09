@@ -30,8 +30,8 @@ const (
 	channelCount
 )
 
-// Rest values of each channel: where an untouched element sits.
-func (c Channel) rest() float64 {
+// Rest is the value of the channel on an untouched element.
+func (c Channel) Rest() float64 {
 	if c == SpringScale || c == SpringOpacity {
 		return 1
 	}
@@ -215,7 +215,7 @@ func (s *SpringSet) Target(id string, ch Channel, value float64) bool {
 		return false
 	}
 	if !e.used[ch] {
-		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.rest())
+		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.Rest())
 		e.used[ch] = true
 	}
 	if s.reduced {
@@ -255,7 +255,7 @@ func (s *SpringSet) Value(id string, ch Channel) float64 {
 		return e.ch[ch].Value()
 	}
 	if ch < channelCount {
-		return ch.rest()
+		return ch.Rest()
 	}
 
 	return 0
@@ -349,7 +349,7 @@ func (e *springElem) moving() bool {
 // atRest reports whether every used channel sits on its rest value, settled.
 func (e *springElem) atRest() bool {
 	for c := range e.ch {
-		if e.used[c] && (!e.ch[c].Settled() || e.ch[c].Value() != Channel(c).rest()) {
+		if e.used[c] && (!e.ch[c].Settled() || e.ch[c].Value() != Channel(c).Rest()) {
 			return false
 		}
 	}

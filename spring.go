@@ -1,0 +1,258 @@
+package ownframe
+
+import (
+	"context"
+	"time"
+
+	"github.com/chinmay-sawant/ownframe/internal/frame"
+	"github.com/chinmay-sawant/ownframe/internal/motion"
+)
+
+// SpringConfig holds the physical parameters of a damped spring. The animated
+// value is unitless; Springs uses CSS pixels for SpringX and SpringY and plain
+// factors for SpringScale and SpringOpacity.
+//
+// Stiffness, Mass, RestDelta and RestSpeed must be finite and positive and
+// Damping finite and not negative; any other value takes its default. A zero
+// RestDelta or RestSpeed picks a band that suits each property. The zero
+// SpringConfig is a slightly under-damped spring. A Damping of exactly 0 next
+// to a set Stiffness or Mass is kept, and such a spring never settles.
+type SpringConfig struct {
+	// Stiffness is the spring constant. A larger value pulls harder.
+	Stiffness float64
+	// Damping is the friction coefficient.
+	Damping float64
+	// Mass is the moving mass. A larger value reacts more slowly.
+	Mass float64
+	// RestDelta is the distance from the target under which the spring rests.
+	RestDelta float64
+	// RestSpeed is the speed under which the spring rests.
+	RestSpeed float64
+}
+
+// SpringFromDuration builds a SpringConfig from a duration and a bounce. The
+// duration is the period of the undamped oscillation, so the spring is mostly
+// settled after about one duration. Bounce 0 is critically damped with no
+// overshoot, positive values overshoot, and negative values creep in more
+// slowly. Bounce is clamped to [-0.99, 0.99]. A non-positive duration returns
+// the default spring.
+func SpringFromDuration(duration time.Duration, bounce float64) SpringConfig {
+	return SpringConfig(motion.SpringFromDuration(duration, bounce))
+}
+
+// SpringProperty names one spring-driven property of an element.
+type SpringProperty uint8
+
+// The properties Springs animates. They compose into one transform and one
+// alpha per painted operation, so animating several on one element does not
+// make them fight.
+const (
+	// SpringX and SpringY translate the element, in CSS pixels, from where
+	// layout placed it.
+	SpringX SpringProperty = SpringProperty(frame.SpringX)
+	SpringY SpringProperty = SpringProperty(frame.SpringY)
+	// SpringScale scales the element about the center of its painted box.
+	// 1 is full size.
+	SpringScale SpringProperty = SpringProperty(frame.SpringScale)
+	// SpringOpacity multiplies the element's own alpha. 1 leaves it as is.
+	// 0 hides the element; the engine reads an alpha of exactly 0 as unset, so
+	// a hidden element is drawn at a nearly invisible alpha above zero.
+	SpringOpacity SpringProperty = SpringProperty(frame.SpringOpacity)
+)
+
+// SpringStats counts the work Springs did. Relayouts is the number of page
+// layouts springs caused and stays 0 by construction: a spring writes only
+// retained paint.
+type SpringStats struct {
+	// Steps is the number of frames that advanced at least one spring.
+	Steps int
+	// Rebinds is the number of times springs re-resolved an element's paint
+	// after a Redraw or resize replaced the display list.
+	Rebinds int
+	// Relayouts is the number of full layouts springs caused.
+	Relayouts int
+}
+
+// Springs animates elements of one page with spring physics and keeps the
+// velocity when a target changes, which a CSS timing function cannot do.
+//
+// It writes presentation only: a transform and an alpha on the element's
+// retained paint operations. Layout, hit-test boxes (Page.Boxes), accessibility
+// geometry and the template do not change, and nothing is laid out or redrawn
+// per frame. Hit testing therefore still sees the element where layout put it.
+// Lay the page out at the resting place and spring the offset.
+//
+// Springs asks the window for another frame only while a spring moves. Run it
+// from the page tick: page.SetTick(springs.Tick(nil)), or wrap an existing
+// callback with springs.Tick(fn). A registered tick keeps the window on its
+// 125 ms compatibility wake while idle; the tick itself does nothing then.
+//
+// Do not drive a property of an element that a CSS animation or transition
+// also writes: the two overwrite each other. Turn the automatic driver off for
+// the page with Page.Window().SetAnimations(false) first. See
+// documentation/springs.md.
+//
+// Springs belongs to the page loop. Call it from the tick or from event
+// handlers, never from another goroutine.
+type Springs struct {
+	set *frame.SpringSet
+}
+
+// NewSprings returns springs for p. cfg is the physics every element starts
+// with. A nil page returns springs that report false for every target and
+// never move anything.
+func NewSprings(p *Page, cfg SpringConfig) *Springs {
+	inner := innerPage(p)
+	if inner == nil {
+		return &Springs{}
+	}
+
+	return &Springs{set: frame.NewSpringSet(inner, motion.SpringConfig(cfg))}
+}
+
+// Target moves one property of the element with the given id toward value.
+// The spring keeps its position and velocity, so retargeting while it moves
+// bends the motion without a snap. It reports false, and changes nothing, when
+// the page has no retained display list (a bitmap fallback page), when no
+// element with that id painted anything, or when prop is unknown. A NaN or
+// infinite value is ignored.
+func (s *Springs) Target(id string, prop SpringProperty, value float64) bool {
+	if s == nil || s.set == nil {
+		return false
+	}
+
+	return s.set.Target(id, frame.Channel(prop), value)
+}
+
+// MoveTo springs the element to offset (x, y) CSS pixels from its laid-out
+// place.
+func (s *Springs) MoveTo(id string, x, y float64) bool {
+	ok := s.Target(id, SpringX, x)
+
+	return s.Target(id, SpringY, y) && ok
+}
+
+// ScaleTo springs the element to factor times its size about its center.
+func (s *Springs) ScaleTo(id string, factor float64) bool {
+	return s.Target(id, SpringScale, factor)
+}
+
+// FadeTo springs the element's opacity factor to opacity, between 0 and 1.
+func (s *Springs) FadeTo(id string, opacity float64) bool {
+	return s.Target(id, SpringOpacity, opacity)
+}
+
+// Configure sets the physics of one element from now on. Position and
+// velocity carry over. It reports false when the element is not found.
+func (s *Springs) Configure(id string, cfg SpringConfig) bool {
+	if s == nil || s.set == nil {
+		return false
+	}
+
+	return s.set.Configure(id, motion.SpringConfig(cfg))
+}
+
+// Value is the current value of a property: its resting value when the
+// element is not animating.
+func (s *Springs) Value(id string, prop SpringProperty) float64 {
+	if s == nil || s.set == nil {
+		return frame.Channel(prop).Rest()
+	}
+
+	return s.set.Value(id, frame.Channel(prop))
+}
+
+// Velocity is the current rate of change of a property in units per second,
+// or 0 when the element is not animating.
+func (s *Springs) Velocity(id string, prop SpringProperty) float64 {
+	if s == nil || s.set == nil {
+		return 0
+	}
+
+	return s.set.Velocity(id, frame.Channel(prop))
+}
+
+// Cancel stops animating the element and forgets it. The element stays in its
+// current pose until the next Redraw paints it at its laid-out place.
+func (s *Springs) Cancel(id string) {
+	if s != nil && s.set != nil {
+		s.set.Cancel(id)
+	}
+}
+
+// SetReducedMotion makes springs jump straight to their targets with no
+// in-between frames, for users who ask for less motion. Springs already in
+// flight settle at their targets at once.
+func (s *Springs) SetReducedMotion(on bool) {
+	if s != nil && s.set != nil {
+		s.set.SetReducedMotion(on)
+	}
+}
+
+// ReducedMotion reports whether springs jump to their targets.
+func (s *Springs) ReducedMotion() bool {
+	return s != nil && s.set != nil && s.set.ReducedMotion()
+}
+
+// SetPaused suspends stepping and frame requests. Resuming continues from the
+// same position and velocity; the time spent paused is not played back.
+func (s *Springs) SetPaused(paused bool) {
+	if s != nil && s.set != nil {
+		s.set.SetPaused(paused)
+	}
+}
+
+// Paused reports whether springs are suspended.
+func (s *Springs) Paused() bool { return s != nil && s.set != nil && s.set.Paused() }
+
+// OnSettled registers fn to run when every spring of an element has come to
+// rest, after the final pose is written. nil removes it.
+func (s *Springs) OnSettled(fn func(id string)) {
+	if s != nil && s.set != nil {
+		s.set.OnSettled(fn)
+	}
+}
+
+// Active reports whether any spring is still moving.
+func (s *Springs) Active() bool { return s != nil && s.set != nil && s.set.Active() }
+
+// Tracked is the number of elements still held: moving ones, and ones parked
+// away from their rest pose. An element that settles at rest is released.
+func (s *Springs) Tracked() int {
+	if s == nil || s.set == nil {
+		return 0
+	}
+
+	return s.set.Tracked()
+}
+
+// Stats returns the counters since the springs were created.
+func (s *Springs) Stats() SpringStats {
+	if s == nil || s.set == nil {
+		return SpringStats{}
+	}
+
+	return SpringStats(s.set.Stats())
+}
+
+// Step advances every moving spring to now. Tick calls it with the wall clock;
+// call it directly to drive springs from a clock of your own.
+func (s *Springs) Step(now time.Time) {
+	if s != nil && s.set != nil {
+		s.set.Step(now)
+	}
+}
+
+// Tick returns a frame callback for Page.SetTick that steps the springs and
+// then runs next, if it is not nil. An error from next stops the window, like
+// any tick error.
+func (s *Springs) Tick(next func(ctx context.Context) error) func(ctx context.Context) error {
+	return func(ctx context.Context) error {
+		s.Step(time.Now())
+		if next == nil {
+			return nil
+		}
+
+		return next(ctx)
+	}
+}
