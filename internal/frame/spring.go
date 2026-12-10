@@ -34,8 +34,8 @@ const (
 	SpringRotate
 	// SpringWidth changes the element's width by this many pixels from its
 	// laid-out width. Unlike the other channels it is layout, not paint: each
-	// frame it moves, the set asks the page for a one-element relayout, so
-	// siblings reflow. The host must be a SpringLayoutHost.
+	// frame it moves, the set asks the page for a relayout, so siblings reflow.
+	// The host must be a SpringLayoutHost.
 	SpringWidth
 	// SpringSkewX and SpringSkewY shear the element, in degrees, about the
 	// center of its painted box. SpringSkewX leans the top edge sideways and
@@ -53,6 +53,24 @@ const (
 	// laid-out height. Like SpringWidth it is layout, not paint, and a width and
 	// a height spring on one element share one relayout per frame.
 	SpringHeight
+	// SpringMarginTop, SpringMarginRight, SpringMarginBottom and SpringMarginLeft
+	// change one side of the element's margin by this many pixels from its laid-out
+	// margin. They are layout, like SpringWidth, and share its one relayout per
+	// frame. The margin may go negative. An auto margin reads as 0.
+	SpringMarginTop
+	SpringMarginRight
+	SpringMarginBottom
+	SpringMarginLeft
+	// SpringPaddingTop, SpringPaddingRight, SpringPaddingBottom and
+	// SpringPaddingLeft change one side of the element's padding by this many
+	// pixels from its laid-out padding, never below zero. They are layout and
+	// share the same relayout. On an axis that also has a SpringWidth or
+	// SpringHeight, the border box keeps that spring's size and the content
+	// absorbs the padding.
+	SpringPaddingTop
+	SpringPaddingRight
+	SpringPaddingBottom
+	SpringPaddingLeft
 
 	channelCount
 )
@@ -103,17 +121,19 @@ type SpringHost interface {
 
 // SpringStats counts the work a SpringSet did, for the benchmark and the
 // tests. Relayouts stays 0 for the paint channels, which only write retained
-// ops; it counts the one-element relayouts the SpringWidth and SpringHeight
-// channels caused.
+// ops; it counts the relayouts the layout channels caused: width, height,
+// margin and padding.
 type SpringStats struct {
 	// Steps is the number of Step calls that advanced at least one spring.
 	Steps int
 	// Rebinds is the number of times the set re-resolved element ops after a
 	// Redraw or relayout replaced the display list.
 	Rebinds int
-	// Relayouts is the number of one-element relayouts the set caused, all of
-	// them from SpringWidth and SpringHeight. An element with padding or a
-	// border costs one extra relayout the first time, to measure it.
+	// Relayouts is the number of engine relayouts the set caused, all of them
+	// from the layout channels (width, height, margin and padding). A frame is
+	// one relayout however many elements moved, because every sized element
+	// goes through the engine in one pass. An element with padding or a border
+	// costs one extra relayout the first time, to measure it.
 	Relayouts int
 }
 
@@ -140,6 +160,10 @@ type SpringSet struct {
 	ownGen uint64
 	// layoutErr is the last layout relayout the engine refused.
 	layoutErr error
+	// batch and requests are the elements and the relayout request of the
+	// current frame, reused so a steady frame allocates nothing here.
+	batch    []*springElem
+	requests []motion.LayoutRequest
 
 	last    time.Time
 	reduced bool
@@ -177,8 +201,8 @@ type springElem struct {
 	tint   [colorKinds]colorTint
 	colors [colorKinds]colorOps
 
-	// lay is the layout state of the width and height channels, see
-	// spring_layout.go. request is the reused relayout request.
+	// lay is the layout state of the layout channels, see spring_layout.go.
+	// request is the reused relayout request.
 	lay     [layoutDims]layoutDim
 	request []motion.LayoutOverride
 }
@@ -514,6 +538,7 @@ func (s *SpringSet) element(id string) *springElem {
 	for i := range e.lay {
 		e.lay[i].base = e.lay[i].box
 	}
+	e.startChrome()
 	s.elems[id] = e
 	s.order = append(s.order, id)
 
@@ -581,7 +606,9 @@ func (s *SpringSet) bind(e *springElem) bool {
 	if idx < 0 {
 		return false
 	}
-	e.lay[0].box, e.lay[1].box = d.Boxes[idx].W, d.Boxes[idx].H
+	for i := range e.lay {
+		e.lay[i].box = layoutValue(&d.Boxes[idx], i)
+	}
 	e.idx = idx
 	ops := motion.NewIndex(d).Select(d.Boxes[idx], idx, motion.KindSubtree)
 	if len(ops) == 0 {

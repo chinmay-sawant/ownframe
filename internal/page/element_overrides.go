@@ -8,7 +8,9 @@ import (
 
 // SetElementOverrides lays the element id out again with the given layout
 // property values applied on top of its cascade, through the engine's
-// one-element relayout, the path a CSS width or height animation takes.
+// one-element relayout, the path a CSS width or height animation takes. Two
+// calls for two elements of one container cannot both hold: use
+// SetElementsOverrides.
 // Siblings reflow around the new size. It is for steppers such as spring motion
 // that move layout properties every frame.
 //
@@ -37,4 +39,33 @@ func (p *Page) SetElementOverrides(ctx context.Context, id string, overrides []m
 	}
 
 	return true, nil
+}
+
+// SetElementsOverrides is SetElementOverrides for several elements in one
+// engine pass. Every request's overrides are applied to the cascade together and
+// each containing block is placed once, so elements that share a block (sprung
+// siblings) all keep their size, which a call per element cannot do: the engine
+// keeps no override between calls.
+//
+// Like SetElementOverrides, a request must carry every layout property its
+// element is driving, and the batch must carry every element whose size is
+// still held, or the ones left out go back to their declared values.
+//
+// It reports false, with no error, when the call could not apply yet. On an
+// engine failure it returns the error; the applied result is true when the page
+// nevertheless adopted a display, which happens when the engine had patched
+// some blocks before one failed. The caller then treats its sizes as unknown
+// and sends them again.
+func (p *Page) SetElementsOverrides(ctx context.Context, requests []motion.LayoutRequest) (bool, error) {
+	if len(requests) == 0 || p.draw.Display == nil || p.cache == nil {
+		return false, nil
+	}
+	if !p.retainState || p.restampRedraw {
+		p.retainState = true
+		p.restampRedraw = true
+
+		return false, nil
+	}
+
+	return applyLayoutRequests(p, ctx, requests)
 }

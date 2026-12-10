@@ -63,6 +63,26 @@ func RelayoutElementWithOverrides(
 	return layout.RelayoutElementWithOverrides(ctx, doc, prev, elementID, overrides, options)
 }
 
+// RelayoutElementsWithOverrides lays several retained elements out again in one
+// engine pass, each with its own sampled CSS overrides, recovering engine
+// panics. A non-nil display with an error means the engine patched some
+// containing blocks before one failed; see layout.ErrPartialRelayout.
+func RelayoutElementsWithOverrides(
+	ctx context.Context,
+	doc *css.Document,
+	prev *layout.Display,
+	overrides []layout.Override,
+	options layout.Options,
+) (disp *layout.Display, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			disp, err = nil, fmt.Errorf("render: relayout elements with overrides panic: %v", r)
+		}
+	}()
+
+	return layout.RelayoutElementsWithOverrides(ctx, doc, prev, overrides, options)
+}
+
 // RestampTransforms re-projects retained 3D transforms and perspectives,
 // recovering engine panics.
 func RestampTransforms(

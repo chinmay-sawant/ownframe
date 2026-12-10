@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Spring toggle</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; }
+  h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
+  p.note { margin: 0; padding: 0 24px 14px; color: #5b554b; font-size: 13px; }
+  .row { display: flex; align-items: center; padding: 6px 24px; height: 34px; }
+  .label { width: 150px; font-size: 15px; }
+  .hint { margin-left: 14px; font-size: 12px; color: #5b554b; }
+
+  /* The knob sits at the left of the track and a spring moves it. The track
+     color is a spring too: the declared grey mixes toward green. */
+  .track { width: 56px; height: 32px; background: #c9c2b4; position: relative; flex: none; }
+  .knob { width: 26px; height: 26px; background: #ffffff; position: absolute; left: 3px; top: 3px; }
+</style>
+</head>
+<body>
+  <h1>Spring toggle</h1>
+  <p class="note">Click a switch, then click it again while the knob is moving: it keeps its velocity.</p>
+  <div class="row">
+    <div class="label">Wi-Fi</div>
+    <div id="track-wifi" class="track"><div id="knob-wifi" class="knob"></div></div>
+    <div class="hint">no overshoot</div>
+  </div>
+  <div class="row">
+    <div class="label">Dark mode</div>
+    <div id="track-dark" class="track"><div id="knob-dark" class="knob"></div></div>
+    <div class="hint">bouncy</div>
+  </div>
+  <div class="row">
+    <div class="label">Notifications</div>
+    <div id="track-notify" class="track"><div id="knob-notify" class="knob"></div></div>
+    <div class="hint">slow and bouncy</div>
+  </div>
+</body>
+</html>

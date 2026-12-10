@@ -9,9 +9,10 @@ velocity across a retarget.
 Every property but one writes retained paint only: a baked transform, an alpha
 or a color on the element's display operations, the same operations
 [frames.md](frames.md) patches. They never lay the page out again and never call
-`Redraw`. The exceptions, `SpringWidth` and `SpringHeight`, are layout: they ask
-the page to lay one element out again each frame they move. See
-[Width and height](#width-and-height).
+`Redraw`. The exceptions, `SpringWidth`, `SpringHeight` and the margin and
+padding sides, are layout: they ask the page to lay one element out again each
+frame they move. See [Width and height](#width-and-height) and
+[Margin and padding](#margin-and-padding).
 
 ```go
 springs := ownframe.NewSprings(page, ownframe.SpringFromDuration(450*time.Millisecond, 0.25))
@@ -54,6 +55,8 @@ then show the motion and the relayout counts from a script.
 | `SpringOpacity` | factor on the element's own alpha | 1 |
 | `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
 | `SpringWidth`, `SpringHeight` | CSS pixels added to the laid-out border-box width or height; layout, not paint (see [Width and height](#width-and-height)) | 0 |
+| `SpringMarginTop`, `SpringMarginRight`, `SpringMarginBottom`, `SpringMarginLeft` | CSS pixels added to one side of the laid-out margin; may go negative; layout, not paint (see [Margin and padding](#margin-and-padding)) | 0 |
+| `SpringPaddingTop`, `SpringPaddingRight`, `SpringPaddingBottom`, `SpringPaddingLeft` | CSS pixels added to one side of the laid-out padding, floored at zero; layout, not paint | 0 |
 | `SpringSkewX`, `SpringSkewY` | degrees of shear, about the center of the element's painted box; clamped to 89 | 0 |
 | `SpringBackground`, `SpringColor`, `SpringBorder` | color mix from the declared color (0) toward a tint (1); see [Colors](#colors) | 0 |
 
@@ -70,8 +73,8 @@ unset.
 ## What stays where layout put it
 
 Hit-test boxes (`Page.Boxes`), accessibility geometry and the template do not
-move with a paint spring. A width spring is the exception: it changes layout, so
-the boxes follow it. Hit testing still sees the element at its laid-out place,
+move with a paint spring. A layout spring (width, height, margin, padding) is the
+exception: it changes layout, so the boxes follow it. Hit testing still sees the element at its laid-out place,
 so lay the page out at the resting place and spring the offset, and keep a
 hidden element away from controls: a drawer parked off screen by a spring still
 has its box where layout placed it. The example's template places its drawer
@@ -141,9 +144,20 @@ scale and opacity. A spring with zero damping never settles.
   two overwrite each other every frame. Turn the automatic driver off with
   `Page.Window().SetAnimations(false)` first.
 - Border radius and every other CSS property not listed in "Properties" are not
-  springs. See "Other properties" below. Width and height are the layout
-  channels; their limits are in [Width and height](#width-and-height).
+  springs. See "Other properties" below. Width, height, margin and padding are
+  the layout channels; their limits are in [Width and height](#width-and-height)
+  and [Margin and padding](#margin-and-padding).
 - Overshoot past 1 is clamped for opacity, not for scale.
+- Gradient and image text is recolored by a cross-fade toward the tint, not by
+  rewriting gradient stops, so a mid-spring frame is the gradient washed toward
+  the tint. Only the glyph fill is mixed: the `-webkit-text-stroke` outline
+  image (`stroke-image`) keeps its paint, and `BorderColorTo` does not reach it.
+  A tinted run skips the composed-run cache and paints through the scratch
+  images each frame, which costs more than the flat path; the cache serves it
+  again at mix 0.
+- Gradient and image text needs `Op.SetTextFillTint` and `Op.TextFillTint` from
+  blinkless. `go.mod` pins a pre-release blinkless commit (the merge of blinkless
+  PR #69) until a tagged release carries them.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
@@ -152,8 +166,9 @@ scale and opacity. A spring with zero damping never settles.
 
 `SpringWidth` and `SpringHeight` set the element's real size, so siblings reflow
 around it and text keeps its shape, which a paint-only stretch could not do. They
-use the engine's one-element relayout, the path a CSS `width` or `height`
-transition takes ([css-motion.md](css-motion.md)). The value is a delta in CSS
+use the engine's override relayout, the path a CSS `width` or `height`
+transition takes ([css-motion.md](css-motion.md)), with every sprung element sent
+in one call. The value is a delta in CSS
 pixels from the laid-out size, floored at zero. It is measured on the border box,
 the box `Page.Boxes` reports, so a padded or bordered element does not jump when
 the spring starts.
@@ -167,11 +182,20 @@ if err := springs.Err(); err != nil { /* the engine refused */ }
 
 What it costs and where it stops:
 
-- **A relayout per frame.** While a size moves, each frame lays that one
-  element out again and the page adopts the new display. A width and a height
-  spring on one element share that one relayout. `Stats().Relayouts` counts
-  them. Every paint property, including skew and color, stays at 0. A settled
-  size costs nothing.
+- **A relayout per frame.** While a size moves, each frame lays the moving
+  elements out again in one engine pass and the page adopts the new display.
+  Every sprung element, whatever its channel, shares that one pass, so
+  `Stats().Relayouts` counts frames, not elements (plus one extra frame the
+  first time an element with padding or border is measured). Every paint
+  property, including skew and color, stays at 0. When nothing moves, nothing is
+  relaid out.
+- **A held size is sent again every pass.** The engine keeps no override between
+  calls, so a relayout that left a settled sprung element out would put it back
+  at its declared size. While any layout spring moves, the pass also carries every
+  other element whose sprung size the page still holds, in whatever container it
+  sits, and the engine places each containing block once. The cost of a frame
+  therefore grows with the number of held sizes, not only the moving ones.
+  Springs back at rest drop out of the set and are no longer sent.
 - **First use owes one redraw.** The relayout needs retained layout state. The
   first layout spring turns it on and the page pays one redraw on that tick, so
   the size starts one frame late.
@@ -187,21 +211,106 @@ What it costs and where it stops:
   spring reports that through `Err()`, drops the size, and stops asking for
   frames until the next target. Keep the element and its ancestors in normal
   flow (`position: relative` is fine).
-- **One sprung element per container.** The engine relays out one element per
-  call and starts from the declared page, so relaying out one element puts a
-  sprung sibling in the same container back at its declared size. Only the last
-  one laid out holds. The set notices, reports it through `Err()`, and stops
-  instead of relaying out forever. Elements in different containers do not
-  interfere, and a width and a height spring on the same element do not either.
+- **Several sprung elements per container hold together.** The set sends every
+  sprung size to the engine in one call, and the engine applies them all to the
+  cascade before it places the containing block once, so siblings (or an element
+  and one nested in it) all keep their size. This needs the engine's
+  `layout.RelayoutElementsWithOverrides`. It validates every element and value
+  before it builds the first block, so a refusal changes nothing. A failure that
+  only the build reveals, such as a size that would resize the container itself
+  (`ErrOverrideReflow`), can still come after an earlier block was placed. The
+  page then adopts that partly patched display, `Err()` reports the error, and
+  every size is sent again at the next target.
+- **A size that resizes its own container is refused.** An element in an
+  auto-height container whose spring would grow the container escapes the block
+  the engine re-places. `Err()` reports it and the size is dropped until the next
+  target. Give the container a fixed size on that axis.
 - **A redraw puts the declared size back**, and the spring applies the sprung
   size again on the next tick. The delta stays measured from the declared size.
 - **Other elements' poses are kept.** A relayout hands back a display whose
   unchanged operations still carry their spring pose. The set keeps each
   element's declared paint instead of reading the pose back as paint, so a
-  moved sibling is not moved twice. One relayout per element per frame.
+  moved sibling is not moved twice. One relayout per frame.
 - **Hit boxes follow the new size**, because layout really changed.
 - Do not also drive the same element's `width` or `height` with a CSS animation
   or transition.
+
+## Margin and padding
+
+`SpringMarginTop`, `SpringMarginRight`, `SpringMarginBottom`, `SpringMarginLeft` and
+the four `SpringPadding` sides change the element's real spacing, so siblings reflow
+and the box moves or grows. They are layout channels: they share the engine's
+engine relayout with width and height, so an element that springs width,
+height, margin and padding costs **one relayout per frame**, and `Stats().Relayouts`
+stays 0 until one of them is used. The value is a delta in CSS pixels from the
+laid-out value of that side.
+
+```go
+springs.MarginTo("card", 0, 0, 24, 0)     // 24 px more margin below
+springs.PaddingTo("card", 8, 8, 8, 8)     // 8 px more padding on every side
+springs.Target("card", ownframe.SpringMarginLeft, -12) // one side, negative
+```
+
+**Why one channel per side.** A single `SpringMargin` or `SpringPadding` that moves
+all four sides together cannot express an accordion that grows only its bottom
+padding or a card that slides in on its left margin. Per side matches the CSS
+longhands the engine override takes, composes into the uniform case through
+`MarginTo` and `PaddingTo` (the four-value order of the CSS shorthand), and costs
+no more: the request is one list either way.
+
+**Where the delta starts.** The element's margin and padding are read from the
+display, as computed CSS pixels (`Box.Margin` and `Box.Padding` in blinkless, top,
+right, bottom, left). They are read when the spring first touches the element and
+again after a `Redraw`, which puts the declared values back. The override sent is
+the absolute value, declared plus delta, every call, because the engine keeps no
+override between calls.
+
+**Margin may be negative.** CSS allows it and the engine honors it: a negative bottom
+margin pulls the next sibling back over the element. A spring with overshoot can
+therefore carry a margin below zero for a moment. **Padding is floored at zero**,
+as CSS requires, so a padding spring that overshoots below zero rests at zero for
+that frame.
+
+**Padding and the size springs.** Padding changes the border box of a content-box
+element and not that of a border-box one, and width and height springs are measured
+on the border box. The set keeps both promises:
+
+- With no width or height spring on that axis, a padding spring does what CSS does.
+  A content-box element grows by the padding; a `box-sizing: border-box` element keeps
+  its size and the content shrinks.
+- With a width spring (for left and right padding) or a height spring (for top and
+  bottom) on the same element, the border box stays at the sprung size on every
+  frame and the content absorbs the padding. The set measures the padding and border
+  once, predicts them as the padding moves, and sends the CSS size that keeps the
+  border box where the spring says. Whether padding moves the box (content-box) or not
+  (border-box) is learned from the first measurement or the first padding move.
+  When that guess is wrong, the first frame or two that move the padding cost a
+  second relayout before they are drawn; after that it is one per frame.
+
+What it costs and where it stops:
+
+- **The engine change.** Reading margin and padding needs `layout.Box.Margin` and
+  `layout.Box.Padding` from blinkless. `go.mod` pins a pre-release blinkless
+  commit (the merge of blinkless PR #69) until a tagged release carries them.
+- **Auto margins read as 0.** The box position carries what `auto` resolved to,
+  but the margin has no length to build on, so a spring on an `auto` side replaces
+  the `auto` with a length: a block centered with `margin: 0 auto` jumps to the
+  left edge when its left margin springs. Spring a centered element with
+  `SpringX`.
+- **A collapsed top margin reads as 0.** The first child of a block whose margin
+  collapses through its parent has that margin drawn on the parent, and the engine
+  reports 0 on the child. A spring on that side builds on 0. Put the element in a flex
+  or grid container, or give its parent padding or a border, to spring it.
+- **Relative lengths are sent as pixels.** `em` spacing is read as the pixels it
+  resolved to and the override sends pixels, so the element stops following its
+  font size while a spring holds it. The engine resolves a percentage margin or
+  padding against the viewport width, not the container, and the spring builds on
+  that number.
+- **The same limits as width and height** apply: in-flow elements only, one sprung
+  element per container (reported through `Err()`), first use owes one redraw, and
+  a redraw puts the declared spacing back and the spring applies the sprung value
+  again.
+- **Do not also drive the same properties with a CSS animation or transition.**
 
 ## Colors
 
@@ -234,11 +343,20 @@ springs.RestoreColors("chip")
   its position and velocity. A retarget in the middle of that blend starts from
   the tint in force. With the mix at 0 the tint is not visible, so it changes
   at once. Reduced motion snaps both.
-- Text painted with a gradient or an image keeps that paint; only its flat
-  fallback color changes. The engine hands the display list that paint as an
+- Text painted with a gradient or an image (`fill-image`) mixes too, with a
+  different mechanism. The engine hands the display list that paint as an
   already rendered image attached to the text run, with no gradient stops to
-  mix, so a spring cannot recolor it without engine support. A redraw puts the declared colors back and the next
-  tick applies the mix again, the same rule as the paint properties.
+  mix, so the spring does not touch the image. It writes the mix and the tint
+  color on the run (`SetTextFillTint`), and the painter mixes the image toward
+  that color as it draws, on the screen path and on the software path. At mix 0
+  the run paints its gradient as laid out, and at mix 1 every glyph pixel is the
+  tint, each keeping the image's own alpha. The mix is a plain cross-fade of the
+  painted pixel and the tint, so the middle of a spring is a blend of the
+  gradient and the tint, not a recolored gradient. The flat color of the run
+  mixes as well, and a text run with no gradient is unchanged. This needs a
+  blinkless that carries `SetTextFillTint`; see Limits above.
+- A redraw puts the declared colors back and the next tick applies the mix
+  again, the same rule as the paint properties.
 - Colors cost the same as a paint spring: no relayout, one damage box per step.
 
 ## Other properties
@@ -252,8 +370,8 @@ different answers:
 | --- | --- | --- |
 | Paint numbers on retained ops | the channels above | Yes, one channel each, cheap |
 | Colors | `background-color`, `color`, border colors | Yes: `SpringBackground`, `SpringColor`, `SpringBorder` (see [Colors](#colors)) |
-| Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one element relayout per frame, shared when both move (see [Width and height](#width-and-height)) |
-| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built. The one-sprung-element-per-container limit would bind them too |
+| Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one relayout per frame, shared by every sprung element (see [Width and height](#width-and-height)) |
+| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
 | Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
 

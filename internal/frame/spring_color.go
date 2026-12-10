@@ -96,9 +96,18 @@ const invisibleMix = 1e-3
 // declared color of each and what the set last wrote there. A relayout hands
 // back unchanged ops that still carry the written color, so a rebind compares
 // against written to tell a carried mix from fresh paint.
+//
+// fill marks the ops of the text ink family that paint their glyphs with a
+// gradient or an image (Op.TextFillImage). That paint is a rasterized image the
+// engine laid out, with no color to mix, so a family mix reaches it as a host
+// tint on the op (Op.SetTextFillTint): the replay mixes the image toward the
+// tint as it draws. The flat color of such an op still mixes like any other, as
+// it is what the run falls back to when the image does not decode. fill is nil
+// for the other families.
 type colorOps struct {
 	ops           []*page.DisplayOp
 	base, written [][3]float64
+	fill          []bool
 }
 
 // ColorTo mixes the element's own fill, text ink or border (ch is
@@ -181,6 +190,9 @@ func (s *SpringSet) bindColor(e *springElem, k int) bool {
 		ops:  make([]*page.DisplayOp, 0, len(idxs)),
 		base: make([][3]float64, 0, len(idxs)),
 	}
+	if colorFamily(k) == motion.KindInk {
+		c.fill = make([]bool, 0, len(idxs))
+	}
 	for j, i := range idxs {
 		op := &d.Ops[i]
 		b := [3]float64{op.R, op.G, op.B}
@@ -188,6 +200,10 @@ func (s *SpringSet) bindColor(e *springElem, k int) bool {
 			b = prev.base[j]
 		}
 		c.ops, c.base = append(c.ops, op), append(c.base, b)
+		if c.fill != nil {
+			_, gradient := op.TextFillImage()
+			c.fill = append(c.fill, gradient)
+		}
 	}
 	// written stays as the last write put it until the next write, so a second
 	// rebind before then still tells a carried mix from fresh paint.
@@ -198,7 +214,9 @@ func (s *SpringSet) bindColor(e *springElem, k int) bool {
 }
 
 // writeColors mixes each used color family toward its tint and returns the
-// damage box. The mix may overshoot, so each component is clamped to 0..1.
+// damage box. The mix may overshoot, so each component is clamped to 0..1. A
+// gradient or image text run also gets the mix as a fill tint, clamped to 0..1
+// as well, so at mix 0 it paints its gradient as laid out again.
 func (e *springElem) writeColors(d *page.Display) image.Rectangle {
 	var dmg image.Rectangle
 	for k := range e.colors {
@@ -217,6 +235,9 @@ func (e *springElem) writeColors(d *page.Display) image.Rectangle {
 				clamp01(b[2] + (to.b-b[2])*t),
 			}
 			op.R, op.G, op.B = m[0], m[1], m[2]
+			if c.fill != nil && c.fill[i] {
+				op.SetTextFillTint(to.r, to.g, to.b, clamp01(t))
+			}
 			c.written = append(c.written, m)
 			dmg = dmg.Union(OpBox(d, op))
 		}

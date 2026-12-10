@@ -80,6 +80,19 @@ type gradientTextCache struct {
 	off     bool
 	stats   gradientTextStats
 	scratch scratchPool
+	// pixel is a 1 by 1 white image a tinted run scales to its size and draws
+	// with a color scale; made on first use, dropped by flush.
+	pixel *ebiten.Image
+}
+
+// tintPixel is the white pixel a tint draw scales up.
+func (c *gradientTextCache) tintPixel() *ebiten.Image {
+	if c.pixel == nil {
+		c.pixel = ebiten.NewImage(1, 1)
+		c.pixel.Fill(color.White)
+	}
+
+	return c.pixel
 }
 
 // scratchImage is a lent image: view is the exact size asked for, a window
@@ -234,6 +247,11 @@ func (c *gradientTextCache) flush() {
 	c.clock = 0
 	c.pixels = 0
 	c.scratch.release()
+
+	if c.pixel != nil {
+		c.pixel.Deallocate()
+		c.pixel = nil
+	}
 }
 
 // GradientTextStats reports how the gradient text path has painted since the
@@ -287,7 +305,10 @@ func (renderer *Renderer) paintGradientRun(dst *ebiten.Image, run *gradientRun) 
 		return
 	}
 
-	if cache.off || box.Dx() > gradientTextMaxSide || box.Dy() > gradientTextMaxSide ||
+	// A tint changes every frame while it runs, so a composed run would be
+	// baked, cached and evicted once per step. A tinted run paints through the
+	// scratch pool instead, which reuses its images.
+	if cache.off || run.fill.tint.tinted() || box.Dx() > gradientTextMaxSide || box.Dy() > gradientTextMaxSide ||
 		box.Dx()*box.Dy() > gradientTextMaxPixels {
 		cache.stats.Direct++
 		renderer.composeGradientRun(dst, visible, run, run.geom)

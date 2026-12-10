@@ -21,7 +21,18 @@ type gradientLayer struct {
 	image      layout.DisplayOp
 	x, y, w, h float64
 	ok         bool
+	// tint is the recolor a host asked for on this layer's image
+	// (Op.SetTextFillTint): the color and the mix 0..1. Only the glyph fill
+	// layer carries one. A zero mix leaves the image as laid out.
+	tint layerTint
 }
+
+// layerTint is a recolor of a gradient layer: red, green and blue 0..1 and the
+// mix toward them, 0..1.
+type layerTint struct{ r, g, b, mix float32 }
+
+// tinted reports whether the layer is recolored at all.
+func (t layerTint) tinted() bool { return t.mix > 0 }
 
 // newGradientLayer places the gradient op, which carries absolute canvas
 // points, against the run's baseline origin. ascent is the face ascent in
@@ -88,6 +99,12 @@ func (renderer *Renderer) drawGradientRun(
 		fill:   newGradientLayer(fill, hasFill, op, ascent),
 		stroke: newGradientLayer(stroke, hasStroke, op, ascent),
 	}
+	if run.fill.ok {
+		if r, g, b, mix := op.TextFillTint(); mix > 0 {
+			run.fill.tint = layerTint{r: float32(r), g: float32(g), b: float32(b), mix: float32(mix)}
+		}
+	}
+
 	run.plain = geom.Element(0, 0) == 1 && geom.Element(0, 1) == 0 && geom.Element(1, 0) == 0 && geom.Element(1, 1) == 1
 
 	pad := textFillPad
@@ -222,10 +239,48 @@ func (renderer *Renderer) maskGradient(
 	geo.Translate(layer.x, layer.y)
 	geo.Concat(local)
 
-	painted.view.DrawImage(src, &ebiten.DrawImageOptions{GeoM: geo, Filter: ebiten.FilterLinear})
+	srcOpts := ebiten.DrawImageOptions{GeoM: geo, Filter: ebiten.FilterLinear}
+	if layer.tint.tinted() {
+		// Premultiplied, so scaling the three channels by 1-mix leaves alpha.
+		keep := 1 - layer.tint.mix
+		srcOpts.ColorScale.Scale(keep, keep, keep, 1)
+	}
+
+	painted.view.DrawImage(src, &srcOpts)
 	painted.view.DrawImage(mask.view, &ebiten.DrawImageOptions{Blend: ebiten.BlendDestinationIn})
 
+	if layer.tint.tinted() {
+		renderer.addLayerTint(painted.view, rect.Dx(), rect.Dy(), layer.tint)
+	}
+
 	target.DrawImage(painted.view, &ebiten.DrawImageOptions{GeoM: at})
+}
+
+// tintAdd returns the blend that adds the source color times the destination alpha to the
+// destination color and leaves the destination alpha alone. Over an image
+// already scaled by 1-mix, one solid draw with this blend lands the premultiplied
+// mix (1-mix)*paint + mix*tint*alpha, exactly, with no per-step allocation.
+func tintAdd() ebiten.Blend {
+	return ebiten.Blend{
+		BlendFactorSourceRGB:        ebiten.BlendFactorDestinationAlpha,
+		BlendFactorSourceAlpha:      ebiten.BlendFactorZero,
+		BlendFactorDestinationRGB:   ebiten.BlendFactorOne,
+		BlendFactorDestinationAlpha: ebiten.BlendFactorOne,
+		BlendOperationRGB:           ebiten.BlendOperationAdd,
+		BlendOperationAlpha:         ebiten.BlendOperationAdd,
+	}
+}
+
+// addLayerTint adds mix*tint under the alpha of the w by h image dst, which
+// maskGradient has already scaled by 1-mix and masked to the glyphs.
+func (renderer *Renderer) addLayerTint(dst *ebiten.Image, w, h int, tint layerTint) {
+	pixel := renderer.gradText.tintPixel()
+
+	opts := ebiten.DrawImageOptions{Blend: tintAdd()}
+	opts.GeoM.Scale(float64(w), float64(h))
+	opts.ColorScale.Scale(tint.r*tint.mix, tint.g*tint.mix, tint.b*tint.mix, 1)
+
+	dst.DrawImage(pixel, &opts)
 }
 
 func translateGeo(tx, ty float64) ebiten.GeoM {

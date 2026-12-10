@@ -37,6 +37,7 @@ REQUIRED_TESTS = {
     "TestGPUTextFillCache",
     "TestGPUTextFillPerspective",
     "TestGPUTextFillVertical",
+    "TestGPUTextFillTint",
     "TestGPUTextStrokeAlpha",
 }
 
