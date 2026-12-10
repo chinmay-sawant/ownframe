@@ -69,7 +69,8 @@ Add a height spring to `ownframe.Springs`: `HeightTo` changes an element's real 
 - [x] `go test` for `internal/frame`, `internal/page` (spring, tick hook and override tests), the root spring tests and `examples/springs/...`
 - [x] `gofmt -l` and `go vet` on the edited packages
 - [x] `make docs-check examples-check plans-check internal-import-check`
-- [x] Root tests: height grows the element and reflows siblings, never goes negative, deltas on the border box, width and height share one relayout, survive a redraw, an absolute box is reported and not retried, two siblings report the shared container, separate containers hold both, and the picture and viewport are never blank mid-flight
+- [x] Root tests: height grows the element and reflows siblings, never goes negative, deltas on the border box, width and height share one relayout, survive a redraw, an absolute box is reported and not retried, two siblings report the shared container, separate containers hold both, and the picture is never blank mid-flight
+- [x] `internal/bitmap`: `bitmap.Viewport` is never blank while a layout spring runs (it lives there because root tests may not import internal packages)
 - [x] Example picture tests: the Height lane grows the bar and pushes the floor down, and the static rows keep their pixels while a layout spring runs
 - [ ] A real window or `-web` frame of the Height lane (not run for this slice; only the picture tests above)
 - [ ] `golangci-lint` (not run locally)
@@ -122,7 +123,7 @@ Not attached.
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 17 | 1019 | 163 |
+| `.go` | 18 | 1051 | 163 |
 | `.html` | 1 | 11 | 1 |
-| `.md` | 3 | 180 | 35 |
-| **Total** | **21** | **1210** | **199** |
+| `.md` | 3 | 181 | 35 |
+| **Total** | **22** | **1243** | **199** |
