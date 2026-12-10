@@ -30,7 +30,9 @@ sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
 element that moves, turns, scales and fades at once, then width, height, skew and color.
 Click a lane, then click it again while it is moving. Below a
-horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
+horizontal rule the same properties repeat with plain CSS `@keyframes` (skew
+as `skewX`, the same 35 degrees as the spring lane, and a `cubic-bezier` overshoot
+lane to set beside the Bouncy ball), plus
 color (as keyframes and as a CSS `transition`) and width, so the two can be
 compared: a
 keyframe animation clicked mid-flight restarts from the other end and drops the
