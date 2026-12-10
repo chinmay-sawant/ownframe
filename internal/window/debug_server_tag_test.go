@@ -272,6 +272,42 @@ func TestDebugServerFramePNGHonorsOverflowClip(t *testing.T) {
 	}
 }
 
+// TestDebugServerFramePNGSurvivesTheDisplayBeingReleased guards the snapshot's
+// ownership. The page releases a superseded display list to the engine pool,
+// which clears its ops, on every frame of a layout-driven motion. The HTTP
+// thread paints a snapshot later, so a snapshot that only points at the live
+// list paints an empty page. The picture must come from the snapshot's own
+// copy.
+func TestDebugServerFramePNGSurvivesTheDisplayBeingReleased(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	display := pinDisplay()
+	game := debugTestShell(display)
+	bound, stop, err := startDebugServer(ctx, game, "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer stop()
+	game.maybePublishDebug()
+	// What the engine's Release does: zero the ops and hand the array back.
+	clear(display.Ops)
+	display.Ops = nil
+	display.Order = nil
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Get("http://" + bound + "/debug/frame.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	img, err := png.Decode(resp.Body)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	r, g, b, _ := img.At(50, 110).RGBA()
+	if g < 0xC000 || r > 0x4000 || b > 0x4000 {
+		t.Fatalf("pixel inside the green rect is %x %x %x after the live display was released: the snapshot painted the released list", r, g, b)
+	}
+}
+
 // TestDebugServerServesOps reads the op listing, filtered by text and by
 // vertical range, and checks the recorded overflow clip is reported.
 func TestDebugServerServesOps(t *testing.T) {

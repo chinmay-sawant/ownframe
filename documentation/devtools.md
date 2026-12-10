@@ -230,7 +230,7 @@ serves `GET /debug/state` with the page counters plus the native frame ring
 (`frame` with average, p95, p99, and long-frame count),
 `GET /debug/pprof/*` with the live process profiles,
 `GET /debug/frame.png` with the page the window is showing as a PNG (not an OS
-capture; `X-Sample-Age-Ms` gives its age), and the display-list routes
+capture; `X-Sample-Age-Ms` gives its age; it paints a private copy of the display list taken at the last sample, so a page that replaces its list every frame still paints), and the display-list routes
 `GET /debug/ops/all` (every op, optional `?limit=N` and `?noop=1`) and
 `GET /debug/ops` (filtered by `?contains=` and `?y0=&y1=`, capped at 200). Each
 op carries its box, its recorded overflow clip, the id of the box that owns it
