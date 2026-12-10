@@ -16,7 +16,7 @@ Add the spring features that waited on engine support in blinkless: margin and p
 
 ### Dependency
 
-- `go.mod` and `examples/go.mod` pin blinkless `v0.1.16-0.20261210183106-dc13f004206f`, the head of blinkless PR #69, in both modules as AGENTS.md requires. This is a pre-release pin. After the blinkless PR merges and a release is tagged, bump both pins to that tag and take this PR out of draft.
+- `go.mod` and `examples/go.mod` pin blinkless `v0.1.16-0.20261210183809-8e6f206d74fd`, the head of blinkless PR #69, in both modules as AGENTS.md requires. This is a pre-release pin. After the blinkless PR merges and a release is tagged, bump both pins to that tag and take this PR out of draft.
 
 ### Margin and padding (`internal/frame`, `spring.go`)
 

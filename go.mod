@@ -3,7 +3,7 @@ module github.com/chinmay-sawant/ownframe
 go 1.26.11
 
 require (
-	github.com/chinmay-sawant/blinkless v0.1.16-0.20261210183106-dc13f004206f
+	github.com/chinmay-sawant/blinkless v0.1.16-0.20261210183809-8e6f206d74fd
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
 	golang.org/x/image v0.47.0
 	golang.org/x/text v0.43.0
