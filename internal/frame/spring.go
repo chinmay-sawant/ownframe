@@ -174,7 +174,7 @@ type springElem struct {
 	// idx is the element's box in the bound display. tint and colors are the
 	// color mix state, see spring_color.go.
 	idx    int
-	tint   [colorKinds]tint
+	tint   [colorKinds]colorTint
 	colors [colorKinds]colorOps
 
 	// lay is the layout state of the width and height channels, see
@@ -203,6 +203,10 @@ func (s *SpringSet) SetReducedMotion(on bool) {
 				if e.used[c] {
 					e.ch[c].Snap(e.ch[c].Target())
 				}
+			}
+			for k := range e.tint {
+				e.tint[k].from = e.tint[k].to
+				e.tint[k].blend.Snap(1)
 			}
 			e.dirty, e.pending = true, true
 			e.markLayoutDirty()
@@ -338,6 +342,11 @@ func (s *SpringSet) Configure(id string, cfg motion.SpringConfig) bool {
 			e.ch[c].SetConfig(Channel(c).config(cfg))
 		}
 	}
+	for k := range e.tint {
+		if e.used[colorChannel(k)] {
+			e.tint[k].blend.SetConfig(colorChannel(k).config(cfg))
+		}
+	}
 
 	return true
 }
@@ -410,6 +419,10 @@ func (s *SpringSet) StepContext(ctx context.Context, now time.Time) {
 				}
 			}
 		}
+		if e.stepBlends(dt) {
+			e.dirty = true
+			moved = true
+		}
 	}
 	if !moved && !s.layoutPending() {
 		s.last = time.Time{}
@@ -441,7 +454,7 @@ func (s *SpringSet) wake(now time.Time) {
 }
 
 func (e *springElem) moving() bool {
-	if e.layoutDirty() {
+	if e.layoutDirty() || e.blending() {
 		return true
 	}
 	for c := range e.ch {

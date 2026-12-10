@@ -212,9 +212,10 @@ func (s *Springs) SkewTo(id string, x, y float64) bool {
 
 // BackgroundTo springs the element's own background to c. Only the fills the
 // element itself paints change, not its children's. The mix runs from the
-// declared color to c, so retargeting to the same color keeps velocity, while
-// a different color replaces the tint at once. It reports false when the
-// element paints no fill. c's alpha is ignored: the fill keeps its own.
+// declared color to c, so a retarget keeps velocity. Retargeting to a different
+// color while the mix is away from 0 blends from the color in force to the new
+// one, with the same physics, so the fill does not jump. It reports false when
+// the element paints no fill. c's alpha is ignored: the fill keeps its own.
 func (s *Springs) BackgroundTo(id string, c color.Color) bool {
 	return s.colorTo(id, SpringBackground, c)
 }
