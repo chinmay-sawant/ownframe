@@ -1086,3 +1086,34 @@ func TestDevPanelShowsRelayoutCounts(t *testing.T) {
 		t.Fatalf("skipped row = %q, want the value 2", row.line.plain())
 	}
 }
+
+// The dock sits to the right of the page viewport. The page scrollbar column
+// ends at the viewport edge, so a press inside the dock, on the X key above all,
+// is never a thumb grab even when the thumb spans that height.
+func TestScrollbarGrabStopsAtTheDock(t *testing.T) {
+	d := newDevScreen()
+	d.boxes = append(d.boxes, layout.Box{ID: "tall", Tag: "div", X: 0, Y: 0, W: 100, H: 5000})
+	s := newDevShell(d)
+	viewW, viewH := s.viewSize()
+	d.width, d.height = viewW, viewH
+	s.devLayout()
+
+	if viewW >= s.screenW {
+		t.Fatalf("viewport %d is not narrower than the %d px window with the dock open", viewW, s.screenW)
+	}
+
+	if _, _, ok := s.scrollbarGrab(viewW-2, 10); !ok {
+		t.Fatal("the thumb inside the viewport is not grabbable")
+	}
+
+	close, _ := devHeaderRight(s.dev.panel)
+	x, y := int(close.X+close.W/2), int(close.Y+close.H/2)
+
+	if _, _, ok := s.scrollbarGrab(x, y); ok {
+		t.Fatalf("a press on the dock X at (%d,%d) is a scrollbar grab", x, y)
+	}
+
+	if s.pointerScrollbar(x, y, true, true) {
+		t.Fatalf("the scrollbar consumed the dock X press at (%d,%d)", x, y)
+	}
+}

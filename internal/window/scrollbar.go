@@ -156,7 +156,8 @@ func (s *shell) pointerScrollbar(x, y int, down, pressed bool) bool {
 }
 
 // scrollbarGrab reports the drag axis and the cursor offset inside the thumb
-// when the point sits on a scrollbar thumb.
+// when the point sits on a scrollbar thumb. The columns end at the viewport
+// edge: with the DevTools dock open, the dock and its X key are not scrollbar.
 func (s *shell) scrollbarGrab(x, y int) (int, float64, bool) {
 	if !s.scrollbarsEnabled() {
 		return dragNone, 0, false
@@ -170,14 +171,14 @@ func (s *shell) scrollbarGrab(x, y int) (int, float64, bool) {
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
 
-	if scrollbarVisible(contentH, viewH) && x >= viewW-thick {
+	if scrollbarVisible(contentH, viewH) && x >= viewW-thick && x < viewW {
 		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
 		if float64(y) >= float64(pos) && float64(y) <= float64(pos+length) {
 			return dragVertical, float64(y) - float64(pos), true
 		}
 	}
 
-	if scrollbarVisible(contentW, viewW) && y >= viewH-thick {
+	if scrollbarVisible(contentW, viewW) && y >= viewH-thick && y < viewH {
 		pos, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
 		if float64(x) >= float64(pos) && float64(x) <= float64(pos+length) {
 			return dragHorizontal, float64(x) - float64(pos), true
