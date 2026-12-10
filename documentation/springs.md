@@ -1,0 +1,265 @@
+# Spring motion
+
+`ownframe.Springs` animates an element with spring physics. A spring keeps its
+position and velocity when the target changes, so a drawer that is half open
+when the user closes it turns around smoothly. A CSS `transition` restarts from
+the current value with no velocity, and a CSS timing function cannot carry
+velocity across a retarget.
+
+Five of the six properties write retained paint only: a baked transform and an
+alpha on the element's display operations, the same operations
+[frames.md](frames.md) patches. They never lay the page out again and never call
+`Redraw`. The sixth, `SpringWidth`, is layout: it asks the page to lay one
+element out again each frame it moves. See [Width](#width).
+
+```go
+springs := ownframe.NewSprings(page, ownframe.SpringFromDuration(450*time.Millisecond, 0.25))
+
+springs.Jump("drawer", ownframe.SpringX, 210)   // start hidden, no motion
+springs.Target("drawer", ownframe.SpringX, 0)   // slide in
+springs.Target("drawer", ownframe.SpringX, 210) // turn around mid-flight
+springs.ScaleTo("sheet", 1)
+springs.FadeTo("sheet", 1)
+```
+
+The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
+sheet, two balls that retarget with different physics, and a lane for each of
+translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
+element that moves, turns, scales and fades at once. Click a lane, then click it again while it is moving. Below a
+horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
+color (as keyframes and as a CSS `transition`) and width, which springs do not
+drive, so the two can be compared: a
+keyframe animation clicked mid-flight restarts from the other end and drops the
+speed, where a spring keeps it. The keyframe lanes need the desktop window; `-web`
+does not tick, so it shows their committed frame without motion.
+
+## Properties
+
+| Property | Unit | Rest value |
+| --- | --- | --- |
+| `SpringX`, `SpringY` | CSS pixels from the laid-out place | 0 |
+| `SpringScale` | factor, about the center of the element's painted box | 1 |
+| `SpringOpacity` | factor on the element's own alpha | 1 |
+| `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
+| `SpringWidth` | CSS pixels added to the laid-out width; layout, not paint (see [Width](#width)) | 0 |
+
+The properties of one element compose into one transform per operation, so
+moving, turning and scaling the same element do not overwrite each other. The
+order is translate, then rotate and scale about the painted center. A baked
+transform the operation already carries stays, and the spring pose applies
+outside it. Opacity multiplies each operation's own alpha. An element made of
+several overlapping operations is faded operation by operation, not as one
+group, so overlapping translucent parts show through each other. Zero opacity
+draws at an alpha just above zero, because the engine reads exactly zero as
+unset.
+
+## What stays where layout put it
+
+Hit-test boxes (`Page.Boxes`), accessibility geometry and the template do not
+move with a paint spring. A width spring is the exception: it changes layout, so
+the boxes follow it. Hit testing still sees the element at its laid-out place,
+so lay the page out at the resting place and spring the offset, and keep a
+hidden element away from controls: a drawer parked off screen by a spring still
+has its box where layout placed it. The example's template places its drawer
+and sheet where no button sits, and a test fails if that changes.
+
+## Frames and idle
+
+`NewSprings` steps itself every frame through a page tick hook, so there is no
+tick to register and `Page.SetTick` stays free for the app. The hook does not
+make the page poll. A page whose only per-frame work is a spring hook asks the
+window for a frame only while a spring moves, and parks like a static page once
+every spring has settled: no damage, no frame request, no 125 ms compatibility
+wake. (`SetTick` does keep that wake alive, which is why springs do not use it.)
+`Close` detaches the hook.
+
+`Step(now)` takes a clock of your own. One step integrates at most 100 ms, so a
+window that was hidden or paused for a minute resumes where it was instead of
+jumping to the end.
+
+## Redraw, resize and release
+
+A `Redraw` or a resize that builds a new display list returns every element to
+its laid-out place. The springs notice the new list on the next tick, find each
+element again by id, and write the current pose back, so a drawer that is open
+stays open. An element whose id no longer paints anything is released.
+
+A spring that settles at its rest value releases its element and holds no
+state. An element parked away from rest stays held so it can be restored after
+a redraw. `Cancel(id)` releases an element at once; it stays in its current pose
+until the next redraw.
+
+## Control
+
+| Call | Effect |
+| --- | --- |
+| `Jump(id, prop, value)` | Place a property with no motion. Use it for a hidden start pose. |
+| `Configure(id, cfg)` | Change one element's physics. Position and velocity carry over. |
+| `SetReducedMotion(true)` | Targets land at once and springs in flight settle at their targets. No frames are requested. |
+| `SetPaused(true)` | Stop stepping. Resuming continues from the same velocity and does not play back the pause. |
+| `Close()` | Detach from the page tick. Elements stay in their pose until the next redraw. |
+| `OnSettled(fn)` | `fn(id)` runs when every spring of an element has come to rest. |
+| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a `SpringWidth` is used. |
+| `Err()` | The last error the engine returned for a width relayout, or nil. |
+
+The library has no operating system reduced-motion switch to read. The app
+decides and calls `SetReducedMotion`, as the example's button does.
+
+## Physics
+
+`SpringConfig` takes `Stiffness`, `Damping` and `Mass`. `SpringFromDuration`
+builds one from a duration and a bounce: bounce 0 is critically damped with no
+overshoot, positive values overshoot, and negative values creep in. Each step is
+the exact closed-form solution of the damped oscillator, so the result does not
+depend on frame rate or on how a span of time is divided into steps. The
+integrator checks itself against a numerical solution in `internal/motion`'s
+tests.
+
+A zero `RestDelta` or `RestSpeed` picks a band that suits the property: 0.05 CSS
+pixels (or degrees) and 0.5 per second for `SpringX`, `SpringY` and `SpringRotate`, 0.001 and 0.01 for
+scale and opacity. A spring with zero damping never settles.
+
+## Limits
+
+- A page that fell back to the bitmap path has no display list. `Target`
+  reports false and nothing moves.
+- Do not spring a property that a CSS animation or transition also writes. The
+  two overwrite each other every frame. Turn the automatic driver off with
+  `Page.Window().SetAnimations(false)` first.
+- Color, border radius, height and every other CSS property are not springs: a
+  spring drives these six channels and nothing else. See "Other properties"
+  below. Width is the one layout channel; its limits are in [Width](#width).
+- Overshoot past 1 is clamped for opacity, not for scale.
+- Not checked: macOS, Linux on a real GPU, retained layer promotion under a
+  spring, and a sprung element inside a clipping container. Windows was checked
+  for frame rate only (see Cost).
+
+## Width
+
+`SpringWidth` sets the element's real CSS width, so siblings reflow around it
+and text keeps its shape, which a paint-only stretch could not do. It uses the
+engine's one-element relayout, the path a CSS `width` transition takes
+([css-motion.md](css-motion.md)). The value is a delta in CSS pixels from the
+declared width, floored at a width of zero.
+
+```go
+springs.WidthTo("bar", 190)  // 190 px wider than laid out
+springs.WidthTo("bar", 0)    // back to the declared width
+if err := springs.Err(); err != nil { /* the engine refused */ }
+```
+
+What it costs and where it stops:
+
+- **A relayout per frame.** While the width moves, each frame lays that one
+  element out again and the page adopts the new display. `Stats().Relayouts`
+  counts them. The five paint properties stay at 0. A settled width costs
+  nothing.
+- **First use owes one redraw.** The relayout needs retained layout state. The
+  first width spring turns it on and the page pays one redraw on that tick, so
+  the width starts one frame late.
+- **In-flow elements only.** The engine cannot lay out again an element that
+  sits inside an absolute or fixed box ("subtree holds an out-of-flow box"). The
+  spring reports that through `Err()`, drops the width, and stops asking for
+  frames until the next target. Keep the element and its ancestors in normal
+  flow (`position: relative` is fine).
+- **A redraw puts the declared width back**, and the spring applies the sprung
+  width again on the next tick. The delta stays measured from the declared
+  width.
+- **Other elements' poses are kept.** A relayout hands back a display whose
+  unchanged operations still carry their spring pose. The set keeps each
+  element's declared paint instead of reading the pose back as paint, so a
+  moved sibling is not moved twice. One width relayout per element per frame.
+- **Hit boxes follow the new width**, because layout really changed.
+- Do not also drive the same element's `width` with a CSS animation or
+  transition.
+
+## Other properties
+
+A spring can drive any property that boils down to a number written onto
+retained paint. Five do today: the two translations, scale, opacity and
+rotation. Width is a sixth, through a relayout. CSS has far more properties than that, and they fall into groups with
+different answers:
+
+| Group | Examples | Spring? |
+| --- | --- | --- |
+| Paint numbers on retained ops | the five channels above; skew | Yes, one channel each, cheap |
+| Colors | `background-color`, `color`, border colors | Possible: blend RGB per op and write it, no relayout. Not built |
+| Layout | `width` | Yes, `SpringWidth`, at the cost of one element relayout per frame (see [Width](#width)) |
+| Layout | `height`, `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
+| Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
+| Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
+
+Most of the long CSS property list is not animatable at all, so the work is a
+short list of channels, not one spring per property. Anything outside this
+table is not promised, the same rule [css-motion.md](css-motion.md) states for
+its own property set. For other properties today, use a CSS `transition` or
+`@keyframes`, which run through `internal/motion`.
+
+## Cost
+
+Per-step CPU, measured with no rendering:
+
+| Benchmark | Time per step | Allocations |
+| --- | --- | --- |
+| `BenchmarkSpringStep` (`internal/motion`, one spring) | about 32 ns | 0 |
+| `BenchmarkSpringSetStep` (`internal/frame`, an element of two operations with two springs, including damage boxes) | about 550 ns | 0 |
+
+Live window, measured on 2026-12-10 on WSL2 under WSLg (Xwayland, software
+rendering, a 2560 x 1600 monitor that reports 59.99 Hz). The
+[springs example](../examples/springs) ran built with `-tags ownframe_debug` and
+`-perf`, as a 1920 x 1080 page on that monitor. One xdotool click sent two balls
+on a spring trip that moved for about 5 seconds. Present counts, frame
+percentiles and RSS come from `/debug/state`, CPU from `/proc`. Moving rows are
+the steady seconds after the first.
+
+| `MaxFPS` | Presents per second while moving | CPU of one core | Frame p95 / p99 (ms) | RSS (MB) |
+| --- | --- | --- | --- | --- |
+| 60 | **44-48** | 78-84% | 11-14 / 16.4 | 182-184 |
+| 120 | **44-47** | 88-90% | 15-20 / 17-19 | 182-184 |
+| 144 | **44-49** | 89-98% | 17-22 / 19-21 | 182-185 |
+
+- The cap did not change the rate. Every setting settled at about 45 presents a
+  second with a core near saturation, so this machine cannot reach 60, 120 or
+  144 at 1920 x 1080, and these runs do not show a cap being met. They show the
+  loop stays on the active path and does not exceed the cap.
+- The CSS keyframe example (`examples/animations`) at the same size and a 60
+  cap ran at 40-47 presents a second with 90-106% CPU, p95 11-18 ms, p99
+  16-25 ms and 213-221 MB RSS. Its content differs, so this is a ceiling check
+  and not a comparison: the limit here is the renderer, not springs.
+- After the springs settled the window went idle: about 0.2 presents a second
+  and 1-4.5% CPU, the same 2-3% it used before the click. Relayouts stayed 0.
+  The one extra redraw in the run is the click handler's own.
+
+### Windows
+
+Measured on 2026-12-10 on the same machine's Windows side, with a Windows
+build of the same example (`-tags ownframe_debug`, `-perf`). The window sat on
+the 2560 x 1600 panel, which reports 165 Hz and runs at 150% scaling, with a
+1280 x 720 page: 1920 x 1080 pixels. The example started its own trip (`-move`),
+so no input was involved, and a near-undamped spring kept it moving for the
+whole 12-16 second run. Which GPU Windows used for the panel was not checked.
+
+| `MaxFPS` | Presents per second while moving | CPU of one core | Frame p95 / p99 (ms) | RSS (MB) |
+| --- | --- | --- | --- | --- |
+| 60 | **59.8-60.1** | 14-22% | 0.8-1.1 / 1.1-2.0 | 156-165 |
+| 120 | **119.8-120.2** | 22-42% | 0.6-1.3 / 1.1-1.8 | 158-168 |
+| 144 | **143.9-144.1** | 35-81% | 1.1-1.8 / 1.1-1.9 | 159-168 |
+| 165 | **159-165** | 38-72% | 0.7-1.6 / 1.1-2.1 | 157-167 |
+| 0 (default) | **160-165** (reports 165) | 44-84% | 0.9-1.6 / 1.2-2.2 | 160-168 |
+| -1 (uncapped) | **169-259** | 44-76% | 1.1-1.5 / 1.2-1.8 | 159-169 |
+
+- Windows meets every cap that the panel's refresh rate allows, 3 to 4 times
+  the 45 presents a second the same build reaches under WSLg, and the default
+  paces to the panel at 165.
+- Relayouts stayed 0. CPU is the CPU time of the app process alone, as a share
+  of one core (all its threads, so it can pass 100%). It leaves out GPU time,
+  the Windows compositor and other processes, and includes the app answering
+  one `/debug/state` request a second. It varies a lot from second to second.
+- Idle on Windows is zero once the machine is quiet. A first run, made while
+  the machine was busy with other work, showed bursts of 3-16 presents a second
+  in an idle window, including a `hello` window with no springs. Repeated on an
+  idle machine, the springs window presented 0 times in 12 seconds, both when
+  no spring ever started and 20 seconds after a trip (about 2% CPU), and
+  `hello` was the same. Frame-rate runs on the idle machine gave 60.0, 120.1,
+  144.0 and 164.8 presents a second at caps 60, 120, 144 and 165, 164.8 at the
+  default, and 200-370 uncapped.

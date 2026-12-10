@@ -17,6 +17,54 @@ type tickSlot struct {
 	mu    sync.Mutex
 	fn    func(ctx context.Context) error
 	hasFn atomic.Bool
+	// hooks are steppers that run every tick without a registered callback.
+	// The slice is replaced, never edited in place, so a tick can read it
+	// under the lock and run it after unlocking.
+	hooks    []tickHook
+	hasHooks atomic.Bool
+	nextHook uint64
+}
+
+// tickHook is one registered stepper.
+type tickHook struct {
+	id uint64
+	fn func(ctx context.Context)
+}
+
+// AddTickHook registers fn to run once per tick, after the CSS motion driver
+// and before the SetTick callback. It is for a library stepper such as spring
+// motion that has to run every frame but must not make the page look like it
+// polls: unlike SetTick, a hook does not set FramePolling, so a page whose
+// only tick work is a hook still parks when nothing asks for a frame. A hook
+// that animates asks for frames itself with WantFrameAt while it moves, and
+// marks its damage with MarkRect. fn runs on the page loop and must not call
+// AddTickHook or the returned remove. remove unregisters the hook and is safe
+// to call more than once. A nil fn registers nothing.
+func (p *Page) AddTickHook(fn func(ctx context.Context)) (remove func()) {
+	if fn == nil {
+		return func() {}
+	}
+	p.mu.Lock()
+	p.nextHook++
+	id := p.nextHook
+	hooks := make([]tickHook, 0, len(p.hooks)+1)
+	hooks = append(append(hooks, p.hooks...), tickHook{id: id, fn: fn})
+	p.hooks = hooks
+	p.hasHooks.Store(true)
+	p.mu.Unlock()
+
+	return func() {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		kept := make([]tickHook, 0, len(p.hooks))
+		for _, h := range p.hooks {
+			if h.id != id {
+				kept = append(kept, h)
+			}
+		}
+		p.hooks = kept
+		p.hasHooks.Store(len(kept) > 0)
+	}
 }
 
 // SetTick registers fn to run once per frame before the window draws. fn can
@@ -46,7 +94,14 @@ func (p *Page) Tick(ctx context.Context) error {
 		p.mu.Unlock()
 	}
 
-	return runTick(p, ctx, fn)
+	var hooks []tickHook
+	if p.hasHooks.Load() {
+		p.mu.Lock()
+		hooks = p.hooks
+		p.mu.Unlock()
+	}
+
+	return runTick(p, ctx, fn, hooks)
 }
 
 // runTick runs the CSS layout pass, steps the paint driver, runs fn, then the
@@ -56,9 +111,12 @@ func (p *Page) Tick(ctx context.Context) error {
 // diff never covers an animation change. A no-op leaves FrameDirty unset so
 // idle park can sleep. The 3D re-projection runs last, so it cannot invalidate
 // the callback's snapshot.
-func runTick(p *Page, ctx context.Context, fn func(context.Context) error) error {
+func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks []tickHook) error {
 	gen := p.Generation()
 	stepMotion(p, ctx)
+	for _, h := range hooks {
+		h.fn(ctx)
+	}
 	if fn == nil {
 		err := caretBlink(p, ctx)
 		flagTickDirty(p, gen)

@@ -31,6 +31,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [ChadCN component set](chadcn.md)
 - [CSS animations and transitions](css-motion.md)
 - [Go-driven frame animations](frames.md)
+- [Spring motion](springs.md)
 - [Audio and video players](media-players.md)
 - [Inline color emoji](emoji.md)
 - [Tips and patterns](tricks-tips.md)

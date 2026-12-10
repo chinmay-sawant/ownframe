@@ -461,6 +461,7 @@ func editsTouchFormControls(edits []ElementEdit) bool {
 	}
 	return false
 }
+
 // failBatch rolls a refused batch back and wraps the cause in
 // ErrPatchRefused, so callers fall back to a refresh.
 func failBatch(p *Page, err error) error {
@@ -569,7 +570,7 @@ func layoutStaged(p *Page, ctx context.Context,
 
 // stableHoverGeometry excludes paint or geometry mutations driven by ticks.
 func stableHoverGeometry(p *Page) bool {
-	noFrameCallback := !p.tickActive && !p.hasFn.Load()
+	noFrameCallback := !p.tickActive && !p.hasFn.Load() && !p.hasHooks.Load()
 
 	return noFrameCallback && motionCommitIdle(p)
 }

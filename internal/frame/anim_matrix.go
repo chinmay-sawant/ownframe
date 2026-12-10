@@ -12,6 +12,9 @@ import (
 // the write in anim_write.go is the only place the two meet.
 type mat6 [6]float64
 
+// translateBy is a translation by (dx, dy).
+func translateBy(dx, dy float64) mat6 { return mat6{1, 0, 0, 1, dx, dy} }
+
 // scaleAbout is a scale by s around (cx, cy).
 func scaleAbout(s, cx, cy float64) mat6 {
 	return mat6{s, 0, 0, s, cx * (1 - s), cy * (1 - s)}

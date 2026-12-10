@@ -309,6 +309,23 @@
     "mode": "illustration",
     "reason": "Third-party API comparison or optional keyring integration; not an ownframe API example."
   },
+  "documentation/springs.md#1": {
+    "mode": "body",
+    "after": "return nil",
+    "imports": [
+      "github.com/chinmay-sawant/ownframe",
+      "time"
+    ],
+    "params": "page *ownframe.Page"
+  },
+  "documentation/springs.md#2": {
+    "mode": "body",
+    "after": "return nil",
+    "imports": [
+      "github.com/chinmay-sawant/ownframe"
+    ],
+    "params": "springs *ownframe.Springs"
+  },
   "documentation/theming.md#1": {
     "mode": "body",
     "after": "return nil",

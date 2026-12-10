@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Springs</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; position: relative; overflow: hidden; }
+  h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
+  p.note { margin: 0; padding: 0 24px 10px; color: #5b554b; font-size: 13px; }
+  .row { display: flex; align-items: center; padding: 4px 24px; height: 30px; }
+  .label { width: 130px; font-size: 14px; }
+  .btn { background: #1c1915; color: #fff; padding: 8px 14px; margin-right: 8px; font-size: 13px; }
+  .btn.alt { background: #d8d2c6; color: #1c1915; }
+
+  #track { width: 56px; height: 32px; background: #c9c2b4; position: relative; }
+  #knob { width: 26px; height: 26px; background: #ffffff; position: absolute; left: 3px; top: 3px; }
+
+  .lane { width: 280px; height: 30px; background: #e7e2d8; position: relative; }
+  .lane.tall { height: 64px; }
+  .row.tall { height: 64px; }
+  .ball { width: 26px; height: 26px; position: absolute; top: 2px; left: 4px; }
+  .lane.tall .ball { top: 4px; }
+  #ball-soft { background: #2563eb; }
+  #ball-bouncy { background: #dc2626; }
+
+  /* One lane per property. Each element sits at the left of its lane and the
+     spring moves it; the lane is the click target, because hit testing keeps
+     the laid-out place. */
+  #slide { background: #2563eb; }
+  #spin { background: #7c3aed; width: 44px; height: 12px; top: 9px; }
+  #pop { background: #0d9488; }
+  #ghost { background: #ea580c; }
+
+  /* The width lane keeps its bar in normal flow, because the engine cannot lay
+     out again an element inside an absolute box. The marker after the bar shows
+     the reflow a paint-only stretch could not. */
+  .lane.flow { display: flex; align-items: center; }
+  #stretch { width: 26px; height: 26px; margin-left: 4px; background: #0891b2; flex: none; }
+  #tag { width: 10px; height: 26px; margin-left: 4px; background: #1c1915; flex: none; }
+  #combo { background: #be185d; width: 40px; height: 20px; top: 5px; }
+
+  /* Hit testing keeps the laid-out place, so the two panels are laid out
+     where no control sits: a hidden panel must not cover a button. */
+  #drawer { position: absolute; right: 0; top: 0; width: 190px; height: 380px; background: #1c1915; color: #fff; }
+  #drawer h2 { font-size: 16px; margin: 0; padding: 20px; }
+  #drawer .item { padding: 8px 20px; font-size: 14px; color: #d8d2c6; }
+  #close-drawer { background: #fff; color: #1c1915; margin: 14px 20px; padding: 8px 14px; font-size: 13px; }
+
+  #sheet { position: absolute; left: 0; top: 832px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
+  #sheet h2 { font-size: 16px; margin: 0; padding: 16px 24px 4px; }
+  #sheet p { margin: 0; padding: 0 24px; font-size: 13px; color: #5b554b; }
+  #close-sheet { background: #1c1915; color: #fff; margin: 14px 24px; padding: 8px 14px; font-size: 13px; }
+
+  /* The same properties again, driven by plain CSS @keyframes, so the two can
+     be compared. A click swaps the lane between a class that animates to the
+     moved pose and one that animates back. Each class also holds its end pose
+     as a static style, so nothing depends on animation-fill-mode. */
+  hr.rule { border: 0; border-top: 1px solid #c9c2b4; margin: 12px 24px 0; height: 0; }
+  h2.sub { font-size: 16px; margin: 0; padding: 12px 24px 2px; }
+  .cells { display: flex; flex-wrap: wrap; padding: 6px 24px 0; width: 592px; }
+  .cell { display: flex; align-items: center; width: 296px; height: 40px; }
+  .clabel { width: 72px; font-size: 13px; }
+  .clane { width: 200px; height: 30px; background: #e7e2d8; position: relative; }
+  .cball { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; }
+
+  #css-move { background: #2563eb; }
+  #css-move.on { transform: translateX(170px); animation: move-on 900ms ease-in-out; }
+  #css-move.off { animation: move-off 900ms ease-in-out; }
+  @keyframes move-on { from { transform: translateX(0); } to { transform: translateX(170px); } }
+  @keyframes move-off { from { transform: translateX(170px); } to { transform: translateX(0); } }
+
+  #css-spin { background: #7c3aed; width: 40px; height: 10px; top: 10px; }
+  #css-spin.on { transform: rotate(135deg); animation: spin-on 900ms ease-in-out; }
+  #css-spin.off { animation: spin-off 900ms ease-in-out; }
+  @keyframes spin-on { from { transform: rotate(0deg); } to { transform: rotate(135deg); } }
+  @keyframes spin-off { from { transform: rotate(135deg); } to { transform: rotate(0deg); } }
+
+  #css-pop { background: #0d9488; }
+  #css-pop.on { transform: scale(1.7); animation: pop-on 900ms ease-in-out; }
+  #css-pop.off { animation: pop-off 900ms ease-in-out; }
+  @keyframes pop-on { from { transform: scale(1); } to { transform: scale(1.7); } }
+  @keyframes pop-off { from { transform: scale(1.7); } to { transform: scale(1); } }
+
+  #css-fade { background: #ea580c; }
+  #css-fade.on { opacity: 0.15; animation: fade-on 900ms ease-in-out; }
+  #css-fade.off { animation: fade-off 900ms ease-in-out; }
+  @keyframes fade-on { from { opacity: 1; } to { opacity: 0.15; } }
+  @keyframes fade-off { from { opacity: 0.15; } to { opacity: 1; } }
+
+  #css-combo { background: #be185d; width: 34px; height: 18px; top: 6px; }
+  #css-combo.on { transform: translateX(160px) rotate(90deg) scale(1.4); opacity: 0.55; animation: combo-on 900ms ease-in-out; }
+  #css-combo.off { animation: combo-off 900ms ease-in-out; }
+  @keyframes combo-on { from { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; } to { transform: translateX(160px) rotate(90deg) scale(1.4); opacity: 0.55; } }
+  @keyframes combo-off { from { transform: translateX(160px) rotate(90deg) scale(1.4); opacity: 0.55; } to { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; } }
+
+  #css-color { background: #2563eb; }
+  #css-color.on { background: #dc2626; animation: color-on 900ms ease-in-out; }
+  #css-color.off { animation: color-off 900ms ease-in-out; }
+  @keyframes color-on { from { background-color: #2563eb; } to { background-color: #dc2626; } }
+  @keyframes color-off { from { background-color: #dc2626; } to { background-color: #2563eb; } }
+
+  /* A CSS transition instead of keyframes: the class change is the trigger, and
+     the transition rule on the element does the in-between. */
+  #css-tcolor { background: #2563eb; transition: background-color 900ms ease-in-out; }
+  #css-tcolor.on { background: #dc2626; }
+
+  #css-width { background: #0891b2; }
+  #css-width.on { width: 120px; animation: width-on 900ms ease-in-out; }
+  #css-width.off { animation: width-off 900ms ease-in-out; }
+  @keyframes width-on { from { width: 22px; } to { width: 120px; } }
+  @keyframes width-off { from { width: 120px; } to { width: 22px; } }
+</style>
+</head>
+<body>
+  <h1>Springs</h1>
+  <p class="note">A spring keeps its velocity when the target changes. Click a lane to play it. Click again mid-flight to bend it. Left and Right move both balls.</p>
+
+  <div class="row">
+    <div class="label">Toggle</div>
+    <div id="track"><div id="knob"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Panels</div>
+    <div id="open-drawer" class="btn">Drawer</div>
+    <div id="open-sheet" class="btn">Sheet</div>
+  </div>
+  <div class="row">
+    <div class="label">Reduced motion</div>
+    <div id="reduce" class="btn alt">{{.Reduce}}</div>
+  </div>
+  <div class="row">
+    <div class="label">Both balls</div>
+    <div id="left" class="btn alt">Left</div>
+    <div id="right" class="btn">Right</div>
+  </div>
+  <div class="row">
+    <div class="label">No overshoot</div>
+    <div id="lane-soft" class="lane"><div id="ball-soft" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Bouncy</div>
+    <div id="lane-bouncy" class="lane"><div id="ball-bouncy" class="ball"></div></div>
+  </div>
+  <div class="row tall">
+    <div class="label">Translate</div>
+    <div id="lane-slide" class="lane tall"><div id="slide" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Rotate</div>
+    <div id="lane-spin" class="lane"><div id="spin" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Scale</div>
+    <div id="lane-pop" class="lane"><div id="pop" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Opacity</div>
+    <div id="lane-fade" class="lane"><div id="ghost" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">All together</div>
+    <div id="lane-combo" class="lane"><div id="combo" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Width</div>
+    <div id="lane-width" class="lane flow"><div id="stretch"></div><div id="tag"></div></div>
+  </div>
+
+  <hr class="rule">
+  <h2 class="sub">The same properties with CSS @keyframes</h2>
+  <p class="note">No spring here. Click a lane, then click it again mid-flight: a keyframe animation restarts from the other end and drops the speed. The second color lane uses a CSS transition.</p>
+  <div class="cells">
+    <div class="cell">
+      <div class="clabel">Translate</div>
+      <div id="css-lane-move" class="clane"><div id="css-move" class="cball {{index .CSS "move"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Rotate</div>
+      <div id="css-lane-spin" class="clane"><div id="css-spin" class="cball {{index .CSS "spin"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Scale</div>
+      <div id="css-lane-pop" class="clane"><div id="css-pop" class="cball {{index .CSS "pop"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Opacity</div>
+      <div id="css-lane-fade" class="clane"><div id="css-fade" class="cball {{index .CSS "fade"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">All together</div>
+      <div id="css-lane-combo" class="clane"><div id="css-combo" class="cball {{index .CSS "combo"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Color</div>
+      <div id="css-lane-color" class="clane"><div id="css-color" class="cball {{index .CSS "color"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Color, transition</div>
+      <div id="css-lane-tcolor" class="clane"><div id="css-tcolor" class="cball {{index .CSS "tcolor"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Width</div>
+      <div id="css-lane-width" class="clane"><div id="css-width" class="cball {{index .CSS "width"}}"></div></div>
+    </div>
+  </div>
+
+  <div id="drawer">
+    <h2>Drawer</h2>
+    <div class="item">Inbox</div>
+    <div class="item">Drafts</div>
+    <div class="item">Archive</div>
+    <div id="close-drawer" class="btn">Close</div>
+  </div>
+
+  <div id="sheet">
+    <h2>Sheet</h2>
+    <p>Slides up, scales and fades in. Retarget it while it moves.</p>
+    <div id="close-sheet" class="btn">Close</div>
+  </div>
+</body>
+</html>

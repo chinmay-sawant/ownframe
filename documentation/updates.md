@@ -9,6 +9,7 @@ OwnFrame renders HTML templates through Go rather than a live browser DOM. Pick 
 | **Large scrollable list** (>200 rows: logs, chat threads, file explorers, tables) | `ui/virtual.Window` + `Page.SetScrollWindow` | Renders only the visible slice plus overscan rows, padded by top and bottom spacers so layout stays proportional to the viewport rather than total row count. See [scrolling.md](scrolling.md). |
 | **Declarative animation** (hover transitions, spinners, slide/fade keyframes) | CSS `@keyframes` and `transition` | Driven automatically by the window tick with retained 2D transform/opacity layers. No Go animation loop required. See [css-motion.md](css-motion.md). |
 | **Imperative per-frame motion** (audio seekbar, physics/game sprite, live telemetry) | `Page.SetTick` + `internal/frame` | Patches retained display ops directly each frame without a redraw. See [frames.md](frames.md). |
+| **Spring motion** (drawer, toggle, sheet; velocity kept on retarget) | `ownframe.Springs` | Writes a transform and alpha on retained ops; no relayout per frame. See [springs.md](springs.md). |
 
 ## Rules of thumb
 
