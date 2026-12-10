@@ -2,6 +2,7 @@ package springs
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/color"
 	"image/png"
@@ -154,6 +155,77 @@ func TestPlayStartsLanesAndRejectsUnknownNames(t *testing.T) {
 	for _, n := range Lanes() {
 		if showcaseElement("lane-"+n) == "" {
 			t.Errorf("lane %q does not map to an element", n)
+		}
+	}
+}
+
+// The Height lane's bar grows over its marker, so the dark floor under it moves
+// down in the picture: the pixel the floor covered is bare lane afterward, and
+// the pixel just under the grown bar is floor.
+func TestHeightLanePictureShowsTheFloorPushedDown(t *testing.T) {
+	a := newApp(t)
+	floor, ok := a.Page().BoxByID("floor")
+	if !ok {
+		t.Fatal("no floor")
+	}
+	ink := color.RGBA{R: 0x1c, G: 0x19, B: 0x15, A: 0xff}
+	atFloor := func(img image.Image) color.RGBA { return at(img, floor.X+60, floor.Y+floor.H/2) }
+	pushed := func(img image.Image) color.RGBA { return at(img, floor.X+60, floor.Y+heightDelta+floor.H/2) }
+
+	img := shot(t, a)
+	if !nearRGB(atFloor(img), ink, 8) || nearRGB(pushed(img), ink, 8) {
+		t.Fatalf("declared: floor pixel %v, pushed-down pixel %v", atFloor(img), pushed(img))
+	}
+	click(t, a, "lane-height")
+	tickIdle(t, a)
+	img = shot(t, a)
+	if nearRGB(atFloor(img), ink, 8) || !nearRGB(pushed(img), ink, 8) {
+		t.Errorf("grown: floor pixel %v, pushed-down pixel %v, want the floor moved down", atFloor(img), pushed(img))
+	}
+	click(t, a, "grow")
+	tickIdle(t, a)
+	img = shot(t, a)
+	if !nearRGB(atFloor(img), ink, 8) || nearRGB(pushed(img), ink, 8) {
+		t.Errorf("returned: floor pixel %v, pushed-down pixel %v", atFloor(img), pushed(img))
+	}
+}
+
+// While a layout spring relays its element out every frame, the rest of the
+// page must stay in the picture: the rows above the Height lane do not move, so
+// their ink must match the declared page on every tick.
+func TestPictureKeepsTheStaticRowsWhileALayoutSpringRuns(t *testing.T) {
+	a := newApp(t)
+	grow, ok := a.Page().BoxByID("grow")
+	if !ok {
+		t.Fatal("no grow bar")
+	}
+	region := func(img image.Image) int {
+		n := 0
+		for y := 0.0; y < grow.Y-4; y += 2 {
+			for x := 0.0; x < DefaultWidth; x += 2 {
+				if !nearRGB(at(img, x, y), color.RGBA{R: 0xf6, G: 0xf3, B: 0xee, A: 0xff}, 4) {
+					n++
+				}
+			}
+		}
+
+		return n
+	}
+	want := region(shot(t, a))
+	if want == 0 {
+		t.Fatal("the rows above the Height lane paint nothing")
+	}
+	click(t, a, "lane-height")
+	for i := 0; a.Springs().Active() || i < 4; i++ {
+		if i > 800 {
+			t.Fatal("springs never settled")
+		}
+		time.Sleep(5 * time.Millisecond)
+		if err := a.Page().Testing().Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if got := region(shot(t, a)); got != want {
+			t.Fatalf("tick %d: %d inked samples above the Height lane, want %d: a frame showed the page without its spring poses", i, got, want)
 		}
 	}
 }

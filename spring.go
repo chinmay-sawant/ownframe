@@ -79,11 +79,17 @@ const (
 	SpringBackground SpringProperty = SpringProperty(frame.SpringBackground)
 	SpringColor      SpringProperty = SpringProperty(frame.SpringColor)
 	SpringBorder     SpringProperty = SpringProperty(frame.SpringBorder)
+	// SpringHeight changes the element's height by this many pixels from its
+	// laid-out height. Like SpringWidth it is layout, not paint: every frame it
+	// moves, the page lays that one element out again so siblings reflow, and a
+	// width and a height spring on one element share one relayout per frame. See
+	// documentation/springs.md for the cost and the limits.
+	SpringHeight SpringProperty = SpringProperty(frame.SpringHeight)
 )
 
 // SpringStats counts the work Springs did. Relayouts is the number of
-// one-element relayouts springs caused. It stays 0 unless a SpringWidth is
-// used: every other property writes only retained paint.
+// one-element relayouts springs caused. It stays 0 unless a SpringWidth or
+// SpringHeight is used: every other property writes only retained paint.
 type SpringStats struct {
 	// Steps is the number of frames that advanced at least one spring.
 	Steps int
@@ -191,8 +197,8 @@ func (s *Springs) RotateTo(id string, degrees float64) bool {
 }
 
 // WidthTo springs the element's width to delta CSS pixels wider than its
-// laid-out width (negative is narrower, down to zero). Each frame it moves costs
-// one element relayout.
+// laid-out width, measured on the border box (negative is narrower, down to zero). Each
+// frame it moves costs one element relayout.
 func (s *Springs) WidthTo(id string, delta float64) bool {
 	return s.Target(id, SpringWidth, delta)
 }
@@ -250,6 +256,14 @@ func (s *Springs) colorTo(id string, prop SpringProperty, c color.Color) bool {
 	return s.set.ColorTo(id, frame.Channel(prop), fr, fg, fb)
 }
 
+// HeightTo springs the element's height to delta CSS pixels taller than its
+// laid-out height, measured on the border box (negative is shorter, down to zero).
+// Each frame it moves costs one element relayout, shared with a width spring on
+// the same element.
+func (s *Springs) HeightTo(id string, delta float64) bool {
+	return s.Target(id, SpringHeight, delta)
+}
+
 // FadeTo springs the element's opacity factor to opacity, between 0 and 1.
 func (s *Springs) FadeTo(id string, opacity float64) bool {
 	return s.Target(id, SpringOpacity, opacity)
@@ -265,9 +279,10 @@ func (s *Springs) Configure(id string, cfg SpringConfig) bool {
 	return s.set.Configure(id, motion.SpringConfig(cfg))
 }
 
-// Err is the last error the page returned for a width relayout, or nil. The
-// engine cannot relayout an element that sits inside an out-of-flow (absolute or
-// fixed) box; a refused width is dropped, not retried, until the next target.
+// Err is the last error the page returned for a width or height relayout, or
+// nil. The engine cannot relayout an element that sits inside an out-of-flow
+// (absolute or fixed) box; a refused size is dropped, not retried, until the
+// next target.
 func (s *Springs) Err() error {
 	if s == nil || s.set == nil {
 		return nil

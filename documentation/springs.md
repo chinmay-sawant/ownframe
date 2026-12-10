@@ -9,8 +9,9 @@ velocity across a retarget.
 Every property but one writes retained paint only: a baked transform, an alpha
 or a color on the element's display operations, the same operations
 [frames.md](frames.md) patches. They never lay the page out again and never call
-`Redraw`. The exception, `SpringWidth`, is layout: it asks the page to lay one
-element out again each frame it moves. See [Width](#width).
+`Redraw`. The exceptions, `SpringWidth` and `SpringHeight`, are layout: they ask
+the page to lay one element out again each frame they move. See
+[Width and height](#width-and-height).
 
 ```go
 springs := ownframe.NewSprings(page, ownframe.SpringFromDuration(450*time.Millisecond, 0.25))
@@ -27,7 +28,7 @@ springs.BackgroundTo("chip", color.RGBA{R: 245, G: 158, B: 11, A: 255})
 The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
 sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
-element that moves, turns, scales and fades at once, then width, skew and color.
+element that moves, turns, scales and fades at once, then width, height, skew and color.
 Click a lane, then click it again while it is moving. Below a
 horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
 color (as keyframes and as a CSS `transition`) and width, so the two can be
@@ -38,7 +39,7 @@ does not tick, so it shows their committed frame without motion.
 
 For a picture or frame-rate run with no input, `-move` starts the two balls and
 `-play lean,tint` starts the named showcase lanes (`slide`, `spin`, `pop`, `fade`,
-`combo`, `width`, `lean`, `tint`) as if each had been clicked once. With
+`combo`, `width`, `height`, `lean`, `tint`) as if each had been clicked once. With
 `-tags ownframe_debug` and `-debug-addr`, `/debug/frame.png` and `/debug/state`
 then show the motion and the relayout counts from a script.
 
@@ -50,7 +51,7 @@ then show the motion and the relayout counts from a script.
 | `SpringScale` | factor, about the center of the element's painted box | 1 |
 | `SpringOpacity` | factor on the element's own alpha | 1 |
 | `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
-| `SpringWidth` | CSS pixels added to the laid-out width; layout, not paint (see [Width](#width)) | 0 |
+| `SpringWidth`, `SpringHeight` | CSS pixels added to the laid-out border-box width or height; layout, not paint (see [Width and height](#width-and-height)) | 0 |
 | `SpringSkewX`, `SpringSkewY` | degrees of shear, about the center of the element's painted box; clamped to 89 | 0 |
 | `SpringBackground`, `SpringColor`, `SpringBorder` | color mix from the declared color (0) toward a tint (1); see [Colors](#colors) | 0 |
 
@@ -110,7 +111,7 @@ until the next redraw.
 | `SetPaused(true)` | Stop stepping. Resuming continues from the same velocity and does not play back the pause. |
 | `Close()` | Detach from the page tick. Elements stay in their pose until the next redraw. |
 | `OnSettled(fn)` | `fn(id)` runs when every spring of an element has come to rest. |
-| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a `SpringWidth` is used. |
+| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a `SpringWidth` or `SpringHeight` is used. |
 | `Err()` | The last error the engine returned for a width relayout, or nil. |
 
 The library has no operating system reduced-motion switch to read. The app
@@ -137,52 +138,68 @@ scale and opacity. A spring with zero damping never settles.
 - Do not spring a property that a CSS animation or transition also writes. The
   two overwrite each other every frame. Turn the automatic driver off with
   `Page.Window().SetAnimations(false)` first.
-- Border radius, height and every other CSS property not listed in
-  "Properties" are not springs. See "Other properties" below. Width is the one
-  layout channel; its limits are in [Width](#width).
+- Border radius and every other CSS property not listed in "Properties" are not
+  springs. See "Other properties" below. Width and height are the layout
+  channels; their limits are in [Width and height](#width-and-height).
 - Overshoot past 1 is clamped for opacity, not for scale.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
 
-## Width
+## Width and height
 
-`SpringWidth` sets the element's real CSS width, so siblings reflow around it
-and text keeps its shape, which a paint-only stretch could not do. It uses the
-engine's one-element relayout, the path a CSS `width` transition takes
-([css-motion.md](css-motion.md)). The value is a delta in CSS pixels from the
-declared width, floored at a width of zero.
+`SpringWidth` and `SpringHeight` set the element's real size, so siblings reflow
+around it and text keeps its shape, which a paint-only stretch could not do. They
+use the engine's one-element relayout, the path a CSS `width` or `height`
+transition takes ([css-motion.md](css-motion.md)). The value is a delta in CSS
+pixels from the laid-out size, floored at zero. It is measured on the border box,
+the box `Page.Boxes` reports, so a padded or bordered element does not jump when
+the spring starts.
 
 ```go
-springs.WidthTo("bar", 190)  // 190 px wider than laid out
-springs.WidthTo("bar", 0)    // back to the declared width
+springs.WidthTo("bar", 190)   // 190 px wider than laid out
+springs.HeightTo("bar", 40)   // and 40 px taller, in the same relayout
+springs.WidthTo("bar", 0)     // back to the declared width
 if err := springs.Err(); err != nil { /* the engine refused */ }
 ```
 
 What it costs and where it stops:
 
-- **A relayout per frame.** While the width moves, each frame lays that one
-  element out again and the page adopts the new display. `Stats().Relayouts`
-  counts them. Every paint property, including skew and color, stays at 0. A settled width costs
-  nothing.
+- **A relayout per frame.** While a size moves, each frame lays that one
+  element out again and the page adopts the new display. A width and a height
+  spring on one element share that one relayout. `Stats().Relayouts` counts
+  them. Every paint property, including skew and color, stays at 0. A settled
+  size costs nothing.
 - **First use owes one redraw.** The relayout needs retained layout state. The
-  first width spring turns it on and the page pays one redraw on that tick, so
-  the width starts one frame late.
+  first layout spring turns it on and the page pays one redraw on that tick, so
+  the size starts one frame late.
+- **Padding and border cost one more relayout, once.** The engine's override sets
+  the CSS size, which a content-box element draws inside its padding and border.
+  The first relayout of an element measures the difference and corrects the size
+  before the frame is drawn, so the wrong size is never painted. An element with
+  no padding or border, or with `box-sizing: border-box`, needs no correction. A
+  box the engine makes smaller than asked, from a flex shrink or a `max-width`,
+  reads as having none.
 - **In-flow elements only.** The engine cannot lay out again an element that
   sits inside an absolute or fixed box ("subtree holds an out-of-flow box"). The
-  spring reports that through `Err()`, drops the width, and stops asking for
+  spring reports that through `Err()`, drops the size, and stops asking for
   frames until the next target. Keep the element and its ancestors in normal
   flow (`position: relative` is fine).
-- **A redraw puts the declared width back**, and the spring applies the sprung
-  width again on the next tick. The delta stays measured from the declared
-  width.
+- **One sprung element per container.** The engine relays out one element per
+  call and starts from the declared page, so relaying out one element puts a
+  sprung sibling in the same container back at its declared size. Only the last
+  one laid out holds. The set notices, reports it through `Err()`, and stops
+  instead of relaying out forever. Elements in different containers do not
+  interfere, and a width and a height spring on the same element do not either.
+- **A redraw puts the declared size back**, and the spring applies the sprung
+  size again on the next tick. The delta stays measured from the declared size.
 - **Other elements' poses are kept.** A relayout hands back a display whose
   unchanged operations still carry their spring pose. The set keeps each
   element's declared paint instead of reading the pose back as paint, so a
-  moved sibling is not moved twice. One width relayout per element per frame.
-- **Hit boxes follow the new width**, because layout really changed.
-- Do not also drive the same element's `width` with a CSS animation or
-  transition.
+  moved sibling is not moved twice. One relayout per element per frame.
+- **Hit boxes follow the new size**, because layout really changed.
+- Do not also drive the same element's `width` or `height` with a CSS animation
+  or transition.
 
 ## Colors
 
@@ -221,15 +238,15 @@ springs.RestoreColors("chip")
 
 A spring can drive any property that boils down to a number written onto
 retained paint. Eight do today: the two translations, scale, opacity, rotation,
-two skews and the three color mixes. Width is a ninth, through a relayout. CSS has far more properties than that, and they fall into groups with
+two skews and the three color mixes. Width and height are a ninth and a tenth, through a relayout. CSS has far more properties than that, and they fall into groups with
 different answers:
 
 | Group | Examples | Spring? |
 | --- | --- | --- |
 | Paint numbers on retained ops | the channels above | Yes, one channel each, cheap |
 | Colors | `background-color`, `color`, border colors | Yes: `SpringBackground`, `SpringColor`, `SpringBorder` (see [Colors](#colors)) |
-| Layout | `width` | Yes, `SpringWidth`, at the cost of one element relayout per frame (see [Width](#width)) |
-| Layout | `height`, `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
+| Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one element relayout per frame, shared when both move (see [Width and height](#width-and-height)) |
+| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built. The one-sprung-element-per-container limit would bind them too |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
 | Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
 

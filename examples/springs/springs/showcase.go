@@ -31,6 +31,9 @@ const (
 	showcasePop   = 450 * time.Millisecond
 	showcaseGhost = 500 * time.Millisecond
 	showcaseCombo = 800 * time.Millisecond
+	heightDelta   = 16 // CSS pixels the Height lane's bar grows by
+	heightBounce  = 0.4
+	showcaseGrow  = 650 * time.Millisecond
 	leanDegrees   = 35 // skew of the Skew lane
 	leanBounce    = 0.5
 	showcaseLean  = 600 * time.Millisecond
@@ -59,6 +62,8 @@ func showcaseElement(clicked string) string {
 		return "ghost"
 	case "lane-combo", "combo":
 		return "combo"
+	case "lane-height", "grow":
+		return "grow"
 	case "lane-lean", "lean":
 		return "lean"
 	case "lane-tint", "tint":
@@ -70,7 +75,7 @@ func showcaseElement(clicked string) string {
 
 // Lanes are the showcase lanes Play accepts, in page order.
 func Lanes() []string {
-	return []string{"slide", "spin", "pop", "fade", "combo", "width", "lean", "tint"}
+	return []string{"slide", "spin", "pop", "fade", "combo", "width", "height", "lean", "tint"}
 }
 
 // Play clicks the named showcase lanes, as if the lane had been clicked once,
@@ -113,6 +118,9 @@ func (a *App) toggleShowcase(clicked string) {
 	case "ghost":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGhost, ghostBounce))
 		a.springs.FadeTo(id, pick(on, ghostOpacity, 1))
+	case "grow":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGrow, heightBounce))
+		a.springs.HeightTo(id, pick(on, heightDelta, 0))
 	case "lean":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseLean, leanBounce))
 		a.springs.SkewTo(id, pick(on, leanDegrees, 0), 0)
