@@ -370,20 +370,22 @@ func TestSpringMarginAndPaddingKeepEachOther(t *testing.T) {
 	}
 }
 
-// Two elements in one container cannot both hold a margin: the engine puts the
-// first back when it lays the second out, as it does for sizes.
-func TestSpringMarginOnTwoSiblingsReportsTheSharedContainer(t *testing.T) {
+// Two elements in one container hold a margin each: the page relays both out in
+// one pass, so neither is put back when the other moves.
+func TestSpringMarginOnTwoSiblingsHoldsBoth(t *testing.T) {
 	p := newSpacingPage(t)
 	s := fastSprings(p)
 	s.Target("pad", ownframe.SpringMarginTop, 6)
 	s.Target("side", ownframe.SpringMarginTop, 9)
 	tickUntilIdle(t, p, s)
-	if s.Err() == nil {
-		t.Fatalf("two sprung siblings were not reported (pad margin %v, side margin %v)",
-			boxOf(t, p, "pad").Margin, boxOf(t, p, "side").Margin)
+	if err := s.Err(); err != nil {
+		t.Fatalf("two sprung siblings reported an error: %v", err)
 	}
-	if s.Active() {
-		t.Fatal("springs kept asking for frames after the conflict")
+	if got := boxOf(t, p, "pad").Margin[0]; !near(got, 6) {
+		t.Fatalf("pad margin-top = %v, want 6", got)
+	}
+	if got := boxOf(t, p, "side").Margin[0]; !near(got, 9) {
+		t.Fatalf("side margin-top = %v, want 9", got)
 	}
 }
 

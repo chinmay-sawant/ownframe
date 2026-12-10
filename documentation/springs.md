@@ -155,9 +155,9 @@ scale and opacity. A spring with zero damping never settles.
   A tinted run skips the composed-run cache and paints through the scratch
   images each frame, which costs more than the flat path; the cache serves it
   again at mix 0.
-- Gradient and image text needs a blinkless release that carries
-  `Op.SetTextFillTint` and `Op.TextFillTint`. Until `go.mod` pins one, this
-  tree builds only against that engine change.
+- Gradient and image text needs `Op.SetTextFillTint` and `Op.TextFillTint` from
+  blinkless. `go.mod` pins a pre-release blinkless commit (blinkless PR #69)
+  until a tagged release carries them.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
@@ -166,8 +166,9 @@ scale and opacity. A spring with zero damping never settles.
 
 `SpringWidth` and `SpringHeight` set the element's real size, so siblings reflow
 around it and text keeps its shape, which a paint-only stretch could not do. They
-use the engine's one-element relayout, the path a CSS `width` or `height`
-transition takes ([css-motion.md](css-motion.md)). The value is a delta in CSS
+use the engine's override relayout, the path a CSS `width` or `height`
+transition takes ([css-motion.md](css-motion.md)), with every sprung element sent
+in one call. The value is a delta in CSS
 pixels from the laid-out size, floored at zero. It is measured on the border box,
 the box `Page.Boxes` reports, so a padded or bordered element does not jump when
 the spring starts.
@@ -181,11 +182,20 @@ if err := springs.Err(); err != nil { /* the engine refused */ }
 
 What it costs and where it stops:
 
-- **A relayout per frame.** While a size moves, each frame lays that one
-  element out again and the page adopts the new display. A width and a height
-  spring on one element share that one relayout. `Stats().Relayouts` counts
-  them. Every paint property, including skew and color, stays at 0. A settled
-  size costs nothing.
+- **A relayout per frame.** While a size moves, each frame lays the moving
+  elements out again in one engine pass and the page adopts the new display.
+  Every sprung element, whatever its channel, shares that one pass, so
+  `Stats().Relayouts` counts frames, not elements (plus one extra frame the
+  first time an element with padding or border is measured). Every paint
+  property, including skew and color, stays at 0. When nothing moves, nothing is
+  relaid out.
+- **A held size is sent again every pass.** The engine keeps no override between
+  calls, so a relayout that left a settled sprung element out would put it back
+  at its declared size. While any layout spring moves, the pass also carries every
+  other element whose sprung size the page still holds, in whatever container it
+  sits, and the engine places each containing block once. The cost of a frame
+  therefore grows with the number of held sizes, not only the moving ones.
+  Springs back at rest drop out of the set and are no longer sent.
 - **First use owes one redraw.** The relayout needs retained layout state. The
   first layout spring turns it on and the page pays one redraw on that tick, so
   the size starts one frame late.
@@ -201,18 +211,26 @@ What it costs and where it stops:
   spring reports that through `Err()`, drops the size, and stops asking for
   frames until the next target. Keep the element and its ancestors in normal
   flow (`position: relative` is fine).
-- **One sprung element per container.** The engine relays out one element per
-  call and starts from the declared page, so relaying out one element puts a
-  sprung sibling in the same container back at its declared size. Only the last
-  one laid out holds. The set notices, reports it through `Err()`, and stops
-  instead of relaying out forever. Elements in different containers do not
-  interfere, and a width and a height spring on the same element do not either.
+- **Several sprung elements per container hold together.** The set sends every
+  sprung size to the engine in one call, and the engine applies them all to the
+  cascade before it places the containing block once, so siblings (or an element
+  and one nested in it) all keep their size. This needs the engine's
+  `layout.RelayoutElementsWithOverrides`. It validates every element and value
+  before it builds the first block, so a refusal changes nothing. A failure that
+  only the build reveals, such as a size that would resize the container itself
+  (`ErrOverrideReflow`), can still come after an earlier block was placed. The
+  page then adopts that partly patched display, `Err()` reports the error, and
+  every size is sent again at the next target.
+- **A size that resizes its own container is refused.** An element in an
+  auto-height container whose spring would grow the container escapes the block
+  the engine re-places. `Err()` reports it and the size is dropped until the next
+  target. Give the container a fixed size on that axis.
 - **A redraw puts the declared size back**, and the spring applies the sprung
   size again on the next tick. The delta stays measured from the declared size.
 - **Other elements' poses are kept.** A relayout hands back a display whose
   unchanged operations still carry their spring pose. The set keeps each
   element's declared paint instead of reading the pose back as paint, so a
-  moved sibling is not moved twice. One relayout per element per frame.
+  moved sibling is not moved twice. One relayout per frame.
 - **Hit boxes follow the new size**, because layout really changed.
 - Do not also drive the same element's `width` or `height` with a CSS animation
   or transition.
@@ -222,7 +240,7 @@ What it costs and where it stops:
 `SpringMarginTop`, `SpringMarginRight`, `SpringMarginBottom`, `SpringMarginLeft` and
 the four `SpringPadding` sides change the element's real spacing, so siblings reflow
 and the box moves or grows. They are layout channels: they share the engine's
-one-element relayout with width and height, so an element that springs width,
+engine relayout with width and height, so an element that springs width,
 height, margin and padding costs **one relayout per frame**, and `Stats().Relayouts`
 stays 0 until one of them is used. The value is a delta in CSS pixels from the
 laid-out value of that side.
@@ -272,9 +290,8 @@ on the border box. The set keeps both promises:
 What it costs and where it stops:
 
 - **The engine change.** Reading margin and padding needs `layout.Box.Margin` and
-  `layout.Box.Padding` from blinkless, which are not in a published release yet.
-  Until they are, the margin and padding channels do not build against a released
-  blinkless.
+  `layout.Box.Padding` from blinkless. `go.mod` pins a pre-release blinkless
+  commit (blinkless PR #69) until a tagged release carries them.
 - **Auto margins read as 0.** The box position carries what `auto` resolved to,
   but the margin has no length to build on, so a spring on an `auto` side replaces
   the `auto` with a length: a block centered with `margin: 0 auto` jumps to the
@@ -353,8 +370,8 @@ different answers:
 | --- | --- | --- |
 | Paint numbers on retained ops | the channels above | Yes, one channel each, cheap |
 | Colors | `background-color`, `color`, border colors | Yes: `SpringBackground`, `SpringColor`, `SpringBorder` (see [Colors](#colors)) |
-| Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one element relayout per frame, shared when both move (see [Width and height](#width-and-height)) |
-| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built. The one-sprung-element-per-container limit would bind them too |
+| Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one relayout per frame, shared by every sprung element (see [Width and height](#width-and-height)) |
+| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
 | Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
 
