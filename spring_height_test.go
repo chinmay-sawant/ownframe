@@ -143,15 +143,14 @@ func TestSpringWidthAndHeightShareOneRelayoutAndKeepEachOther(t *testing.T) {
 	if b := boxOf(t, p, "pad"); !near(b.W, 184) || !near(b.H, 94) {
 		t.Fatalf("pad is %v x %v with both together, want 184 x 94", b.W, b.H)
 	}
-	one := s.Stats().Relayouts
-
-	p = newHeightPage(t)
-	s = fastSprings(p)
-	s.WidthTo("pad", 60)
-	tickUntilIdle(t, p, s)
-	widthOnly := s.Stats().Relayouts
-	if one > widthOnly+1 {
-		t.Fatalf("width and height together took %d relayouts, a width alone %d: they did not share", one, widthOnly)
+	// Every frame that moves either spring costs one relayout for the element,
+	// not one per property. Two relayouts a frame would show as about twice the
+	// steps. Frames below the size epsilon cost none, so relayouts stay under
+	// steps. Counting against this run's own steps keeps the check off the wall
+	// clock, where two timed runs differ by a few frames.
+	st := s.Stats()
+	if st.Relayouts > st.Steps {
+		t.Fatalf("width and height together took %d relayouts in %d steps: they did not share", st.Relayouts, st.Steps)
 	}
 }
 

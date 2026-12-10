@@ -1,6 +1,7 @@
 package ownframe_test
 
 import (
+	"bytes"
 	"context"
 	"image/color"
 	"math"
@@ -170,6 +171,64 @@ func TestSpringsColorSurvivesRedraw(t *testing.T) {
 	s.Step(now)
 	if got := rgbOf(opOfKind(t, p, "chip", isFill)); !near3(got, [3]float64{1, 0, 0}) {
 		t.Fatalf("fill after a redraw is %v, want the mixed color back", got)
+	}
+}
+
+// Retargeting a color spring to another tint while the mix is away from 0
+// blends to it: the picture and the fill do not change on the retarget call,
+// each frame moves a little, and the new tint and the declared color are both
+// reached.
+func TestSpringsColorRetargetToAnotherTintDoesNotJump(t *testing.T) {
+	p := newColorPage(t)
+	s := ownframe.NewSprings(p, ownframe.SpringConfig{})
+	fill := opOfKind(t, p, "chip", isFill)
+	fill0 := rgbOf(fill)
+	s.BackgroundTo("chip", color.RGBA{R: 255, A: 255})
+	now := time.Unix(100, 0)
+	for range 8 {
+		now = now.Add(springFrame)
+		s.Step(now)
+	}
+	if mix := s.Value("chip", ownframe.SpringBackground); mix < 0.05 || mix > 0.95 {
+		t.Fatalf("setup: the mix %v is not mid-flight", mix)
+	}
+	before, pngBefore := rgbOf(fill), p.Probe().PNG()
+
+	if !s.BackgroundTo("chip", color.RGBA{B: 255, A: 255}) {
+		t.Fatal("retarget was refused")
+	}
+	if got := rgbOf(fill); !near3(got, before) {
+		t.Fatalf("retarget jumped the fill from %v to %v", before, got)
+	}
+	if !bytes.Equal(p.Probe().PNG(), pngBefore) {
+		t.Fatal("the picture changed on the retarget call")
+	}
+
+	prev := before
+	for i := 0; s.Active(); i++ {
+		if i > 1200 {
+			t.Fatal("springs never settled")
+		}
+		now = now.Add(springFrame)
+		s.Step(now)
+		got := rgbOf(fill)
+		for c := range got {
+			if math.Abs(got[c]-prev[c]) > 0.2 {
+				t.Fatalf("frame %d: component %d stepped %v -> %v", i, c, prev[c], got[c])
+			}
+		}
+		prev = got
+	}
+	if !near3(prev, [3]float64{0, 0, 1}) {
+		t.Fatalf("fill settled at %v, want the new tint", prev)
+	}
+	s.RestoreColors("chip")
+	runSprings(t, s, now)
+	if got := rgbOf(fill); !near3(got, fill0) {
+		t.Fatalf("restore left %v, want the declared %v", got, fill0)
+	}
+	if s.Tracked() != 0 {
+		t.Fatalf("restored colors still hold %d elements", s.Tracked())
 	}
 }
 

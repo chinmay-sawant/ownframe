@@ -30,7 +30,9 @@ sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
 element that moves, turns, scales and fades at once, then width, height, skew and color.
 Click a lane, then click it again while it is moving. Below a
-horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
+horizontal rule the same properties repeat with plain CSS `@keyframes` (skew
+as `skewX`, the same 35 degrees as the spring lane, and a `cubic-bezier` overshoot
+lane to set beside the Bouncy ball), plus
 color (as keyframes and as a CSS `transition`) and width, so the two can be
 compared: a
 keyframe animation clicked mid-flight restarts from the other end and drops the
@@ -227,10 +229,15 @@ springs.RestoreColors("chip")
 - A spring that overshoots 1 or undershoots 0 flashes past the tint, and each
   component is clamped to 0..1.
 - Retargeting to the same tint bends the motion. Retargeting to a different
-  tint while the mix is away from 0 replaces the tint at once, so the color
-  jumps. Restore first, or accept the jump.
+  tint while the mix is away from 0 does not jump: the old tint blends into the
+  new one with a second, hidden spring of the same physics, while the mix keeps
+  its position and velocity. A retarget in the middle of that blend starts from
+  the tint in force. With the mix at 0 the tint is not visible, so it changes
+  at once. Reduced motion snaps both.
 - Text painted with a gradient or an image keeps that paint; only its flat
-  fallback color changes. A redraw puts the declared colors back and the next
+  fallback color changes. The engine hands the display list that paint as an
+  already rendered image attached to the text run, with no gradient stops to
+  mix, so a spring cannot recolor it without engine support. A redraw puts the declared colors back and the next
   tick applies the mix again, the same rule as the paint properties.
 - Colors cost the same as a paint spring: no relayout, one damage box per step.
 

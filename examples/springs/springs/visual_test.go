@@ -140,6 +140,34 @@ func TestSkewLanePictureLeansTheBar(t *testing.T) {
 	}
 }
 
+// The CSS skew lane shears the same bar as the Skew spring lane, so its
+// picture must match: once the keyframes have run, the bar's top-left corner
+// leans over bare lane and its bottom-left corner is bare.
+func TestCSSSkewLanePictureLeansTheBar(t *testing.T) {
+	a := newApp(t)
+	bar, ok := a.Page().BoxByID("css-lean")
+	if !ok {
+		t.Fatal("no css lean bar")
+	}
+	paint := color.RGBA{R: 0x03, G: 0x69, B: 0xa1, A: 0xff}
+	topLeft := func(img image.Image) color.RGBA { return at(img, bar.X-3, bar.Y+1.5) }
+	bottomLeft := func(img image.Image) color.RGBA { return at(img, bar.X+1.5, bar.Y+bar.H-1.5) }
+
+	img := shot(t, a)
+	if nearRGB(topLeft(img), paint, 6) || !nearRGB(bottomLeft(img), paint, 6) {
+		t.Fatalf("declared bar: top-left %v, bottom-left %v", topLeft(img), bottomLeft(img))
+	}
+	click(t, a, "css-lane-lean")
+	time.Sleep(1200 * time.Millisecond)
+	if err := a.Page().Testing().Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	img = shot(t, a)
+	if !nearRGB(topLeft(img), paint, 6) || nearRGB(bottomLeft(img), paint, 6) {
+		t.Errorf("after the animation: top-left %v, bottom-left %v, want a leaning bar", topLeft(img), bottomLeft(img))
+	}
+}
+
 func TestPlayStartsLanesAndRejectsUnknownNames(t *testing.T) {
 	a := newApp(t)
 	if err := a.Play("lean", "nope"); err == nil || a.Springs().Active() {
