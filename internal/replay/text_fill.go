@@ -256,17 +256,19 @@ func (renderer *Renderer) maskGradient(
 	target.DrawImage(painted.view, &ebiten.DrawImageOptions{GeoM: at})
 }
 
-// tintAdd adds the source color times the destination alpha to the
+// tintAdd returns the blend that adds the source color times the destination alpha to the
 // destination color and leaves the destination alpha alone. Over an image
 // already scaled by 1-mix, one solid draw with this blend lands the premultiplied
 // mix (1-mix)*paint + mix*tint*alpha, exactly, with no per-step allocation.
-var tintAdd = ebiten.Blend{
-	BlendFactorSourceRGB:        ebiten.BlendFactorDestinationAlpha,
-	BlendFactorSourceAlpha:      ebiten.BlendFactorZero,
-	BlendFactorDestinationRGB:   ebiten.BlendFactorOne,
-	BlendFactorDestinationAlpha: ebiten.BlendFactorOne,
-	BlendOperationRGB:           ebiten.BlendOperationAdd,
-	BlendOperationAlpha:         ebiten.BlendOperationAdd,
+func tintAdd() ebiten.Blend {
+	return ebiten.Blend{
+		BlendFactorSourceRGB:        ebiten.BlendFactorDestinationAlpha,
+		BlendFactorSourceAlpha:      ebiten.BlendFactorZero,
+		BlendFactorDestinationRGB:   ebiten.BlendFactorOne,
+		BlendFactorDestinationAlpha: ebiten.BlendFactorOne,
+		BlendOperationRGB:           ebiten.BlendOperationAdd,
+		BlendOperationAlpha:         ebiten.BlendOperationAdd,
+	}
 }
 
 // addLayerTint adds mix*tint under the alpha of the w by h image dst, which
@@ -274,7 +276,7 @@ var tintAdd = ebiten.Blend{
 func (renderer *Renderer) addLayerTint(dst *ebiten.Image, w, h int, tint layerTint) {
 	pixel := renderer.gradText.tintPixel()
 
-	opts := ebiten.DrawImageOptions{Blend: tintAdd}
+	opts := ebiten.DrawImageOptions{Blend: tintAdd()}
 	opts.GeoM.Scale(float64(w), float64(h))
 	opts.ColorScale.Scale(tint.r*tint.mix, tint.g*tint.mix, tint.b*tint.mix, 1)
 

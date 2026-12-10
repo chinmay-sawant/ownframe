@@ -102,8 +102,8 @@ func TestClickMovesTheKnobAndMixesTheTrackColor(t *testing.T) {
 			if got := a.Springs().Value(s.knob, ownframe.SpringX); math.Abs(got-knobTravel) > 1e-6 {
 				t.Fatalf("knob offset = %v after settling on, want %v", got, float64(knobTravel))
 			}
-			if on := trackColor(t, a, s.track); !near(on, onColor, 4) || near(on, off, 20) {
-				t.Fatalf("track color = %v on, off was %v, want %v", on, off, onColor)
+			if on := trackColor(t, a, s.track); !near(on, onColor(), 4) || near(on, off, 20) {
+				t.Fatalf("track color = %v on, off was %v, want %v", on, off, onColor())
 			}
 
 			click(t, a, s.knob)

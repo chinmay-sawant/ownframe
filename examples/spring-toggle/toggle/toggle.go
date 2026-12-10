@@ -22,8 +22,26 @@ const (
 	knobTravel = 24 // CSS pixels from the off place to the on place
 )
 
+// The spring periods of the three switches, and the bounce of the two that
+// overshoot.
+const (
+	periodSoft   = 350 * time.Millisecond
+	periodBouncy = 450 * time.Millisecond
+	periodSlow   = 800 * time.Millisecond
+	bounceMid    = 0.35
+	bounceHigh   = 0.5
+)
+
+// The track color an open switch mixes toward, a green.
+const (
+	onRed   = 22
+	onGreen = 163
+	onBlue  = 74
+	opaque  = 255
+)
+
 // onColor is the track color an open switch mixes toward.
-var onColor = color.RGBA{R: 22, G: 163, B: 74, A: 255}
+func onColor() color.RGBA { return color.RGBA{R: onRed, G: onGreen, B: onBlue, A: opaque} }
 
 // sw is one switch: the ids of its parts and the physics of its spring.
 type sw struct {
@@ -48,11 +66,11 @@ func New() (*App, error) {
 
 	app := &App{
 		page:    page,
-		springs: ownframe.NewSprings(page, ownframe.SpringFromDuration(350*time.Millisecond, 0)),
+		springs: ownframe.NewSprings(page, ownframe.SpringFromDuration(periodSoft, 0)),
 		sw: []*sw{
-			{track: "track-wifi", knob: "knob-wifi", cfg: ownframe.SpringFromDuration(350*time.Millisecond, 0)},
-			{track: "track-dark", knob: "knob-dark", cfg: ownframe.SpringFromDuration(450*time.Millisecond, 0.35)},
-			{track: "track-notify", knob: "knob-notify", cfg: ownframe.SpringFromDuration(800*time.Millisecond, 0.5)},
+			{track: "track-wifi", knob: "knob-wifi", cfg: ownframe.SpringFromDuration(periodSoft, 0)},
+			{track: "track-dark", knob: "knob-dark", cfg: ownframe.SpringFromDuration(periodBouncy, bounceMid)},
+			{track: "track-notify", knob: "knob-notify", cfg: ownframe.SpringFromDuration(periodSlow, bounceHigh)},
 		},
 	}
 	page.Handle(ownframe.Handlers{Click: app.click})
@@ -98,7 +116,7 @@ func (a *App) flip(s *sw) {
 	a.springs.Configure(s.track, s.cfg)
 	if s.on {
 		a.springs.Target(s.knob, ownframe.SpringX, knobTravel)
-		a.springs.BackgroundTo(s.track, onColor)
+		a.springs.BackgroundTo(s.track, onColor())
 
 		return
 	}
