@@ -32,7 +32,7 @@ const (
 	// SpringRotate rotates the element, in degrees clockwise, about the center
 	// of its painted box.
 	SpringRotate
-	// SpringWidth changes the element's CSS width by this many pixels from its
+	// SpringWidth changes the element's width by this many pixels from its
 	// laid-out width. Unlike the other channels it is layout, not paint: each
 	// frame it moves, the set asks the page for a one-element relayout, so
 	// siblings reflow. The host must be a SpringLayoutHost.
@@ -49,6 +49,10 @@ const (
 	SpringBackground
 	SpringColor
 	SpringBorder
+	// SpringHeight changes the element's height by this many pixels from its
+	// laid-out height. Like SpringWidth it is layout, not paint, and a width and
+	// a height spring on one element share one relayout per frame.
+	SpringHeight
 
 	channelCount
 )
@@ -74,7 +78,7 @@ func (c Channel) config(cfg motion.SpringConfig) motion.SpringConfig {
 	)
 	if cfg.RestDelta == 0 || cfg.RestSpeed == 0 {
 		delta, speed := unitDelta, unitSpeed
-		if c == SpringX || c == SpringY || c == SpringRotate || c == SpringWidth ||
+		if c == SpringX || c == SpringY || c == SpringRotate || c == SpringWidth || c == SpringHeight ||
 			c == SpringSkewX || c == SpringSkewY {
 			delta, speed = pixelDelta, pixelSpeed
 		}
@@ -97,22 +101,10 @@ type SpringHost interface {
 	WantFrameAt(at time.Time)
 }
 
-// SpringLayoutHost is the optional page surface a SpringWidth channel needs.
-// *page.Page satisfies it. A host without it leaves width springs unapplied.
-type SpringLayoutHost interface {
-	// SetElementWidth lays element id out again at px CSS pixels wide. It
-	// reports false, with no error, when the page cannot apply it yet and the
-	// call should be repeated on the next frame.
-	SetElementWidth(ctx context.Context, id string, px float64) (bool, error)
-}
-
-// widthEpsilon is the width change, in CSS pixels, below which a width spring
-// does not ask for another relayout.
-const widthEpsilon = 0.01
-
 // SpringStats counts the work a SpringSet did, for the benchmark and the
 // tests. Relayouts stays 0 for the paint channels, which only write retained
-// ops; it counts the one-element relayouts a SpringWidth channel caused.
+// ops; it counts the one-element relayouts the SpringWidth and SpringHeight
+// channels caused.
 type SpringStats struct {
 	// Steps is the number of Step calls that advanced at least one spring.
 	Steps int
@@ -120,7 +112,8 @@ type SpringStats struct {
 	// Redraw or relayout replaced the display list.
 	Rebinds int
 	// Relayouts is the number of one-element relayouts the set caused, all of
-	// them from SpringWidth.
+	// them from SpringWidth and SpringHeight. An element with padding or a
+	// border costs one extra relayout the first time, to measure it.
 	Relayouts int
 }
 
@@ -141,11 +134,11 @@ type SpringSet struct {
 
 	d   *page.Display
 	gen uint64
-	// ownGen is the display generation a width relayout of this set produced.
+	// ownGen is the display generation a layout relayout of this set produced.
 	// A generation the set did not produce is a Redraw or patch from outside,
-	// which lays width back at its declared value.
+	// which lays width and height back at their declared values.
 	ownGen uint64
-	// layoutErr is the last width relayout the engine refused.
+	// layoutErr is the last layout relayout the engine refused.
 	layoutErr error
 
 	last    time.Time
@@ -169,7 +162,7 @@ type springElem struct {
 	ops   []*page.DisplayOp
 	base  []mat6
 	alpha []float64
-	// written and writtenAlpha are what the last write put on each op. A width
+	// written and writtenAlpha are what the last write put on each op. A layout
 	// relayout hands back a display whose unchanged ops still carry that pose,
 	// so a rebind compares against them to tell a carried pose from fresh paint
 	// and keeps the declared base instead of reading the pose back as one.
@@ -184,13 +177,10 @@ type springElem struct {
 	tint   [colorKinds]tint
 	colors [colorKinds]colorOps
 
-	// boxW is the element's laid-out width in CSS pixels in the bound display.
-	// baseW is the width before any spring touched it, the origin a SpringWidth
-	// delta is measured from. appliedW is the last width handed to the page and
-	// widthSet says it is valid. widthDirty asks the next step to apply the
-	// current width.
-	boxW, baseW, appliedW float64
-	widthSet, widthDirty  bool
+	// lay is the layout state of the width and height channels, see
+	// spring_layout.go. request is the reused relayout request.
+	lay     [layoutDims]layoutDim
+	request []motion.LayoutOverride
 }
 
 // NewSpringSet returns an empty set over host. cfg is the physics every new
@@ -215,9 +205,7 @@ func (s *SpringSet) SetReducedMotion(on bool) {
 				}
 			}
 			e.dirty, e.pending = true, true
-			if e.used[SpringWidth] {
-				e.widthDirty = true
-			}
+			e.markLayoutDirty()
 		}
 	}
 	s.apply()
@@ -245,8 +233,8 @@ func (s *SpringSet) Paused() bool { return s.paused }
 // rest. fn runs inside Step after the final pose is written. nil removes it.
 func (s *SpringSet) OnSettled(fn func(id string)) { s.settled = fn }
 
-// LayoutError is the last error the page returned for a width relayout, or nil.
-// A width the engine refuses is dropped, not retried, until the next target.
+// LayoutError is the last error the page returned for a layout relayout, or nil.
+// A size the engine refuses is dropped, not retried, until the next target.
 func (s *SpringSet) LayoutError() error { return s.layoutErr }
 
 // Stats returns the counters since the set was created.
@@ -259,7 +247,7 @@ func (s *SpringSet) Active() bool {
 		return false
 	}
 	for _, e := range s.elems {
-		if e.widthDirty && e.used[SpringWidth] {
+		if e.layoutDirty() {
 			return true
 		}
 		if !s.reduced && e.moving() {
@@ -297,8 +285,8 @@ func (s *SpringSet) Target(id string, ch Channel, value float64) bool {
 		e.ch[ch].SetTarget(value)
 	}
 	e.dirty, e.pending = true, true
-	if ch == SpringWidth {
-		e.widthDirty = true
+	if d, ok := ch.layoutDim(); ok {
+		e.lay[d].dirty = true
 		s.layoutErr = nil
 	}
 	s.apply()
@@ -325,8 +313,8 @@ func (s *SpringSet) Jump(id string, ch Channel, value float64) bool {
 	}
 	e.ch[ch].Snap(value)
 	e.dirty = true
-	if ch == SpringWidth {
-		e.widthDirty = true
+	if d, ok := ch.layoutDim(); ok {
+		e.lay[d].dirty = true
 	}
 	s.apply()
 	if !e.moving() && e.atRest() {
@@ -397,7 +385,7 @@ func (s *SpringSet) Cancel(id string) {
 // spring is moving. It allocates nothing in steady state.
 func (s *SpringSet) Step(now time.Time) { s.StepContext(context.Background(), now) }
 
-// StepContext is Step with the context a width relayout runs under. The page
+// StepContext is Step with the context a layout relayout runs under. The page
 // tick passes its own.
 func (s *SpringSet) StepContext(ctx context.Context, now time.Time) {
 	if s.paused || len(s.elems) == 0 {
@@ -417,8 +405,8 @@ func (s *SpringSet) StepContext(ctx context.Context, now time.Time) {
 				e.ch[c].Step(dt)
 				e.dirty = true
 				moved = true
-				if Channel(c) == SpringWidth {
-					e.widthDirty = true
+				if d, ok := Channel(c).layoutDim(); ok {
+					e.lay[d].dirty = true
 				}
 			}
 		}
@@ -440,58 +428,6 @@ func (s *SpringSet) StepContext(ctx context.Context, now time.Time) {
 	s.wake(now)
 }
 
-// layoutPending reports whether a width channel still has a width to apply.
-func (s *SpringSet) layoutPending() bool {
-	for _, e := range s.elems {
-		if e.widthDirty && e.used[SpringWidth] {
-			return true
-		}
-	}
-
-	return false
-}
-
-// applyLayout hands each dirty width to the page as a one-element relayout.
-// The relayout replaces the display, so on success the set rebinds every
-// element to the new one before any pose is written. A width the page cannot
-// apply yet stays dirty and is retried on the next frame.
-func (s *SpringSet) applyLayout(ctx context.Context) {
-	lh, ok := s.host.(SpringLayoutHost)
-	if !ok {
-		return
-	}
-	for _, id := range slices.Clone(s.order) {
-		e := s.elems[id]
-		if e == nil || !e.used[SpringWidth] || !e.widthDirty {
-			continue
-		}
-		w := max(e.baseW+e.ch[SpringWidth].Value(), 0)
-		if e.widthSet && math.Abs(w-e.appliedW) < widthEpsilon {
-			e.widthDirty = false
-
-			continue
-		}
-		applied, err := lh.SetElementWidth(ctx, id, w)
-		if err != nil {
-			// The engine refused this element, for example because it sits
-			// inside an out-of-flow box. Retrying every frame cannot help, so
-			// the width stays where layout put it until the next target.
-			s.layoutErr = err
-			e.widthDirty = false
-
-			continue
-		}
-		if !applied {
-			continue
-		}
-		e.appliedW, e.widthSet, e.widthDirty = w, true, false
-		s.stats.Relayouts++
-		s.d, s.gen = s.host.Display(), s.host.Generation()
-		s.ownGen = s.gen
-		s.rebind(true)
-	}
-}
-
 // wake asks the host for the next frame while any spring moves. A zero now
 // reads the clock only when a request is needed.
 func (s *SpringSet) wake(now time.Time) {
@@ -505,7 +441,7 @@ func (s *SpringSet) wake(now time.Time) {
 }
 
 func (e *springElem) moving() bool {
-	if e.widthDirty && e.used[SpringWidth] {
+	if e.layoutDirty() {
 		return true
 	}
 	for c := range e.ch {
@@ -562,7 +498,9 @@ func (s *SpringSet) element(id string) *springElem {
 	if !s.bind(e) {
 		return nil
 	}
-	e.baseW = e.boxW
+	for i := range e.lay {
+		e.lay[i].base = e.lay[i].box
+	}
 	s.elems[id] = e
 	s.order = append(s.order, id)
 
@@ -588,9 +526,9 @@ func (s *SpringSet) sync() {
 
 // rebind re-resolves every element against the bound display and marks every
 // pose to be written again. own says the display is the one this set's own
-// width relayout produced, so each element's base width is still known. A
-// display from anywhere else is laid out at the declared widths, so the base
-// is read again and any width spring owes a new relayout.
+// layout relayout produced, so each element's base size is still known. A
+// display from anywhere else is laid out at the declared sizes, so the base
+// is read again and any layout spring owes a new relayout.
 func (s *SpringSet) rebind(own bool) {
 	s.stats.Rebinds++
 	var gone []string
@@ -602,9 +540,7 @@ func (s *SpringSet) rebind(own bool) {
 			continue
 		}
 		if !own {
-			e.baseW = e.boxW
-			e.widthSet = false
-			e.widthDirty = e.used[SpringWidth]
+			e.resetLayout()
 		}
 	}
 	for _, id := range gone {
@@ -632,7 +568,7 @@ func (s *SpringSet) bind(e *springElem) bool {
 	if idx < 0 {
 		return false
 	}
-	e.boxW = d.Boxes[idx].W
+	e.lay[0].box, e.lay[1].box = d.Boxes[idx].W, d.Boxes[idx].H
 	e.idx = idx
 	ops := motion.NewIndex(d).Select(d.Boxes[idx], idx, motion.KindSubtree)
 	if len(ops) == 0 {

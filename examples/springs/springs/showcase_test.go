@@ -147,3 +147,28 @@ func TestColorLaneMixesFillTextAndBorderAndRestoresThePicture(t *testing.T) {
 		t.Fatalf("the restored chip is still held: tracked %d, was %d", got, parked)
 	}
 }
+
+func TestHeightLaneGrowsTheBarAndPushesTheFloor(t *testing.T) {
+	a := newApp(t)
+	bar, _ := a.Page().BoxByID("grow")
+	floor, _ := a.Page().BoxByID("floor")
+	click(t, a, "lane-height")
+	tickIdle(t, a)
+	if err := a.Springs().Err(); err != nil {
+		t.Fatalf("the engine refused the height: %v", err)
+	}
+	grown, _ := a.Page().BoxByID("grow")
+	moved, _ := a.Page().BoxByID("floor")
+	if math.Abs(grown.H-(bar.H+heightDelta)) > 0.1 {
+		t.Fatalf("bar is %v tall, want %v", grown.H, bar.H+heightDelta)
+	}
+	if math.Abs(moved.Y-(floor.Y+heightDelta)) > 0.1 {
+		t.Fatalf("floor is at %v, want %v: it did not reflow", moved.Y, floor.Y+heightDelta)
+	}
+	click(t, a, "grow")
+	tickIdle(t, a)
+	back, _ := a.Page().BoxByID("grow")
+	if math.Abs(back.H-bar.H) > 0.1 {
+		t.Fatalf("bar is %v tall after the second click, want %v", back.H, bar.H)
+	}
+}

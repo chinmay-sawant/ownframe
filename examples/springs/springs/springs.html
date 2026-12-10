@@ -8,7 +8,7 @@
   body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; position: relative; overflow: hidden; }
   h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
   p.note { margin: 0; padding: 0 24px 10px; color: #5b554b; font-size: 13px; }
-  .row { display: flex; align-items: center; padding: 2px 24px; height: 30px; }
+  .row { display: flex; align-items: center; padding: 1px 24px; height: 30px; }
   .label { width: 130px; font-size: 14px; }
   .btn { background: #1c1915; color: #fff; padding: 8px 14px; margin-right: 8px; font-size: 13px; }
   .btn.alt { background: #d8d2c6; color: #1c1915; }
@@ -38,6 +38,12 @@
   .lane.flow { display: flex; align-items: center; }
   #stretch { width: 26px; height: 26px; margin-left: 4px; background: #0891b2; flex: none; }
   #tag { width: 10px; height: 26px; margin-left: 4px; background: #1c1915; flex: none; }
+
+  /* The height lane is a column, so the floor under the bar is pushed down as
+     the bar grows. Both stay in normal flow for the same reason as the width lane. */
+  .lane.col { display: flex; flex-direction: column; }
+  #grow { width: 120px; height: 8px; margin: 1px 0 0 4px; background: #4d7c0f; flex: none; }
+  #floor { width: 120px; height: 4px; margin-left: 4px; background: #1c1915; flex: none; }
   #combo { background: #be185d; width: 40px; height: 20px; top: 5px; }
 
   /* Skew shears the bar about its center. Color mixes the chip's own fill, text
@@ -170,6 +176,10 @@
   <div class="row">
     <div class="label">Width</div>
     <div id="lane-width" class="lane flow"><div id="stretch"></div><div id="tag"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Height</div>
+    <div id="lane-height" class="lane col"><div id="grow"></div><div id="floor"></div></div>
   </div>
   <div class="row">
     <div class="label">Skew</div>

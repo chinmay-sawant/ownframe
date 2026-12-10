@@ -124,7 +124,7 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 			return err
 		}
 
-		return restampTick(p, ctx, gen)
+		return restampTick(p, ctx, gen, hooks)
 	}
 
 	p.tickMutated.Store(false)
@@ -147,7 +147,7 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 	mutated := p.tickMutated.Load() || p.Generation() != gen || p.dirty.Full || len(p.dirty.Rects) > 0 || p.tickSnap != nil
 	if !mutated {
 		if p.restampRedraw {
-			return restampTick(p, ctx, gen)
+			return restampTick(p, ctx, gen, hooks)
 		}
 
 		return blinkErr
@@ -166,14 +166,21 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 		return blinkErr
 	}
 
-	return restampTick(p, ctx, gen)
+	return restampTick(p, ctx, gen, hooks)
 }
 
 // restampTick applies the 3D re-projection requests of the sample stepMotion
 // just took, then performs the one redraw that turns retained layout state on
 // when the pass needed it. Both replace the display the tick started with, so
 // the tick is marked dirty even when the callback changed nothing.
-func restampTick(p *Page, ctx context.Context, gen uint64) error {
+//
+// The redraw lays the page out at its declared state, which undoes what the
+// tick hooks wrote this tick, such as a spring pose. The hooks run again right
+// after it, so the frame this tick presents shows what they intend instead of
+// the declared page for one frame. A hook must therefore tolerate a second call
+// in the same tick; the spring set does, because a repeated step has no elapsed
+// time to advance.
+func restampTick(p *Page, ctx context.Context, gen uint64, hooks []tickHook) error {
 	restampMotion(p, ctx)
 	if p.restampRedraw {
 		// The debt stays set through the redraw: the bind that queued it
@@ -183,6 +190,9 @@ func restampTick(p *Page, ctx context.Context, gen uint64) error {
 			return err
 		}
 		p.restampRedraw = false
+		for _, h := range hooks {
+			h.fn(ctx)
+		}
 	}
 	flagTickDirty(p, gen)
 

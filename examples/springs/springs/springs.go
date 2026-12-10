@@ -109,7 +109,7 @@ func (a *App) click(_ context.Context, box ownframe.Box) error {
 	case "lane-soft", "lane-bouncy", "ball-soft", "ball-bouncy":
 		a.moveBalls(!a.ballsRight)
 	case "lane-slide", "slide", "lane-width", "stretch", "lane-spin", "spin", "lane-pop", "pop", "lane-fade", "ghost", "lane-combo", "combo",
-		"lane-lean", "lean", "lane-tint", "tint":
+		"lane-lean", "lean", "lane-tint", "tint", "lane-height", "grow":
 		a.toggleShowcase(box.ID)
 	case "css-lane-move", "css-move", "css-lane-spin", "css-spin", "css-lane-pop", "css-pop",
 		"css-lane-fade", "css-fade", "css-lane-combo", "css-combo", "css-lane-color", "css-color",
