@@ -13,32 +13,44 @@ import (
 // them in the last one. A click toggles the element between its two poses, and
 // a click while it is moving retargets it from the speed it has.
 const (
-	slideTravelX  = 250 // CSS pixels the Translate lane moves right
-	slideTravelY  = 30  // and down, to the far corner of its taller lane
-	slideBounce   = 0.5
-	showcaseSlide = 600 * time.Millisecond
-	widthDelta    = 190 // CSS pixels the Width lane's bar grows by
-	widthBounce   = 0.4
-	showcaseWidth = 650 * time.Millisecond
-	spinDegrees   = 135  // rotation of the Rotate lane
-	popScale      = 1.7  // scale of the Scale lane
-	ghostOpacity  = 0.15 // opacity of the Opacity lane
-	comboTravel   = 225  // CSS pixels the combined element moves
-	comboDegrees  = 90   // rotation of the combined element
-	comboScale    = 1.4  // scale of the combined element
-	comboOpacity  = 0.55 // opacity of the combined element
-	showcaseSpin  = 650 * time.Millisecond
-	showcasePop   = 450 * time.Millisecond
-	showcaseGhost = 500 * time.Millisecond
-	showcaseCombo = 800 * time.Millisecond
-	heightDelta   = 16 // CSS pixels the Height lane's bar grows by
-	heightBounce  = 0.4
-	showcaseGrow  = 650 * time.Millisecond
-	leanDegrees   = 35 // skew of the Skew lane
-	leanBounce    = 0.5
-	showcaseLean  = 600 * time.Millisecond
-	tintBounce    = 0.3
-	showcaseTint  = 600 * time.Millisecond
+	slideTravelX     = 250 // CSS pixels the Translate lane moves right
+	slideTravelY     = 30  // and down, to the far corner of its taller lane
+	slideBounce      = 0.5
+	showcaseSlide    = 600 * time.Millisecond
+	widthDelta       = 190 // CSS pixels the Width lane's bar grows by
+	widthBounce      = 0.4
+	showcaseWidth    = 650 * time.Millisecond
+	spinDegrees      = 135  // rotation of the Rotate lane
+	popScale         = 1.7  // scale of the Scale lane
+	ghostOpacity     = 0.15 // opacity of the Opacity lane
+	comboTravel      = 225  // CSS pixels the combined element moves
+	comboDegrees     = 90   // rotation of the combined element
+	comboScale       = 1.4  // scale of the combined element
+	comboOpacity     = 0.55 // opacity of the combined element
+	showcaseSpin     = 650 * time.Millisecond
+	showcasePop      = 450 * time.Millisecond
+	showcaseGhost    = 500 * time.Millisecond
+	showcaseCombo    = 800 * time.Millisecond
+	heightDelta      = 16 // CSS pixels the Height lane's bar grows by
+	heightBounce     = 0.4
+	showcaseGrow     = 650 * time.Millisecond
+	leanDegrees      = 35 // skew of the Skew lane
+	leanBounce       = 0.5
+	showcaseLean     = 600 * time.Millisecond
+	tintBounce       = 0.3
+	showcaseTint     = 600 * time.Millisecond
+	marginDelta      = 50 // CSS pixels the Margin lane's bar moves by
+	marginBounce     = 0.4
+	showcaseGap      = 650 * time.Millisecond
+	paddingDelta     = 20 // CSS pixels of padding added at each side of the Padding lane's box
+	paddingBounce    = 0.4
+	showcasePad      = 650 * time.Millisecond
+	sibADelta        = 30 // CSS pixels the Siblings lane's two bars grow by
+	sibBDelta        = 20
+	sibBounce        = 0.4
+	showcaseSib      = 650 * time.Millisecond
+	gradientBounce   = 0.3
+	showcaseGradient = 600 * time.Millisecond
 
 	spinBounce  = 0.45
 	popBounce   = 0.6
@@ -64,6 +76,14 @@ func showcaseElement(clicked string) string {
 		return "combo"
 	case "lane-height", "grow":
 		return "grow"
+	case "lane-margin", "shift":
+		return "shift"
+	case "lane-padding", "pad":
+		return "pad"
+	case "lane-siblings", "sib-a", "sib-b":
+		return "sib"
+	case "lane-gradient", "gradient":
+		return "gradient"
 	case "lane-lean", "lean":
 		return "lean"
 	case "lane-tint", "tint":
@@ -75,7 +95,7 @@ func showcaseElement(clicked string) string {
 
 // Lanes are the showcase lanes Play accepts, in page order.
 func Lanes() []string {
-	return []string{"slide", "spin", "pop", "fade", "combo", "width", "height", "lean", "tint"}
+	return []string{"slide", "spin", "pop", "fade", "combo", "width", "height", "lean", "tint", "margin", "padding", "siblings", "gradient"}
 }
 
 // Play clicks the named showcase lanes, as if the lane had been clicked once,
@@ -126,6 +146,20 @@ func (a *App) toggleShowcase(clicked string) {
 		a.springs.SkewTo(id, pick(on, leanDegrees, 0), 0)
 	case "tint":
 		a.tintTo(id, on)
+	case "shift":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGap, marginBounce))
+		a.springs.MarginTo(id, 0, 0, 0, pick(on, marginDelta, 0))
+	case "pad":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcasePad, paddingBounce))
+		a.springs.PaddingTo(id, 0, pick(on, paddingDelta, 0), 0, pick(on, paddingDelta, 0))
+	case "sib":
+		// Two sprung siblings in one container: the page relays both out in one pass.
+		a.springs.Configure("sib-a", ownframe.SpringFromDuration(showcaseSib, sibBounce))
+		a.springs.Configure("sib-b", ownframe.SpringFromDuration(showcaseSib, sibBounce))
+		a.springs.WidthTo("sib-a", pick(on, sibADelta, 0))
+		a.springs.WidthTo("sib-b", pick(on, sibBDelta, 0))
+	case "gradient":
+		a.gradientTo(id, on)
 	case "combo":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseCombo, comboBounce))
 		a.springs.MoveTo(id, pick(on, comboTravel, 0), 0)
@@ -164,6 +198,20 @@ func (a *App) tintTo(id string, on bool) {
 	a.springs.TextColorTo(id, ink)
 	a.springs.BorderColorTo(id, border)
 }
+
+// The Gradient lane's text is painted with a gradient. Its color spring
+// cross-fades the painted gradient toward a pink and back.
+func (a *App) gradientTo(id string, on bool) {
+	a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGradient, gradientBounce))
+	if !on {
+		a.springs.RestoreColors(id)
+
+		return
+	}
+	a.springs.TextColorTo(id, color.RGBA{R: gradientR, G: gradientG, B: gradientB, A: opaque})
+}
+
+const gradientR, gradientG, gradientB = 0xbe, 0x18, 0x5d // pink
 
 func pick(on bool, whenOn, whenOff float64) float64 {
 	if on {

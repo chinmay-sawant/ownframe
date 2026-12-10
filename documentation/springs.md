@@ -30,6 +30,10 @@ The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
 sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
 element that moves, turns, scales and fades at once, then width, height, skew and color.
+Four narrower lanes at the right of the All together, Width, Height and Color
+rows show the springs that need the engine's box spacing, one relayout for several
+elements, or a gradient on text: Siblings (two sprung bars in one container),
+Margin, Padding and Gradient (text painted with `fill-image`, mixed toward pink).
 Click a lane, then click it again while it is moving. Below a
 horizontal rule the same properties repeat with plain CSS `@keyframes` (skew
 as `skewX`, the same 35 degrees as the spring lane, and a `cubic-bezier` overshoot
@@ -42,7 +46,8 @@ does not tick, so it shows their committed frame without motion.
 
 For a picture or frame-rate run with no input, `-move` starts the two balls and
 `-play lean,tint` starts the named showcase lanes (`slide`, `spin`, `pop`, `fade`,
-`combo`, `width`, `height`, `lean`, `tint`) as if each had been clicked once. With
+`combo`, `width`, `height`, `lean`, `tint`, `margin`, `padding`, `siblings`,
+`gradient`) as if each had been clicked once. With
 `-tags ownframe_debug` and `-debug-addr`, `/debug/frame.png` and `/debug/state`
 then show the motion and the relayout counts from a script.
 
@@ -363,7 +368,7 @@ springs.RestoreColors("chip")
 
 A spring can drive any property that boils down to a number written onto
 retained paint. Eight do today: the two translations, scale, opacity, rotation,
-two skews and the three color mixes. Width and height are a ninth and a tenth, through a relayout. CSS has far more properties than that, and they fall into groups with
+two skews and the three color mixes. Width, height, and the four sides of margin and of padding go through a relayout instead. CSS has far more properties than that, and they fall into groups with
 different answers:
 
 | Group | Examples | Spring? |
@@ -371,7 +376,8 @@ different answers:
 | Paint numbers on retained ops | the channels above | Yes, one channel each, cheap |
 | Colors | `background-color`, `color`, border colors | Yes: `SpringBackground`, `SpringColor`, `SpringBorder` (see [Colors](#colors)) |
 | Layout | `width`, `height` | Yes, `SpringWidth` and `SpringHeight`, at the cost of one relayout per frame, shared by every sprung element (see [Width and height](#width-and-height)) |
-| Layout | `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
+| Layout | `margin`, `padding` | Yes, one channel per side (see [Margin and padding](#margin-and-padding)), in the same relayout |
+| Layout | `top`, `left`, `font-size` | Same mechanism, so possible; not built |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
 | Engine-deferred | `filter`, `clip-path`, shadows, radii | No: the engine cannot repaint them from retained ops yet |
 

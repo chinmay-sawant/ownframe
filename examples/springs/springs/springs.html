@@ -46,6 +46,21 @@
   #floor { width: 120px; height: 4px; margin-left: 4px; background: #1c1915; flex: none; }
   #combo { background: #be185d; width: 40px; height: 20px; top: 5px; }
 
+  /* A second, narrower lane sits at the right of four rows. They hold the
+     springs that need the engine's box spacing, one relayout for several
+     elements, or a gradient on text. Margin, padding and siblings are layout
+     springs, so their elements stay in normal flow like the width lane. */
+  .label2 { width: 56px; margin-left: 12px; font-size: 12px; }
+  .lane2 { width: 112px; height: 30px; background: #e7e2d8; position: relative; }
+  .lane2.flow { display: flex; align-items: center; }
+  #shift { width: 22px; height: 22px; margin-left: 4px; background: #b45309; flex: none; }
+  #shift-tag { width: 8px; height: 22px; margin-left: 4px; background: #1c1915; flex: none; }
+  #pad { width: 14px; height: 22px; margin-left: 4px; background: #15803d; flex: none; }
+  #pad-tag { width: 8px; height: 22px; margin-left: 4px; background: #1c1915; flex: none; }
+  #sib-a { width: 16px; height: 22px; margin-left: 4px; background: #7c3aed; flex: none; }
+  #sib-b { width: 16px; height: 22px; margin-left: 4px; background: #db2777; flex: none; }
+  #gradient { margin: 5px 0 0 6px; font-size: 14px; font-weight: bold; color: #1c1915; fill-image: linear-gradient(90deg, #ef4444, #2563eb); }
+
   /* Skew shears the bar about its center. Color mixes the chip's own fill, text
      and border toward a tint; each is its own spring and none relayouts. */
   #lean { background: #0369a1; width: 44px; height: 20px; top: 5px; }
@@ -189,14 +204,20 @@
   <div class="row">
     <div class="label">All together</div>
     <div id="lane-combo" class="lane"><div id="combo" class="ball"></div></div>
+    <div class="label2">Siblings</div>
+    <div id="lane-siblings" class="lane2 flow"><div id="sib-a"></div><div id="sib-b"></div></div>
   </div>
   <div class="row">
     <div class="label">Width</div>
     <div id="lane-width" class="lane flow"><div id="stretch"></div><div id="tag"></div></div>
+    <div class="label2">Margin</div>
+    <div id="lane-margin" class="lane2 flow"><div id="shift"></div><div id="shift-tag"></div></div>
   </div>
   <div class="row">
     <div class="label">Height</div>
     <div id="lane-height" class="lane col"><div id="grow"></div><div id="floor"></div></div>
+    <div class="label2">Padding</div>
+    <div id="lane-padding" class="lane2 flow"><div id="pad"></div><div id="pad-tag"></div></div>
   </div>
   <div class="row">
     <div class="label">Skew</div>
@@ -205,6 +226,8 @@
   <div class="row">
     <div class="label">Color</div>
     <div id="lane-tint" class="lane"><div id="tint" class="ball">Color</div></div>
+    <div class="label2">Gradient</div>
+    <div id="lane-gradient" class="lane2"><div id="gradient">Gradient</div></div>
   </div>
 
   <hr class="rule">
