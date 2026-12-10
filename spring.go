@@ -87,16 +87,18 @@ const (
 	SpringHeight SpringProperty = SpringProperty(frame.SpringHeight)
 )
 
-// SpringStats counts the work Springs did. Relayouts is the number of
-// one-element relayouts springs caused. It stays 0 unless a SpringWidth or
-// SpringHeight is used: every other property writes only retained paint.
+// SpringStats counts the work Springs did. Relayouts is the number of engine
+// relayouts springs caused: one per frame however many elements moved. It stays
+// 0 unless a SpringWidth or SpringHeight is used: every other property writes
+// only retained paint.
 type SpringStats struct {
 	// Steps is the number of frames that advanced at least one spring.
 	Steps int
 	// Rebinds is the number of times springs re-resolved an element's paint
 	// after a Redraw or resize replaced the display list.
 	Rebinds int
-	// Relayouts is the number of one-element relayouts springs caused.
+	// Relayouts is the number of engine relayouts springs caused. All elements
+	// whose width or height is sprung go through one relayout per frame.
 	Relayouts int
 }
 
@@ -283,7 +285,8 @@ func (s *Springs) Configure(id string, cfg SpringConfig) bool {
 // Err is the last error the page returned for a width or height relayout, or
 // nil. The engine cannot relayout an element that sits inside an out-of-flow
 // (absolute or fixed) box; a refused size is dropped, not retried, until the
-// next target.
+// next target. Layout springs on several elements of one container are not an
+// error: they hold their sizes together.
 func (s *Springs) Err() error {
 	if s == nil || s.set == nil {
 		return nil

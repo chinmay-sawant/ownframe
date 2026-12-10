@@ -2,9 +2,7 @@ package frame
 
 import (
 	"context"
-	"errors"
 	"math"
-	"slices"
 	"strconv"
 
 	"github.com/chinmay-sawant/ownframe/internal/motion"
@@ -36,12 +34,6 @@ func (c Channel) layoutDim() (int, bool) {
 	return 0, false
 }
 
-// errSharedContainer is what Err reports when layout springs on two elements
-// share a containing block. The engine relays out one element per call and starts
-// from the declared page, so a relayout of one element puts the other back at its
-// declared size; only the last one laid out holds.
-var errSharedContainer = errors.New("springs: layout springs on two elements in one container cannot both hold their size")
-
 // layoutDim is the layout state of one dimension of one element.
 type layoutDim struct {
 	// box is the element's border-box size in CSS pixels in the bound display.
@@ -59,21 +51,23 @@ type layoutDim struct {
 	applied, next float64
 	set, dirty    bool
 	calibrated    bool
-	// held is the box size measured right after this element's own relayout. A
-	// later display that disagrees means another element's relayout put it back.
-	held float64
 }
 
 // SpringLayoutHost is the optional page surface layout channels need.
 // *page.Page satisfies it. A host without it leaves width and height springs
 // unapplied.
 type SpringLayoutHost interface {
-	// SetElementOverrides lays element id out again with the given layout
-	// property values applied to its cascade. The engine keeps none of them
-	// between calls, so every call carries every layout property the set is
-	// driving on that element. It reports false, with no error, when the page
-	// cannot apply it yet and the call should be repeated on the next frame.
-	SetElementOverrides(ctx context.Context, id string, overrides []motion.LayoutOverride) (bool, error)
+	// SetElementsOverrides lays the requested elements out again in one engine
+	// pass with each one's layout property values applied to its cascade. The
+	// engine keeps none of them between calls, so every call carries every
+	// layout property of every element whose size the set still holds: an
+	// element left out goes back to its declared size.
+	//
+	// It reports false, with no error, when the page cannot apply it yet and the
+	// call should be repeated on the next frame. On an error it still reports
+	// true when the page adopted a display, which happens when the engine had
+	// patched some containing blocks before one failed.
+	SetElementsOverrides(ctx context.Context, requests []motion.LayoutRequest) (bool, error)
 }
 
 // layoutDirty reports whether a layout channel still has a size to apply.
@@ -118,58 +112,105 @@ func (s *SpringSet) layoutPending() bool {
 	return false
 }
 
-// applyLayout hands each element with a dirty layout channel to the page as one
-// one-element relayout. The relayout replaces the display, so on success the
-// set rebinds every element to the new one before any pose is written. A size
-// the page cannot apply yet stays dirty and is retried on the next frame.
+// applyLayout hands the layout sizes of this frame to the page as one relayout.
+// The batch is every element with a dirty size plus every element whose earlier
+// size the page still holds, because the engine starts from the declared page
+// and keeps no override between calls: leaving a settled sibling out would put
+// it back at its declared size. The relayout replaces the display, so on success
+// the set rebinds every element to the new one before any pose is written. A
+// size the page cannot apply yet stays dirty and is retried on the next frame.
+//
+// A second pass runs only right after the first relayout of a calibration found
+// padding or border the first size did not account for, before any frame is
+// drawn, so the wrong size is never painted. Stats().Relayouts counts passes, one
+// per call to the page, not one per element.
 func (s *SpringSet) applyLayout(ctx context.Context) {
 	lh, ok := s.host.(SpringLayoutHost)
 	if !ok {
 		return
 	}
-	for _, id := range slices.Clone(s.order) {
-		if e := s.elems[id]; e != nil && e.layoutDirty() {
-			s.layoutElement(ctx, lh, e)
-		}
-	}
-}
-
-// layoutElement relays one element out. A second pass runs only right after the
-// first relayout of a calibration found padding or border the first size did not
-// account for, before any frame is drawn, so the wrong size is never painted.
-func (s *SpringSet) layoutElement(ctx context.Context, lh SpringLayoutHost, e *springElem) {
 	const passes = 2
 	for range passes {
-		overrides, changed := e.overrides()
-		if !changed {
-			e.clearLayoutDirty()
-
+		if !s.layoutBatch() {
 			return
 		}
-		applied, err := lh.SetElementOverrides(ctx, e.id, overrides)
+		applied, err := lh.SetElementsOverrides(ctx, s.requests)
 		if err != nil {
-			// The engine refused this element, for example because it sits
-			// inside an out-of-flow box. Retrying every frame cannot help, so
-			// the size stays where layout put it until the next target.
+			// The engine refused the batch, for example because an element sits
+			// inside an out-of-flow box. Retrying every frame cannot help, so the
+			// sizes stay where layout put them until the next target. The page
+			// may hold only some of them, so none is assumed applied.
 			s.layoutErr = err
-			e.clearLayoutDirty()
+			for _, e := range s.batch {
+				e.forgetLayout()
+			}
+			if applied {
+				s.adoptLayout()
+			}
 
 			return
 		}
 		if !applied {
 			return
 		}
-		e.commitLayout()
+		for _, e := range s.batch {
+			e.commitLayout()
+		}
 		s.stats.Relayouts++
-		s.d, s.gen = s.host.Display(), s.host.Generation()
-		s.ownGen = s.gen
-		s.rebind(true)
-		e.hold()
-		s.noteSharedContainer(e)
-		if !e.calibrate() {
+		s.adoptLayout()
+		again := false
+		for _, e := range s.batch {
+			again = e.calibrate() || again
+		}
+		if !again {
 			return
 		}
 	}
+}
+
+// adoptLayout binds the set to the display its own relayout produced.
+func (s *SpringSet) adoptLayout() {
+	s.d, s.gen = s.host.Display(), s.host.Generation()
+	s.ownGen = s.gen
+	s.rebind(true)
+}
+
+// layoutBatch fills s.batch and s.requests with the elements one relayout must
+// carry, and reports whether any of them has a size that moved. It reports false
+// when nothing moved, and then clears the pending sizes: there is nothing to send.
+func (s *SpringSet) layoutBatch() bool {
+	s.batch, s.requests = s.batch[:0], s.requests[:0]
+	moved := false
+	for _, id := range s.order {
+		e := s.elems[id]
+		if e == nil {
+			continue
+		}
+		var overrides []motion.LayoutOverride
+		switch {
+		case e.layoutDirty():
+			var changed bool
+			overrides, changed = e.overrides()
+			moved = moved || changed
+			if !changed {
+				e.clearLayoutDirty()
+				if !e.layoutHeld() {
+					continue
+				}
+			}
+		case e.layoutHeld():
+			overrides, _ = e.overrides()
+		default:
+			continue
+		}
+		s.batch = append(s.batch, e)
+		s.requests = append(s.requests, motion.LayoutRequest{ElementID: e.id, Overrides: overrides})
+	}
+	if !moved {
+		s.batch, s.requests = s.batch[:0], s.requests[:0]
+	}
+
+	return moved
 }
 
 // overrides builds the one relayout request for e: every layout channel in use
@@ -212,33 +253,24 @@ func (e *springElem) clearLayoutDirty() {
 	}
 }
 
-// hold records the sizes the element measured after its own relayout.
-func (e *springElem) hold() {
+// layoutHeld reports whether the page holds a size this element's layout springs
+// applied. The engine keeps no override between calls, so every later relayout
+// must send it again or the element goes back to its declared size.
+func (e *springElem) layoutHeld() bool {
 	for i := range e.lay {
-		e.lay[i].held = e.lay[i].box
+		if e.used[layoutChannel(i)] && e.lay[i].set {
+			return true
+		}
 	}
+
+	return false
 }
 
-// noteSharedContainer reports another element whose laid-out size changed under
-// the relayout of x: its override did not survive, so the two share a containing
-// block. The size is recorded so the report is made once, not every frame.
-func (s *SpringSet) noteSharedContainer(x *springElem) {
-	for _, id := range s.order {
-		e := s.elems[id]
-		if e == nil || e == x {
-			continue
-		}
-		for i := range e.lay {
-			d := &e.lay[i]
-			if e.used[layoutChannel(i)] && d.set && math.Abs(d.box-d.held) >= layoutEpsilon {
-				s.layoutErr = errSharedContainer
-				d.held = d.box
-				// The page put this size back, so what was applied no longer
-				// holds: a later target must send it again even when it equals
-				// the one sent before.
-				d.set = false
-			}
-		}
+// forgetLayout says the page may no longer hold what was applied, after a
+// relayout that failed part way: the next target sends every size again.
+func (e *springElem) forgetLayout() {
+	for i := range e.lay {
+		e.lay[i].dirty, e.lay[i].set = false, false
 	}
 }
 

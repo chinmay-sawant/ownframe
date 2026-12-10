@@ -374,13 +374,59 @@ func applyLayoutRequest(p *Page, ctx context.Context, request motion.LayoutReque
 	return nil
 }
 
+// applyLayoutRequests relayouts several elements in one engine pass, each with
+// its sampled properties, and adopts the result. The engine applies every
+// override to the cascade together, so elements that share a containing block
+// all keep their size. adopted reports whether the page now draws a new display.
+// It is true with a non-nil error when the engine patched some blocks before one
+// failed: the page keeps the patched display so it never draws a stale one.
+func applyLayoutRequests(p *Page, ctx context.Context, requests []motion.LayoutRequest) (adopted bool, err error) {
+	var overrides []layout.Override
+	for i := range requests {
+		if requests[i].ElementID == "" {
+			continue
+		}
+		for _, o := range requests[i].Overrides {
+			overrides = append(overrides, layout.Override{
+				ElementID: requests[i].ElementID,
+				Property:  o.Property,
+				Value:     o.Value,
+			})
+		}
+	}
+	if len(overrides) == 0 {
+		return false, nil
+	}
+
+	d, err := render.RelayoutElementsWithOverrides(
+		ctx,
+		p.cache.Styled(),
+		p.draw.Display,
+		overrides,
+		layout.Options{Images: renderState(p).Images, RetainState: true},
+	)
+	if d != nil {
+		adopted = adoptLayoutDisplay(p, d)
+	}
+	if err != nil {
+		return adopted, fmt.Errorf("motion: relayout %d elements: %w", len(requests), err)
+	}
+
+	return true, nil
+}
+
 // adoptLayout installs the relaid-out display and rebinds every player. The
 // rebind keeps each player's clock, so the element that just relaid out does
 // not restart its own animation and its neighbours keep their phases. Damage
 // comes from the display diff inside adoptSpliced: a width change moves the
 // siblings outside the patched element's own box.
 func adoptLayout(p *Page, patch *layout.ElementPatch) bool {
-	d := patch.Display
+	return adoptLayoutDisplay(p, patch.Display)
+}
+
+// adoptLayoutDisplay is adoptLayout for a display that did not come from an
+// element patch, such as the one a multi-element relayout returns.
+func adoptLayoutDisplay(p *Page, d *layout.Display) bool {
 	if d == nil || d == p.draw.Display {
 		return false
 	}
