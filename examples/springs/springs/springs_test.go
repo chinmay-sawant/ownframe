@@ -189,7 +189,7 @@ func TestReducedMotionButtonSnaps(t *testing.T) {
 var controlIDs = []string{
 	"track", "open-drawer", "open-sheet", "reduce", "left", "right",
 	"lane-soft", "lane-bouncy", "lane-slide", "lane-width", "lane-spin", "lane-pop", "lane-fade", "lane-combo",
-	"lane-lean", "lane-tint", "lane-height",
+	"lane-lean", "lane-tint", "lane-height", "lane-margin", "lane-padding", "lane-siblings", "lane-gradient",
 	"css-lane-move", "css-lane-spin", "css-lane-pop", "css-lane-fade", "css-lane-combo",
 	"css-lane-lean", "css-lane-bounce", "css-lane-color", "css-lane-tcolor", "css-lane-width",
 }
