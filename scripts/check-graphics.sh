@@ -80,6 +80,7 @@ run_test ./internal/replay TestGPUTextFillTransformed
 run_test ./internal/replay TestGPUTextFillCache
 run_test ./internal/replay TestGPUTextFillPerspective
 run_test ./internal/replay TestGPUTextFillVertical
+run_test ./internal/replay TestGPUTextFillTint
 run_test ./internal/replay TestGPUTextStrokeAlpha
 run_test ./internal/replay TestGPURectBatchParity
 run_test ./internal/replay TestGPUTieEdgesMatchLegacyFill

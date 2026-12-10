@@ -144,6 +144,16 @@ scale and opacity. A spring with zero damping never settles.
   springs. See "Other properties" below. Width and height are the layout
   channels; their limits are in [Width and height](#width-and-height).
 - Overshoot past 1 is clamped for opacity, not for scale.
+- Gradient and image text is recolored by a cross-fade toward the tint, not by
+  rewriting gradient stops, so a mid-spring frame is the gradient washed toward
+  the tint. Only the glyph fill is mixed: the `-webkit-text-stroke` outline
+  image (`stroke-image`) keeps its paint, and `BorderColorTo` does not reach it.
+  A tinted run skips the composed-run cache and paints through the scratch
+  images each frame, which costs more than the flat path; the cache serves it
+  again at mix 0.
+- Gradient and image text needs a blinkless release that carries
+  `Op.SetTextFillTint` and `Op.TextFillTint`. Until `go.mod` pins one, this
+  tree builds only against that engine change.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
@@ -234,11 +244,20 @@ springs.RestoreColors("chip")
   its position and velocity. A retarget in the middle of that blend starts from
   the tint in force. With the mix at 0 the tint is not visible, so it changes
   at once. Reduced motion snaps both.
-- Text painted with a gradient or an image keeps that paint; only its flat
-  fallback color changes. The engine hands the display list that paint as an
+- Text painted with a gradient or an image (`fill-image`) mixes too, with a
+  different mechanism. The engine hands the display list that paint as an
   already rendered image attached to the text run, with no gradient stops to
-  mix, so a spring cannot recolor it without engine support. A redraw puts the declared colors back and the next
-  tick applies the mix again, the same rule as the paint properties.
+  mix, so the spring does not touch the image. It writes the mix and the tint
+  color on the run (`SetTextFillTint`), and the painter mixes the image toward
+  that color as it draws, on the screen path and on the software path. At mix 0
+  the run paints its gradient as laid out, and at mix 1 every glyph pixel is the
+  tint, each keeping the image's own alpha. The mix is a plain cross-fade of the
+  painted pixel and the tint, so the middle of a spring is a blend of the
+  gradient and the tint, not a recolored gradient. The flat color of the run
+  mixes as well, and a text run with no gradient is unchanged. This needs a
+  blinkless that carries `SetTextFillTint`; see Limits above.
+- A redraw puts the declared colors back and the next tick applies the mix
+  again, the same rule as the paint properties.
 - Colors cost the same as a paint spring: no relayout, one damage box per step.
 
 ## Other properties
