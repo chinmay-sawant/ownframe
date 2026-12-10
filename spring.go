@@ -221,7 +221,8 @@ func (s *Springs) BackgroundTo(id string, c color.Color) bool {
 }
 
 // TextColorTo springs the element's own text color to c, with the same rules
-// as BackgroundTo. Text painted with a gradient or an image keeps that paint.
+// as BackgroundTo. Text painted with a gradient or an image cross-fades toward
+// c, and its stroke image keeps its paint (documentation/springs.md).
 func (s *Springs) TextColorTo(id string, c color.Color) bool {
 	return s.colorTo(id, SpringColor, c)
 }

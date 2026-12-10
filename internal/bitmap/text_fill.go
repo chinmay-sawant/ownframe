@@ -51,7 +51,7 @@ func paintGradientText(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, c
 	if hasStroke {
 		mask := image.NewNRGBA(rect)
 		paintTextStroke(mask, op, face, content, x, y)
-		applyTextGradient(dst, mask, &stroke)
+		applyTextGradient(dst, mask, &stroke, textTint{})
 	} else {
 		paintTextStroke(dst, op, face, content, x, y)
 	}
@@ -59,7 +59,7 @@ func paintGradientText(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, c
 	if hasFill {
 		mask := image.NewNRGBA(rect)
 		paintTextFill(mask, op, face, content, x, y)
-		applyTextGradient(dst, mask, &fill)
+		applyTextGradient(dst, mask, &fill, newTextTint(op))
 
 		return true
 	}
@@ -69,9 +69,33 @@ func paintGradientText(dst *image.NRGBA, op *layout.DisplayOp, face font.Face, c
 	return true
 }
 
+// textTint is the recolor a host asked for on a run's gradient fill
+// (Op.SetTextFillTint): the color as 0..255 channels and the mix 0..1. A zero
+// mix leaves the gradient as laid out.
+type textTint struct {
+	r, g, b, mix float64
+}
+
+func newTextTint(op *layout.DisplayOp) textTint {
+	r, g, b, mix := op.TextFillTint()
+
+	return textTint{r: r * channelMax, g: g * channelMax, b: b * channelMax, mix: mix}
+}
+
+// apply mixes one non-premultiplied pixel toward the tint, keeping its alpha.
+// Mixing the straight color by m equals mixing the premultiplied color by m,
+// so a gradient with transparent stops fades its tint with it.
+func (t textTint) apply(pix []uint8) {
+	keep := 1 - t.mix
+	pix[0] = uint8(math.Round(float64(pix[0])*keep + t.r*t.mix))
+	pix[1] = uint8(math.Round(float64(pix[1])*keep + t.g*t.mix))
+	pix[2] = uint8(math.Round(float64(pix[2])*keep + t.b*t.mix))
+}
+
 // applyTextGradient composites the gradient over dst where mask has ink. The
-// gradient op holds canvas points; a bitmap page has no scroll offset.
-func applyTextGradient(dst, mask *image.NRGBA, gradient *layout.DisplayOp) {
+// gradient op holds canvas points; a bitmap page has no scroll offset. A tint
+// with a mix above zero recolors the gradient before the mask is applied.
+func applyTextGradient(dst, mask *image.NRGBA, gradient *layout.DisplayOp, tint textTint) {
 	rect := mask.Bounds()
 
 	src, _, skip, err := masking.DecodeImage(gradient)
@@ -95,6 +119,10 @@ func applyTextGradient(dst, mask *image.NRGBA, gradient *layout.DisplayOp) {
 	// The mask carries the run alpha (opacity and antialiasing); keep the
 	// gradient color and scale only its alpha.
 	for i := 0; i+3 < len(painted.Pix) && i+3 < len(mask.Pix); i += 4 {
+		if tint.mix > 0 {
+			tint.apply(painted.Pix[i : i+3])
+		}
+
 		painted.Pix[i+3] = uint8(uint32(painted.Pix[i+3]) * uint32(mask.Pix[i+3]) / channelMax & channelMax)
 	}
 
