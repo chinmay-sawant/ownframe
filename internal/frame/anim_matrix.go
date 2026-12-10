@@ -39,3 +39,15 @@ func (m mat6) mul(n mat6) mat6 {
 		m[1]*n[4] + m[3]*n[5] + m[5],
 	}
 }
+
+// maxSkewDeg keeps a skew away from 90 degrees, where the shear is unbounded.
+const maxSkewDeg = 89
+
+// skewAbout shears by ax degrees along x and ay degrees along y around
+// (cx, cy). Angles are clamped to +/-maxSkewDeg.
+func skewAbout(ax, ay, cx, cy float64) mat6 {
+	tx := math.Tan(max(-maxSkewDeg, min(maxSkewDeg, ax)) * math.Pi / degreesToRadians)
+	ty := math.Tan(max(-maxSkewDeg, min(maxSkewDeg, ay)) * math.Pi / degreesToRadians)
+
+	return mat6{1, ty, tx, 1, -tx * cy, -ty * cx}
+}

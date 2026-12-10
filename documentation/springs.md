@@ -6,10 +6,10 @@ when the user closes it turns around smoothly. A CSS `transition` restarts from
 the current value with no velocity, and a CSS timing function cannot carry
 velocity across a retarget.
 
-Five of the six properties write retained paint only: a baked transform and an
-alpha on the element's display operations, the same operations
+Every property but one writes retained paint only: a baked transform, an alpha
+or a color on the element's display operations, the same operations
 [frames.md](frames.md) patches. They never lay the page out again and never call
-`Redraw`. The sixth, `SpringWidth`, is layout: it asks the page to lay one
+`Redraw`. The exception, `SpringWidth`, is layout: it asks the page to lay one
 element out again each frame it moves. See [Width](#width).
 
 ```go
@@ -20,15 +20,18 @@ springs.Target("drawer", ownframe.SpringX, 0)   // slide in
 springs.Target("drawer", ownframe.SpringX, 210) // turn around mid-flight
 springs.ScaleTo("sheet", 1)
 springs.FadeTo("sheet", 1)
+springs.SkewTo("tag", 12, 0)                       // lean 12 degrees
+springs.BackgroundTo("chip", color.RGBA{R: 245, G: 158, B: 11, A: 255})
 ```
 
 The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
 sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
-element that moves, turns, scales and fades at once. Click a lane, then click it again while it is moving. Below a
+element that moves, turns, scales and fades at once, then width, skew and color.
+Click a lane, then click it again while it is moving. Below a
 horizontal rule the same properties repeat with plain CSS `@keyframes`, plus
-color (as keyframes and as a CSS `transition`) and width, which springs do not
-drive, so the two can be compared: a
+color (as keyframes and as a CSS `transition`) and width, so the two can be
+compared: a
 keyframe animation clicked mid-flight restarts from the other end and drops the
 speed, where a spring keeps it. The keyframe lanes need the desktop window; `-web`
 does not tick, so it shows their committed frame without motion.
@@ -42,10 +45,12 @@ does not tick, so it shows their committed frame without motion.
 | `SpringOpacity` | factor on the element's own alpha | 1 |
 | `SpringRotate` | degrees clockwise, about the center of the element's painted box | 0 |
 | `SpringWidth` | CSS pixels added to the laid-out width; layout, not paint (see [Width](#width)) | 0 |
+| `SpringSkewX`, `SpringSkewY` | degrees of shear, about the center of the element's painted box; clamped to 89 | 0 |
+| `SpringBackground`, `SpringColor`, `SpringBorder` | color mix from the declared color (0) toward a tint (1); see [Colors](#colors) | 0 |
 
 The properties of one element compose into one transform per operation, so
 moving, turning and scaling the same element do not overwrite each other. The
-order is translate, then rotate and scale about the painted center. A baked
+order is translate, then rotate, scale and skew about the painted center. A baked
 transform the operation already carries stays, and the spring pose applies
 outside it. Opacity multiplies each operation's own alpha. An element made of
 several overlapping operations is faded operation by operation, not as one
@@ -126,9 +131,9 @@ scale and opacity. A spring with zero damping never settles.
 - Do not spring a property that a CSS animation or transition also writes. The
   two overwrite each other every frame. Turn the automatic driver off with
   `Page.Window().SetAnimations(false)` first.
-- Color, border radius, height and every other CSS property are not springs: a
-  spring drives these six channels and nothing else. See "Other properties"
-  below. Width is the one layout channel; its limits are in [Width](#width).
+- Border radius, height and every other CSS property not listed in
+  "Properties" are not springs. See "Other properties" below. Width is the one
+  layout channel; its limits are in [Width](#width).
 - Overshoot past 1 is clamped for opacity, not for scale.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
@@ -152,7 +157,7 @@ What it costs and where it stops:
 
 - **A relayout per frame.** While the width moves, each frame lays that one
   element out again and the page adopts the new display. `Stats().Relayouts`
-  counts them. The five paint properties stay at 0. A settled width costs
+  counts them. Every paint property, including skew and color, stays at 0. A settled width costs
   nothing.
 - **First use owes one redraw.** The relayout needs retained layout state. The
   first width spring turns it on and the page pays one redraw on that tick, so
@@ -173,17 +178,50 @@ What it costs and where it stops:
 - Do not also drive the same element's `width` with a CSS animation or
   transition.
 
+## Colors
+
+`BackgroundTo`, `TextColorTo` and `BorderColorTo` take a `color.Color` and spring
+a mix between the element's declared color and that tint, so the property is one
+number from 0 to 1 per family, and a retarget keeps its velocity like any other.
+`RestoreColors` springs every family back to the declared colors. `Target` on
+`SpringBackground`, `SpringColor` or `SpringBorder` moves the mix without
+changing the tint.
+
+```go
+springs.BackgroundTo("chip", amber)
+springs.TextColorTo("chip", ink)
+springs.BorderColorTo("chip", brown)
+springs.RestoreColors("chip")
+```
+
+- Each family recolors only the operations the element itself paints, the same
+  sets a CSS color transition writes: fills, text runs, and borders and
+  outlines. A child's fill, a parent's text and other elements do not change.
+  An element with no operation of that family, such as text color on an element
+  with no text, reports false and changes nothing.
+- Only red, green and blue mix. The alpha of the tint is ignored, and each
+  operation keeps its own alpha.
+- A spring that overshoots 1 or undershoots 0 flashes past the tint, and each
+  component is clamped to 0..1.
+- Retargeting to the same tint bends the motion. Retargeting to a different
+  tint while the mix is away from 0 replaces the tint at once, so the color
+  jumps. Restore first, or accept the jump.
+- Text painted with a gradient or an image keeps that paint; only its flat
+  fallback color changes. A redraw puts the declared colors back and the next
+  tick applies the mix again, the same rule as the paint properties.
+- Colors cost the same as a paint spring: no relayout, one damage box per step.
+
 ## Other properties
 
 A spring can drive any property that boils down to a number written onto
-retained paint. Five do today: the two translations, scale, opacity and
-rotation. Width is a sixth, through a relayout. CSS has far more properties than that, and they fall into groups with
+retained paint. Eight do today: the two translations, scale, opacity, rotation,
+two skews and the three color mixes. Width is a ninth, through a relayout. CSS has far more properties than that, and they fall into groups with
 different answers:
 
 | Group | Examples | Spring? |
 | --- | --- | --- |
-| Paint numbers on retained ops | the five channels above; skew | Yes, one channel each, cheap |
-| Colors | `background-color`, `color`, border colors | Possible: blend RGB per op and write it, no relayout. Not built |
+| Paint numbers on retained ops | the channels above | Yes, one channel each, cheap |
+| Colors | `background-color`, `color`, border colors | Yes: `SpringBackground`, `SpringColor`, `SpringBorder` (see [Colors](#colors)) |
 | Layout | `width` | Yes, `SpringWidth`, at the cost of one element relayout per frame (see [Width](#width)) |
 | Layout | `height`, `top`, `left`, `margin`, `padding`, `font-size` | Same mechanism, so possible; not built |
 | Discrete or non-numeric | `display`, `position`, `visibility`, `z-index` | Never: there is nothing to interpolate |
