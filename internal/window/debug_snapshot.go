@@ -2,6 +2,7 @@ package window
 
 import (
 	"image"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,10 +43,12 @@ type windowDebugState struct {
 	Devtools  *windowDebugDevtools `json:"devtools"`
 	SampledAt time.Time            `json:"sampled_at"`
 
-	// display and view are what GET /debug/frame.png paints: the window's
-	// current display list and scroll viewport. The list is replaced, never
-	// edited in place, and bitmap.Viewport only reads it, so the HTTP thread
-	// may paint it. Not serialised.
+	// display and view are what GET /debug/frame.png paints: a private copy of
+	// the window's display list and its scroll viewport. The copy is needed
+	// because the page releases a superseded list to the engine pool, which
+	// clears its ops, on every frame of a layout-driven motion. The HTTP
+	// thread paints it later, and bitmap.Viewport only reads it. Not
+	// serialised.
 	display *layout.Display
 	view    image.Rectangle
 }
@@ -65,6 +68,25 @@ func (s *shell) maybePublishDebug() {
 	s.publishDebug()
 }
 
+// debugDisplayCopy returns a display the snapshot owns. The slices are cloned
+// because the engine's Release clears a list and hands its arrays back to a
+// pool: a snapshot that kept the live slices would paint an empty page once the
+// page replaced the list. Only a debug listener pays for the copy.
+func debugDisplayCopy(d *layout.Display) *layout.Display {
+	if d == nil {
+		return nil
+	}
+
+	c := *d
+	c.Ops = slices.Clone(d.Ops)
+	c.OpOwners = slices.Clone(d.OpOwners)
+	c.Order = slices.Clone(d.Order)
+	c.Boxes = slices.Clone(d.Boxes)
+	c.Keyframes = slices.Clone(d.Keyframes)
+
+	return &c
+}
+
 // publishDebug builds a fresh immutable snapshot and stores it for the HTTP
 // thread. Unchanged geometry shares the previous immutable copy; runtime
 // counters are fresh. The handler loads without a mutex.
@@ -76,7 +98,7 @@ func (s *shell) publishDebug() {
 	snap.Height = front.Height
 	snap.WindowWidth, snap.WindowHeight = s.screenW, s.screenH
 	snap.ScrollX, snap.ScrollY = s.scrollX, s.scrollY
-	snap.display = front.Display
+	snap.display = debugDisplayCopy(front.Display)
 	snap.view = image.Rect(s.scrollX, s.scrollY, s.scrollX+s.screenW, s.scrollY+s.screenH)
 	snap.Cursor = image.Pt(s.cursorX, s.cursorY)
 	snap.Generation = front.Generation
