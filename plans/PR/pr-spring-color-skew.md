@@ -26,7 +26,7 @@ Add skew and color springs to `ownframe.Springs`: `SkewTo` shears an element, an
 
 ### Example and docs
 
-- `examples/springs`: a Skew lane and a Color lane. Row padding is tighter and the window is 980 px tall so both fit above the hidden sheet.
+- `examples/springs`: a Skew lane and a Color lane. Row padding is tighter and the window is 980 px tall so both fit above the hidden sheet. A `-play` flag starts named lanes at launch, like `-move`, so a picture or frame-rate run needs no input.
 - `documentation/springs.md`: property table, a Colors section and the property groups. One new snippet is registered in `documentation/snippets.json`.
 
 ---
@@ -69,11 +69,13 @@ Add skew and color springs to `ownframe.Springs`: `SkewTo` shears an element, an
 - [x] `golangci-lint` v2.15.0 on `.`, `./internal/frame/...` and `examples/springs`
 - [x] `make docs-check examples-check plans-check internal-import-check`
 - [x] Real picture: served the example with `-web` and read `/frame.png` before and after clicking the Skew and Color lanes. The bar is sheared and the chip's fill, text and border move to the tint.
+- [x] Picture tests in `examples/springs`: pixels of the chip fill, border and text, and of the bar's leaning corners, before, after and after returning
+- [x] Windows window (`-tags ownframe_debug`, `-play lean,tint`): 22 `/debug/frame.png` frames over 1.5 s and a settled frame. The chip overshoots the tint and settles on amber, the bar's leaning edge eases back to its rest, and `/debug/state` reports `Layouts` 1, `Redraws` 1, an average frame of 0.78 ms, 0 long frames and an idle loop after the springs settle.
 - [ ] `make test` (left to CI; not run locally)
 - [ ] `make lint` (left to CI; only the parts above were run locally)
 - [ ] `make test-race` (left to CI)
 - [ ] `make graphics-check` (left to CI; the window and GPU suites were not run, and a skewed text run was not checked in the GPU replay)
-- [ ] Live window (`-tags ownframe_debug`) and Windows were not run for these lanes
+- [ ] The Windows capture began after the trip had started, so it shows the tail of the motion, not the first frames. WSLg and a real Linux GPU were not run for these lanes
 
 ### Commands
 
@@ -112,7 +114,7 @@ make docs-check examples-check plans-check internal-import-check
 - Blending to a new tint without a jump while the mix is away from 0.
 - Color springs on text painted with a gradient or an image.
 - A CSS skew lane in the keyframes section for comparison.
-- macOS, a real Linux GPU and Windows for these lanes.
+- macOS and a real Linux GPU for these lanes, and a Windows run that captures the first frames of the trip.
 
 ---
 
