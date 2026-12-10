@@ -36,6 +36,12 @@ keyframe animation clicked mid-flight restarts from the other end and drops the
 speed, where a spring keeps it. The keyframe lanes need the desktop window; `-web`
 does not tick, so it shows their committed frame without motion.
 
+For a picture or frame-rate run with no input, `-move` starts the two balls and
+`-play lean,tint` starts the named showcase lanes (`slide`, `spin`, `pop`, `fade`,
+`combo`, `width`, `lean`, `tint`) as if each had been clicked once. With
+`-tags ownframe_debug` and `-debug-addr`, `/debug/frame.png` and `/debug/state`
+then show the motion and the relayout counts from a script.
+
 ## Properties
 
 | Property | Unit | Rest value |

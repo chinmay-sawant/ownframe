@@ -1,7 +1,9 @@
 package springs
 
 import (
+	"fmt"
 	"image/color"
+	"slices"
 	"time"
 
 	"github.com/chinmay-sawant/ownframe"
@@ -64,6 +66,27 @@ func showcaseElement(clicked string) string {
 	}
 
 	return ""
+}
+
+// Lanes are the showcase lanes Play accepts, in page order.
+func Lanes() []string {
+	return []string{"slide", "spin", "pop", "fade", "combo", "width", "lean", "tint"}
+}
+
+// Play clicks the named showcase lanes, as if the lane had been clicked once,
+// so a frame-rate or picture run can start them without any input. An unknown
+// name is an error and nothing starts.
+func (a *App) Play(names ...string) error {
+	for _, n := range names {
+		if !slices.Contains(Lanes(), n) {
+			return fmt.Errorf("springs: unknown lane %q, want one of %v", n, Lanes())
+		}
+	}
+	for _, n := range names {
+		a.toggleShowcase("lane-" + n)
+	}
+
+	return nil
 }
 
 func (a *App) toggleShowcase(clicked string) {
