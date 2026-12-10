@@ -67,10 +67,11 @@
      be compared. A click swaps the lane between a class that animates to the
      moved pose and one that animates back. Each class also holds its end pose
      as a static style, so nothing depends on animation-fill-mode. */
-  hr.rule { border: 0; border-top: 1px solid #c9c2b4; margin: 12px 24px 0; height: 0; }
-  h2.sub { font-size: 16px; margin: 0; padding: 12px 24px 2px; }
-  .cells { display: flex; flex-wrap: wrap; padding: 6px 24px 0; width: 592px; }
-  .cell { display: flex; align-items: center; width: 296px; height: 40px; }
+  hr.rule { border: 0; border-top: 1px solid #c9c2b4; margin: 8px 24px 0; height: 0; }
+  h2.sub { font-size: 16px; margin: 0; padding: 8px 24px 2px; }
+  p.note.tight { padding-bottom: 2px; }
+  .cells { display: flex; flex-wrap: wrap; padding: 2px 24px 0; width: 592px; }
+  .cell { display: flex; align-items: center; width: 296px; height: 34px; }
   .clabel { width: 72px; font-size: 13px; }
   .clane { width: 200px; height: 30px; background: #e7e2d8; position: relative; }
   .cball { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; }
@@ -104,6 +105,22 @@
   #css-combo.off { animation: combo-off 900ms ease-in-out; }
   @keyframes combo-on { from { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; } to { transform: translateX(160px) rotate(90deg) scale(1.4); opacity: 0.55; } }
   @keyframes combo-off { from { transform: translateX(160px) rotate(90deg) scale(1.4); opacity: 0.55; } to { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; } }
+
+  /* The bar matches the Skew spring lane: the same 44 x 20 box leaning 35 degrees. */
+  #css-lean { background: #0369a1; width: 44px; height: 20px; top: 5px; }
+  #css-lean.on { transform: skewX(35deg); animation: lean-on 900ms ease-in-out; }
+  #css-lean.off { animation: lean-off 900ms ease-in-out; }
+  @keyframes lean-on { from { transform: skewX(0deg); } to { transform: skewX(35deg); } }
+  @keyframes lean-off { from { transform: skewX(35deg); } to { transform: skewX(0deg); } }
+
+  /* A cubic-bezier with y past 1 overshoots on a fixed curve. Click it mid-flight
+     and it restarts from the other end at the curve's start speed, where the
+     Bouncy ball above bends from the speed it had. */
+  #css-bounce { background: #dc2626; }
+  #css-bounce.on { transform: translateX(150px); animation: bounce-on 900ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  #css-bounce.off { animation: bounce-off 900ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes bounce-on { from { transform: translateX(0); } to { transform: translateX(150px); } }
+  @keyframes bounce-off { from { transform: translateX(150px); } to { transform: translateX(0); } }
 
   #css-color { background: #2563eb; }
   #css-color.on { background: #dc2626; animation: color-on 900ms ease-in-out; }
@@ -192,7 +209,7 @@
 
   <hr class="rule">
   <h2 class="sub">The same properties with CSS @keyframes</h2>
-  <p class="note">No spring here. Click a lane, then click it again mid-flight: a keyframe animation restarts from the other end and drops the speed. The second color lane uses a CSS transition.</p>
+  <p class="note tight">No spring here. Click a lane, then click it again mid-flight: a keyframe animation restarts from the other end and drops the speed. The second color lane uses a CSS transition.</p>
   <div class="cells">
     <div class="cell">
       <div class="clabel">Translate</div>
@@ -215,6 +232,10 @@
       <div id="css-lane-combo" class="clane"><div id="css-combo" class="cball {{index .CSS "combo"}}"></div></div>
     </div>
     <div class="cell">
+      <div class="clabel">Skew</div>
+      <div id="css-lane-lean" class="clane"><div id="css-lean" class="cball {{index .CSS "lean"}}"></div></div>
+    </div>
+    <div class="cell">
       <div class="clabel">Color</div>
       <div id="css-lane-color" class="clane"><div id="css-color" class="cball {{index .CSS "color"}}"></div></div>
     </div>
@@ -225,6 +246,10 @@
     <div class="cell">
       <div class="clabel">Width</div>
       <div id="css-lane-width" class="clane"><div id="css-width" class="cball {{index .CSS "width"}}"></div></div>
+    </div>
+    <div class="cell">
+      <div class="clabel">Overshoot</div>
+      <div id="css-lane-bounce" class="clane"><div id="css-bounce" class="cball {{index .CSS "bounce"}}"></div></div>
     </div>
   </div>
 

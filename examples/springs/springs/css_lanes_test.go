@@ -1,6 +1,7 @@
 package springs
 
 import (
+	"context"
 	"math"
 	"testing"
 	"time"
@@ -9,7 +10,7 @@ import (
 )
 
 func TestCSSLanesBindKeyframesWithoutGaps(t *testing.T) {
-	for _, key := range []string{"move", "spin", "pop", "fade", "combo", "color", "tcolor", "width"} {
+	for _, key := range []string{"move", "spin", "pop", "fade", "combo", "lean", "bounce", "color", "tcolor", "width"} {
 		a := newApp(t)
 		click(t, a, "css-lane-"+key)
 		if got := a.view.CSS[key]; got != classOn {
@@ -34,6 +35,30 @@ func TestCSSLanesLeaveTheSpringsAlone(t *testing.T) {
 	click(t, a, "css-lane-combo")
 	if a.Springs().Active() || a.Springs().Tracked() != 2 {
 		t.Fatalf("a CSS lane touched the springs: active=%v tracked=%d", a.Springs().Active(), a.Springs().Tracked())
+	}
+}
+
+// The Overshoot lane's cubic-bezier passes its end pose and comes back, on a
+// fixed curve. The test samples the bar while the keyframes run and compares
+// the farthest it got with where it rests.
+func TestCSSOvershootLanePassesItsEndPose(t *testing.T) {
+	a := newApp(t)
+	click(t, a, "css-lane-bounce")
+	farthest := 0.0
+	end := time.Now().Add(1300 * time.Millisecond)
+	for time.Now().Before(end) {
+		time.Sleep(10 * time.Millisecond)
+		if err := a.Page().Testing().Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		farthest = math.Max(farthest, firstOp(t, a, "css-bounce").Transform().E)
+	}
+	rest := firstOp(t, a, "css-bounce").Transform().E
+	if rest <= 0 {
+		t.Fatalf("the bar rests at %v, want it moved right", rest)
+	}
+	if farthest < rest*1.03 {
+		t.Fatalf("farthest %v, rest %v: the curve did not overshoot", farthest, rest)
 	}
 }
 
