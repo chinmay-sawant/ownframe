@@ -85,11 +85,34 @@ const (
 	// width and a height spring on one element share one relayout per frame. See
 	// documentation/springs.md for the cost and the limits.
 	SpringHeight SpringProperty = SpringProperty(frame.SpringHeight)
+	// SpringMarginTop, SpringMarginRight, SpringMarginBottom and
+	// SpringMarginLeft change one side of the element's margin by this many
+	// pixels from its laid-out margin. They are layout, like SpringWidth: every
+	// frame one moves, the page lays that one element out again so siblings
+	// reflow, and all of an element's layout properties share one relayout per
+	// frame. A margin may go negative. An auto margin reads as 0, so a spring on
+	// that side replaces the auto with a length. See documentation/springs.md.
+	SpringMarginTop    SpringProperty = SpringProperty(frame.SpringMarginTop)
+	SpringMarginRight  SpringProperty = SpringProperty(frame.SpringMarginRight)
+	SpringMarginBottom SpringProperty = SpringProperty(frame.SpringMarginBottom)
+	SpringMarginLeft   SpringProperty = SpringProperty(frame.SpringMarginLeft)
+	// SpringPaddingTop, SpringPaddingRight, SpringPaddingBottom and
+	// SpringPaddingLeft change one side of the element's padding by this many
+	// pixels from its laid-out padding, never below zero. They are layout and
+	// share the one relayout. Alone, a padding spring follows the element's
+	// box-sizing: a content-box element grows by the padding and a border-box one
+	// keeps its size. With a SpringWidth or SpringHeight on the same axis the
+	// border box keeps that spring's size and the content absorbs the padding.
+	SpringPaddingTop    SpringProperty = SpringProperty(frame.SpringPaddingTop)
+	SpringPaddingRight  SpringProperty = SpringProperty(frame.SpringPaddingRight)
+	SpringPaddingBottom SpringProperty = SpringProperty(frame.SpringPaddingBottom)
+	SpringPaddingLeft   SpringProperty = SpringProperty(frame.SpringPaddingLeft)
 )
 
 // SpringStats counts the work Springs did. Relayouts is the number of
-// one-element relayouts springs caused. It stays 0 unless a SpringWidth or
-// SpringHeight is used: every other property writes only retained paint.
+// one-element relayouts springs caused. It stays 0 unless a layout property is
+// used (width, height, margin or padding): every other property writes only
+// retained paint.
 type SpringStats struct {
 	// Steps is the number of frames that advanced at least one spring.
 	Steps int
@@ -265,6 +288,31 @@ func (s *Springs) HeightTo(id string, delta float64) bool {
 	return s.Target(id, SpringHeight, delta)
 }
 
+// MarginTo springs the element's margin on each side to a delta, in CSS pixels,
+// from its laid-out margin: top, right, bottom, left, as in the CSS shorthand. A
+// margin can go negative. Each frame it moves costs one element relayout, shared
+// with the element's other layout springs. It reports false if any side is
+// refused.
+func (s *Springs) MarginTo(id string, top, right, bottom, left float64) bool {
+	ok := s.Target(id, SpringMarginTop, top)
+	ok = s.Target(id, SpringMarginRight, right) && ok
+	ok = s.Target(id, SpringMarginBottom, bottom) && ok
+
+	return s.Target(id, SpringMarginLeft, left) && ok
+}
+
+// PaddingTo springs the element's padding on each side to a delta, in CSS
+// pixels, from its laid-out padding: top, right, bottom, left. Padding does not
+// go below zero. Each frame it moves costs one element relayout, shared with the
+// element's other layout springs. It reports false if any side is refused.
+func (s *Springs) PaddingTo(id string, top, right, bottom, left float64) bool {
+	ok := s.Target(id, SpringPaddingTop, top)
+	ok = s.Target(id, SpringPaddingRight, right) && ok
+	ok = s.Target(id, SpringPaddingBottom, bottom) && ok
+
+	return s.Target(id, SpringPaddingLeft, left) && ok
+}
+
 // FadeTo springs the element's opacity factor to opacity, between 0 and 1.
 func (s *Springs) FadeTo(id string, opacity float64) bool {
 	return s.Target(id, SpringOpacity, opacity)
@@ -280,8 +328,8 @@ func (s *Springs) Configure(id string, cfg SpringConfig) bool {
 	return s.set.Configure(id, motion.SpringConfig(cfg))
 }
 
-// Err is the last error the page returned for a width or height relayout, or
-// nil. The engine cannot relayout an element that sits inside an out-of-flow
+// Err is the last error the page returned for a layout relayout (width, height,
+// margin or padding), or nil. The engine cannot relayout an element that sits inside an out-of-flow
 // (absolute or fixed) box; a refused size is dropped, not retried, until the
 // next target.
 func (s *Springs) Err() error {
