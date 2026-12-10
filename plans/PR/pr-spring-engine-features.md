@@ -1,6 +1,6 @@
 ## Summary
 
-Add the spring features that waited on engine support in blinkless: margin and padding springs, layout springs on several elements in one container, color springs on gradient and image text, plus a small spring toggle example. It is one integration branch for all of them, built on blinkless PR #69, which carries the three engine changes.
+Add the spring features that waited on engine support in blinkless: margin and padding springs, layout springs on several elements in one container, color springs on gradient and image text, plus a small spring toggle example. It is one integration branch for all of them, built on blinkless PR #69 (merged), which carries the three engine changes.
 
 ---
 
@@ -16,7 +16,7 @@ Add the spring features that waited on engine support in blinkless: margin and p
 
 ### Dependency
 
-- `go.mod` and `examples/go.mod` pin blinkless `v0.1.16-0.20261210183809-8e6f206d74fd`, the head of blinkless PR #69, in both modules as AGENTS.md requires. This is a pre-release pin. After the blinkless PR merges and a release is tagged, bump both pins to that tag and take this PR out of draft.
+- `go.mod` and `examples/go.mod` pin blinkless `v0.1.16-0.20261210190115-faeeec6552ac`, the blinkless `master` commit that merged PR #69, in both modules as AGENTS.md requires. This is a pre-release pin. After the blinkless PR merges and a release is tagged, bump both pins to that tag and take this PR out of draft.
 
 ### Margin and padding (`internal/frame`, `spring.go`)
 

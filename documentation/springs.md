@@ -156,8 +156,8 @@ scale and opacity. A spring with zero damping never settles.
   images each frame, which costs more than the flat path; the cache serves it
   again at mix 0.
 - Gradient and image text needs `Op.SetTextFillTint` and `Op.TextFillTint` from
-  blinkless. `go.mod` pins a pre-release blinkless commit (blinkless PR #69)
-  until a tagged release carries them.
+  blinkless. `go.mod` pins a pre-release blinkless commit (the merge of blinkless
+  PR #69) until a tagged release carries them.
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
@@ -291,7 +291,7 @@ What it costs and where it stops:
 
 - **The engine change.** Reading margin and padding needs `layout.Box.Margin` and
   `layout.Box.Padding` from blinkless. `go.mod` pins a pre-release blinkless
-  commit (blinkless PR #69) until a tagged release carries them.
+  commit (the merge of blinkless PR #69) until a tagged release carries them.
 - **Auto margins read as 0.** The box position carries what `auto` resolved to,
   but the margin has no length to build on, so a spring on an `auto` side replaces
   the `auto` with a length: a block centered with `margin: 0 auto` jumps to the
