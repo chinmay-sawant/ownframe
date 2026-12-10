@@ -3,6 +3,7 @@ package frame
 import (
 	"image"
 	"math"
+	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/motion"
 	"github.com/chinmay-sawant/ownframe/internal/page"
@@ -37,6 +38,60 @@ func (c Channel) colorKind() (int, bool) {
 // is not mixed: an op keeps its own alpha.
 type tint struct{ r, g, b float64 }
 
+// lerp is the tint a fraction u of the way from a to b.
+func (a tint) lerp(b tint, u float64) tint {
+	return tint{a.r + (b.r-a.r)*u, a.g + (b.g-a.g)*u, a.b + (b.b-a.b)*u}
+}
+
+// colorTint is the tint of one color family. A family mixes toward one color
+// at a time, but retargeting to another color while the mix is away from 0
+// must not change the painted color at once. The tint in force is therefore
+// not a constant: it is from blended toward to by blend, a spring of its own
+// that runs 0 to 1 when the tint changes. At blend 0 the painted color is
+// exactly what it was before the retarget, and the mix spring is untouched, so
+// it keeps its velocity. The painted color is
+//
+//	declared + (from + (to - from)*blend - declared) * mix
+//
+// which is one spring per family and no per-op state beyond the declared
+// colors a family already holds. The other ways to avoid the jump need more:
+// re-expressing the painted color as a mix toward the new tint has no solution
+// when the painted color is off the line from the declared color to the new
+// tint, and restarting the mix from the painted color would lose the declared
+// color a restore must return to.
+type colorTint struct {
+	from, to tint
+	blend    motion.Spring
+}
+
+// now is the tint in force. The blend is clamped so an overshooting blend
+// spring never extrapolates past either color.
+func (c *colorTint) now() tint {
+	return c.from.lerp(c.to, clamp01(c.blend.Value()))
+}
+
+// retint makes to the tint the family mixes toward. mix is the current value
+// of the family's mix spring. Near 0 the tint is not visible, so it is set at
+// once; otherwise the tint in force becomes from and the blend restarts.
+func (c *colorTint) retint(to tint, mix float64, reduced bool) {
+	if to == c.to && c.blend.Settled() {
+		return
+	}
+	if reduced || math.Abs(mix) < invisibleMix {
+		c.from, c.to = to, to
+		c.blend.Snap(1)
+
+		return
+	}
+	c.from, c.to = c.now(), to
+	c.blend.Snap(0)
+	c.blend.SetTarget(1)
+}
+
+// invisibleMix is the mix below which a color change is not visible, about a
+// thousandth of the way to the tint.
+const invisibleMix = 1e-3
+
 // colorOps is the retained ops of one color family of one element, with the
 // declared color of each and what the set last wrote there. A relayout hands
 // back unchanged ops that still carry the written color, so a rebind compares
@@ -50,9 +105,9 @@ type colorOps struct {
 // SpringBackground, SpringColor or SpringBorder) toward the color r, g, b,
 // each 0..1. The spring runs the mix from the declared color to the tint, so a
 // retarget keeps its velocity. Retargeting to a different tint while the mix is
-// away from 0 changes the tint at once, not through a blend. It reports false
-// when the element is not found, paints no operation of that family, or a value
-// is not finite.
+// away from 0 blends from the tint in force to the new one, so the painted
+// color does not jump (see colorTint). It reports false when the element is
+// not found, paints no operation of that family, or a value is not finite.
 func (s *SpringSet) ColorTo(id string, ch Channel, r, g, b float64) bool {
 	k, ok := ch.colorKind()
 	if !ok || !finite(r, g, b) {
@@ -62,7 +117,7 @@ func (s *SpringSet) ColorTo(id string, ch Channel, r, g, b float64) bool {
 	if e == nil || !s.claim(e, ch) {
 		return false
 	}
-	e.tint[k] = tint{clamp01(r), clamp01(g), clamp01(b)}
+	e.tint[k].retint(tint{clamp01(r), clamp01(g), clamp01(b)}, e.ch[ch].Value(), s.reduced)
 
 	return s.Target(id, ch, 1)
 }
@@ -87,6 +142,10 @@ func (s *SpringSet) claim(e *springElem, ch Channel) bool {
 		return false
 	}
 	e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.Rest())
+	if k, ok := ch.colorKind(); ok {
+		// Settled at 1, so the first tint set on it lands at once.
+		e.tint[k].blend = motion.NewSpring(ch.config(e.cfg), 1)
+	}
 	e.used[ch] = true
 
 	return true
@@ -147,7 +206,7 @@ func (e *springElem) writeColors(d *page.Display) image.Rectangle {
 		if !e.used[ch] {
 			continue
 		}
-		t, to := e.ch[ch].Value(), e.tint[k]
+		t, to := e.ch[ch].Value(), e.tint[k].now()
 		c := &e.colors[k]
 		c.written = c.written[:0]
 		for i, op := range c.ops {
@@ -164,6 +223,31 @@ func (e *springElem) writeColors(d *page.Display) image.Rectangle {
 	}
 
 	return dmg
+}
+
+// stepBlends advances the tint blend of every used color family by dt and
+// reports whether any was moving.
+func (e *springElem) stepBlends(dt time.Duration) bool {
+	moved := false
+	for k := range e.tint {
+		if e.used[colorChannel(k)] && !e.tint[k].blend.Settled() {
+			e.tint[k].blend.Step(dt)
+			moved = true
+		}
+	}
+
+	return moved
+}
+
+// blending reports whether any used color family is still blending tints.
+func (e *springElem) blending() bool {
+	for k := range e.tint {
+		if e.used[colorChannel(k)] && !e.tint[k].blend.Settled() {
+			return true
+		}
+	}
+
+	return false
 }
 
 func clamp01(v float64) float64 { return max(0, min(1, v)) }
