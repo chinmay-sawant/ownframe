@@ -8,7 +8,7 @@
   body { font-family: sans-serif; background: #f6f3ee; color: #1c1915; position: relative; overflow: hidden; }
   h1 { font-size: 22px; margin: 0; padding: 18px 24px 4px; }
   p.note { margin: 0; padding: 0 24px 10px; color: #5b554b; font-size: 13px; }
-  .row { display: flex; align-items: center; padding: 4px 24px; height: 30px; }
+  .row { display: flex; align-items: center; padding: 2px 24px; height: 30px; }
   .label { width: 130px; font-size: 14px; }
   .btn { background: #1c1915; color: #fff; padding: 8px 14px; margin-right: 8px; font-size: 13px; }
   .btn.alt { background: #d8d2c6; color: #1c1915; }
@@ -40,6 +40,11 @@
   #tag { width: 10px; height: 26px; margin-left: 4px; background: #1c1915; flex: none; }
   #combo { background: #be185d; width: 40px; height: 20px; top: 5px; }
 
+  /* Skew shears the bar about its center. Color mixes the chip's own fill, text
+     and border toward a tint; each is its own spring and none relayouts. */
+  #lean { background: #0369a1; width: 44px; height: 20px; top: 5px; }
+  #tint { background: #2563eb; color: #ffffff; border: 2px solid #1e3a8a; width: 70px; height: 18px; top: 2px; font-size: 12px; text-align: center; }
+
   /* Hit testing keeps the laid-out place, so the two panels are laid out
      where no control sits: a hidden panel must not cover a button. */
   #drawer { position: absolute; right: 0; top: 0; width: 190px; height: 380px; background: #1c1915; color: #fff; }
@@ -47,7 +52,7 @@
   #drawer .item { padding: 8px 20px; font-size: 14px; color: #d8d2c6; }
   #close-drawer { background: #fff; color: #1c1915; margin: 14px 20px; padding: 8px 14px; font-size: 13px; }
 
-  #sheet { position: absolute; left: 0; top: 832px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
+  #sheet { position: absolute; left: 0; top: 852px; width: 640px; height: 128px; background: #ffffff; border-top: 1px solid #c9c2b4; }
   #sheet h2 { font-size: 16px; margin: 0; padding: 16px 24px 4px; }
   #sheet p { margin: 0; padding: 0 24px; font-size: 13px; color: #5b554b; }
   #close-sheet { background: #1c1915; color: #fff; margin: 14px 24px; padding: 8px 14px; font-size: 13px; }
@@ -165,6 +170,14 @@
   <div class="row">
     <div class="label">Width</div>
     <div id="lane-width" class="lane flow"><div id="stretch"></div><div id="tag"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Skew</div>
+    <div id="lane-lean" class="lane"><div id="lean" class="ball"></div></div>
+  </div>
+  <div class="row">
+    <div class="label">Color</div>
+    <div id="lane-tint" class="lane"><div id="tint" class="ball">Color</div></div>
   </div>
 
   <hr class="rule">

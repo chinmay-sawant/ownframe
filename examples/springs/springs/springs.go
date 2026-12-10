@@ -18,7 +18,7 @@ var springsHTML string
 const (
 	// DefaultWidth and DefaultHeight are the size of a newly opened window.
 	DefaultWidth  = 640
-	DefaultHeight = 960
+	DefaultHeight = 980
 
 	// DefaultBallBounce is the bounce of the bouncy ball.
 	DefaultBallBounce = 0.55
@@ -108,7 +108,8 @@ func (a *App) click(_ context.Context, box ownframe.Box) error {
 		a.springs.Target("knob", ownframe.SpringX, knobX(a.toggleOn))
 	case "lane-soft", "lane-bouncy", "ball-soft", "ball-bouncy":
 		a.moveBalls(!a.ballsRight)
-	case "lane-slide", "slide", "lane-width", "stretch", "lane-spin", "spin", "lane-pop", "pop", "lane-fade", "ghost", "lane-combo", "combo":
+	case "lane-slide", "slide", "lane-width", "stretch", "lane-spin", "spin", "lane-pop", "pop", "lane-fade", "ghost", "lane-combo", "combo",
+		"lane-lean", "lean", "lane-tint", "tint":
 		a.toggleShowcase(box.ID)
 	case "css-lane-move", "css-move", "css-lane-spin", "css-spin", "css-lane-pop", "css-pop",
 		"css-lane-fade", "css-fade", "css-lane-combo", "css-combo", "css-lane-color", "css-color",

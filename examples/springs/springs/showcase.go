@@ -1,6 +1,7 @@
 package springs
 
 import (
+	"image/color"
 	"time"
 
 	"github.com/chinmay-sawant/ownframe"
@@ -28,6 +29,11 @@ const (
 	showcasePop   = 450 * time.Millisecond
 	showcaseGhost = 500 * time.Millisecond
 	showcaseCombo = 800 * time.Millisecond
+	leanDegrees   = 35 // skew of the Skew lane
+	leanBounce    = 0.5
+	showcaseLean  = 600 * time.Millisecond
+	tintBounce    = 0.3
+	showcaseTint  = 600 * time.Millisecond
 
 	spinBounce  = 0.45
 	popBounce   = 0.6
@@ -51,6 +57,10 @@ func showcaseElement(clicked string) string {
 		return "ghost"
 	case "lane-combo", "combo":
 		return "combo"
+	case "lane-lean", "lean":
+		return "lean"
+	case "lane-tint", "tint":
+		return "tint"
 	}
 
 	return ""
@@ -80,6 +90,11 @@ func (a *App) toggleShowcase(clicked string) {
 	case "ghost":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseGhost, ghostBounce))
 		a.springs.FadeTo(id, pick(on, ghostOpacity, 1))
+	case "lean":
+		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseLean, leanBounce))
+		a.springs.SkewTo(id, pick(on, leanDegrees, 0), 0)
+	case "tint":
+		a.tintTo(id, on)
 	case "combo":
 		a.springs.Configure(id, ownframe.SpringFromDuration(showcaseCombo, comboBounce))
 		a.springs.MoveTo(id, pick(on, comboTravel, 0), 0)
@@ -87,6 +102,36 @@ func (a *App) toggleShowcase(clicked string) {
 		a.springs.ScaleTo(id, pick(on, comboScale, 1))
 		a.springs.FadeTo(id, pick(on, comboOpacity, 1))
 	}
+}
+
+// The Color lane mixes the chip's fill, text and border toward amber and back.
+// A mix overshoots 1 and the springs clamp it, so a bouncy spring flashes a
+// little brighter than the tint before it settles.
+const (
+	opaque = 0xff
+
+	fillR, fillG, fillB       = 0xf5, 0x9e, 0x0b // amber
+	inkR, inkG, inkB          = 0x1c, 0x19, 0x15 // near black
+	borderR, borderG, borderB = 0xb4, 0x53, 0x09 // dark amber
+)
+
+func tintColors() (fill, ink, border color.RGBA) {
+	return color.RGBA{R: fillR, G: fillG, B: fillB, A: opaque},
+		color.RGBA{R: inkR, G: inkG, B: inkB, A: opaque},
+		color.RGBA{R: borderR, G: borderG, B: borderB, A: opaque}
+}
+
+func (a *App) tintTo(id string, on bool) {
+	a.springs.Configure(id, ownframe.SpringFromDuration(showcaseTint, tintBounce))
+	if !on {
+		a.springs.RestoreColors(id)
+
+		return
+	}
+	fill, ink, border := tintColors()
+	a.springs.BackgroundTo(id, fill)
+	a.springs.TextColorTo(id, ink)
+	a.springs.BorderColorTo(id, border)
 }
 
 func pick(on bool, whenOn, whenOff float64) float64 {
