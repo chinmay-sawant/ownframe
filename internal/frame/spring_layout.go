@@ -233,6 +233,10 @@ func (s *SpringSet) noteSharedContainer(x *springElem) {
 			if e.used[layoutChannel(i)] && d.set && math.Abs(d.box-d.held) >= layoutEpsilon {
 				s.layoutErr = errSharedContainer
 				d.held = d.box
+				// The page put this size back, so what was applied no longer
+				// holds: a later target must send it again even when it equals
+				// the one sent before.
+				d.set = false
 			}
 		}
 	}
