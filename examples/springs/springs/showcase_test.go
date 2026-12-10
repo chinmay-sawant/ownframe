@@ -20,6 +20,7 @@ func TestShowcaseLanesDriveTheirProperty(t *testing.T) {
 		{"lane-spin", "spin", ownframe.SpringRotate, spinDegrees, 0},
 		{"lane-pop", "pop", ownframe.SpringScale, popScale, 1},
 		{"lane-fade", "ghost", ownframe.SpringOpacity, ghostOpacity, 1},
+		{"lane-lean", "lean", ownframe.SpringSkewX, leanDegrees, 0},
 	}
 	for _, c := range cases {
 		a := newApp(t)
@@ -114,5 +115,35 @@ func TestWidthLaneGrowsTheBarAndPushesTheMarker(t *testing.T) {
 	back, _ := a.Page().BoxByID("stretch")
 	if math.Abs(back.W-bar.W) > 0.1 {
 		t.Fatalf("bar is %v wide after the second click, want %v", back.W, bar.W)
+	}
+}
+
+func TestColorLaneMixesFillTextAndBorderAndRestoresThePicture(t *testing.T) {
+	a := newApp(t)
+	before := a.Page().Probe().PNG()
+	parked := a.Springs().Tracked() // the hidden drawer and sheet
+	click(t, a, "lane-tint")
+	if !a.Springs().Active() {
+		t.Fatal("clicking the color lane started nothing")
+	}
+	now := settle(t, a, time.Unix(1, 0))
+	for _, prop := range []ownframe.SpringProperty{ownframe.SpringBackground, ownframe.SpringColor, ownframe.SpringBorder} {
+		if got := a.Springs().Value("tint", prop); math.Abs(got-1) > 0.01 {
+			t.Fatalf("color mix %d rests at %v, want 1", prop, got)
+		}
+	}
+	if string(a.Page().Probe().PNG()) == string(before) {
+		t.Fatal("the picture did not change")
+	}
+	if st := a.Springs().Stats(); st.Relayouts != 0 {
+		t.Fatalf("the color lane caused %d relayouts", st.Relayouts)
+	}
+	click(t, a, "tint") // the chip itself toggles back
+	settle(t, a, now)
+	if string(a.Page().Probe().PNG()) != string(before) {
+		t.Fatal("the picture did not return after the second click")
+	}
+	if got := a.Springs().Tracked(); got != parked {
+		t.Fatalf("the restored chip is still held: tracked %d, was %d", got, parked)
 	}
 }

@@ -37,6 +37,18 @@ const (
 	// frame it moves, the set asks the page for a one-element relayout, so
 	// siblings reflow. The host must be a SpringLayoutHost.
 	SpringWidth
+	// SpringSkewX and SpringSkewY shear the element, in degrees, about the
+	// center of its painted box. SpringSkewX leans the top edge sideways and
+	// SpringSkewY lifts the right edge. Both are clamped just under 90.
+	SpringSkewX
+	SpringSkewY
+	// SpringBackground, SpringColor and SpringBorder mix the element's own
+	// fill, text ink or border and outline toward a tint set with ColorTo.
+	// The value is the mix: 0 is the declared color, 1 is the tint. See
+	// spring_color.go.
+	SpringBackground
+	SpringColor
+	SpringBorder
 
 	channelCount
 )
@@ -62,7 +74,8 @@ func (c Channel) config(cfg motion.SpringConfig) motion.SpringConfig {
 	)
 	if cfg.RestDelta == 0 || cfg.RestSpeed == 0 {
 		delta, speed := unitDelta, unitSpeed
-		if c == SpringX || c == SpringY || c == SpringRotate || c == SpringWidth {
+		if c == SpringX || c == SpringY || c == SpringRotate || c == SpringWidth ||
+			c == SpringSkewX || c == SpringSkewY {
 			delta, speed = pixelDelta, pixelSpeed
 		}
 		if cfg.RestDelta == 0 {
@@ -165,6 +178,11 @@ type springElem struct {
 	// cx, cy is the center of the element's painted box in points, the origin
 	// scale turns about.
 	cx, cy float64
+	// idx is the element's box in the bound display. tint and colors are the
+	// color mix state, see spring_color.go.
+	idx    int
+	tint   [colorKinds]tint
+	colors [colorKinds]colorOps
 
 	// boxW is the element's laid-out width in CSS pixels in the bound display.
 	// baseW is the width before any spring touched it, the origin a SpringWidth
@@ -270,9 +288,8 @@ func (s *SpringSet) Target(id string, ch Channel, value float64) bool {
 	if e == nil {
 		return false
 	}
-	if !e.used[ch] {
-		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.Rest())
-		e.used[ch] = true
+	if !s.claim(e, ch) {
+		return false
 	}
 	if s.reduced {
 		e.ch[ch].Snap(value)
@@ -303,9 +320,8 @@ func (s *SpringSet) Jump(id string, ch Channel, value float64) bool {
 	if e == nil {
 		return false
 	}
-	if !e.used[ch] {
-		e.ch[ch] = motion.NewSpring(ch.config(e.cfg), ch.Rest())
-		e.used[ch] = true
+	if !s.claim(e, ch) {
+		return false
 	}
 	e.ch[ch].Snap(value)
 	e.dirty = true
@@ -617,6 +633,7 @@ func (s *SpringSet) bind(e *springElem) bool {
 		return false
 	}
 	e.boxW = d.Boxes[idx].W
+	e.idx = idx
 	ops := motion.NewIndex(d).Select(d.Boxes[idx], idx, motion.KindSubtree)
 	if len(ops) == 0 {
 		return false
@@ -652,6 +669,11 @@ func (s *SpringSet) bind(e *springElem) bool {
 		x1, y1 = max(x1, ox1), max(y1, oy1)
 	}
 	e.cx, e.cy = (x0+x1)/halfDivisor, (y0+y1)/halfDivisor
+	for k := range e.colors {
+		if e.used[colorChannel(k)] {
+			s.bindColor(e, k)
+		}
+	}
 
 	return true
 }
@@ -677,11 +699,11 @@ func (s *SpringSet) apply() {
 	}
 }
 
-// write applies the element's channels to its ops: translate, then rotate and
-// scale about the painted center, outside the op's own baked transform, and the
+// write applies the element's channels to its ops: translate, then rotate,
+// scale and skew about the painted center, outside the op's own baked transform, and the
 // opacity factor on the op's own alpha. It returns the damage box.
 func (e *springElem) write(d *page.Display) image.Rectangle {
-	dx, dy, scale, opacity, deg := 0.0, 0.0, 1.0, 1.0, 0.0
+	dx, dy, scale, opacity, deg, skewX, skewY := 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0
 	if e.used[SpringX] {
 		dx = e.ch[SpringX].Value()
 	}
@@ -697,9 +719,16 @@ func (e *springElem) write(d *page.Display) image.Rectangle {
 	if e.used[SpringRotate] {
 		deg = e.ch[SpringRotate].Value()
 	}
+	if e.used[SpringSkewX] {
+		skewX = e.ch[SpringSkewX].Value()
+	}
+	if e.used[SpringSkewY] {
+		skewY = e.ch[SpringSkewY].Value()
+	}
 	pose := translateBy(dx*d.PointsPerPixel, dy*d.PointsPerPixel).
 		mul(rotateAbout(deg, e.cx, e.cy)).
-		mul(scaleAbout(scale, e.cx, e.cy))
+		mul(scaleAbout(scale, e.cx, e.cy)).
+		mul(skewAbout(skewX, skewY, e.cx, e.cy))
 
 	e.written, e.writtenAlpha = slices.Grow(e.written[:0], len(e.ops)), slices.Grow(e.writtenAlpha[:0], len(e.ops))
 	var dmg image.Rectangle
@@ -721,7 +750,7 @@ func (e *springElem) write(d *page.Display) image.Rectangle {
 		dmg = dmg.Union(old).Union(OpBox(d, op))
 	}
 
-	return dmg
+	return dmg.Union(e.writeColors(d))
 }
 
 // rawAlpha reads the engine's zero ("unset") as opaque.

@@ -2,6 +2,7 @@ package ownframe
 
 import (
 	"context"
+	"image/color"
 	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/frame"
@@ -66,6 +67,18 @@ const (
 	// lays that one element out again, so siblings reflow and Stats.Relayouts
 	// counts the work. See documentation/springs.md for the cost.
 	SpringWidth SpringProperty = SpringProperty(frame.SpringWidth)
+	// SpringSkewX and SpringSkewY shear the element, in degrees, about the
+	// center of its painted box. SpringSkewX leans the top edge sideways and
+	// SpringSkewY lifts the right edge. They are clamped just under 90.
+	SpringSkewX SpringProperty = SpringProperty(frame.SpringSkewX)
+	SpringSkewY SpringProperty = SpringProperty(frame.SpringSkewY)
+	// SpringBackground, SpringColor and SpringBorder mix the element's own
+	// fill, text ink or border and outline between its declared color (0) and
+	// a tint (1). Set the tint with BackgroundTo, TextColorTo or BorderColorTo;
+	// Target on these properties moves the mix only. Alpha is not mixed.
+	SpringBackground SpringProperty = SpringProperty(frame.SpringBackground)
+	SpringColor      SpringProperty = SpringProperty(frame.SpringColor)
+	SpringBorder     SpringProperty = SpringProperty(frame.SpringBorder)
 )
 
 // SpringStats counts the work Springs did. Relayouts is the number of
@@ -182,6 +195,59 @@ func (s *Springs) RotateTo(id string, degrees float64) bool {
 // one element relayout.
 func (s *Springs) WidthTo(id string, delta float64) bool {
 	return s.Target(id, SpringWidth, delta)
+}
+
+// SkewTo springs the element to a shear of x and y degrees about its center.
+func (s *Springs) SkewTo(id string, x, y float64) bool {
+	ok := s.Target(id, SpringSkewX, x)
+
+	return s.Target(id, SpringSkewY, y) && ok
+}
+
+// BackgroundTo springs the element's own background to c. Only the fills the
+// element itself paints change, not its children's. The mix runs from the
+// declared color to c, so retargeting to the same color keeps velocity, while
+// a different color replaces the tint at once. It reports false when the
+// element paints no fill. c's alpha is ignored: the fill keeps its own.
+func (s *Springs) BackgroundTo(id string, c color.Color) bool {
+	return s.colorTo(id, SpringBackground, c)
+}
+
+// TextColorTo springs the element's own text color to c, with the same rules
+// as BackgroundTo. Text painted with a gradient or an image keeps that paint.
+func (s *Springs) TextColorTo(id string, c color.Color) bool {
+	return s.colorTo(id, SpringColor, c)
+}
+
+// BorderColorTo springs the element's own border and outline to c, with the
+// same rules as BackgroundTo.
+func (s *Springs) BorderColorTo(id string, c color.Color) bool {
+	return s.colorTo(id, SpringBorder, c)
+}
+
+// RestoreColors springs the element's background, text color and border back
+// to their declared colors. A family the element has no spring on is skipped.
+func (s *Springs) RestoreColors(id string) {
+	for _, prop := range [...]SpringProperty{SpringBackground, SpringColor, SpringBorder} {
+		if s != nil && s.set != nil && s.set.Uses(id, frame.Channel(prop)) {
+			s.Target(id, prop, 0)
+		}
+	}
+}
+
+func (s *Springs) colorTo(id string, prop SpringProperty, c color.Color) bool {
+	if s == nil || s.set == nil || c == nil {
+		return false
+	}
+	// RGBA is premultiplied, so divide the alpha out; a fully transparent color
+	// has no hue and reads as black.
+	r, g, b, a := c.RGBA()
+	var fr, fg, fb float64
+	if a > 0 {
+		fr, fg, fb = float64(r)/float64(a), float64(g)/float64(a), float64(b)/float64(a)
+	}
+
+	return s.set.ColorTo(id, frame.Channel(prop), fr, fg, fb)
 }
 
 // FadeTo springs the element's opacity factor to opacity, between 0 and 1.

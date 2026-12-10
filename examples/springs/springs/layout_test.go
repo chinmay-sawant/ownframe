@@ -19,7 +19,7 @@ func TestEveryLaneEndsAboveTheSheetAndInsideTheWindow(t *testing.T) {
 			t.Errorf("%s (%v,%v %vx%v) leaves the %dx%d window", id, b.X, b.Y, b.W, b.H, DefaultWidth, DefaultHeight)
 		}
 		if b.Y < sheet.Y && b.Y+b.H > sheet.Y {
-			t.Errorf("%s crosses the top of the hidden sheet at %v", id, sheet.Y)
+			t.Errorf("%s ends at %v and crosses the top of the hidden sheet at %v", id, b.Y+b.H, sheet.Y)
 		}
 	}
 }

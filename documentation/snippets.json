@@ -314,6 +314,7 @@
     "after": "return nil",
     "imports": [
       "github.com/chinmay-sawant/ownframe",
+      "image/color",
       "time"
     ],
     "params": "page *ownframe.Page"
@@ -323,6 +324,16 @@
     "after": "return nil",
     "imports": [
       "github.com/chinmay-sawant/ownframe"
+    ],
+    "params": "springs *ownframe.Springs"
+  },
+  "documentation/springs.md#3": {
+    "mode": "body",
+    "after": "return nil",
+    "before": "var amber, ink, brown color.Color",
+    "imports": [
+      "github.com/chinmay-sawant/ownframe",
+      "image/color"
     ],
     "params": "springs *ownframe.Springs"
   },
