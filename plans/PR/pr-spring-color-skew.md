@@ -122,8 +122,8 @@ make docs-check examples-check plans-check internal-import-check
 
 | Extension | Files | Insertions | Deletions |
 | --- | ---: | ---: | ---: |
-| `.go` | 12 | 897 | 15 |
+| `.go` | 14 | 1086 | 15 |
 | `.html` | 1 | 15 | 2 |
 | `.json` | 1 | 11 | 0 |
-| `.md` | 3 | 181 | 16 |
-| **Total** | **17** | **1104** | **33** |
+| `.md` | 3 | 189 | 16 |
+| **Total** | **19** | **1301** | **33** |
