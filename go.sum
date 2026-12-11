@@ -45,6 +45,8 @@ github.com/chinmay-sawant/blinkless v0.1.16-allocfix.2 h1:EEGpw9ld9nVkC1GiNKY13m
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.2/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3 h1:KR9S8KsCq+S8mPBOuW03qWtX+FYaq7DCkG88zeQqvBs=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
+github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261211122227-12057074894d h1:OjlgmulnWRHFB0k+LnZ25DJd1mNK6s7AwBmj1oCKaJU=
+github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261211122227-12057074894d/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/ebitengine/gomobile v0.0.0-20260820040257-d11f821a26a6 h1:Tnc3YtzxhgsvNdNrER9wWkGJbyjOwyUuzjUY5rZK72k=
 github.com/ebitengine/gomobile v0.0.0-20260820040257-d11f821a26a6/go.mod h1:gwnFEwdzWZpNehgwkeK4756Ez58f58bXz6bgEAq+xqk=
 github.com/ebitengine/hideconsole v1.0.0 h1:5J4U0kXF+pv/DhiXt5/lTz0eO5ogJ1iXb8Yj1yReDqE=
