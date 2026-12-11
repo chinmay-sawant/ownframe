@@ -10,6 +10,7 @@ import (
 	"github.com/chinmay-sawant/blinkless/layout"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 func errSecret() error { return errors.New("secret /tmp/x") }
@@ -36,7 +37,7 @@ func TestDebugSanitizesReloadError(t *testing.T) {
 	if !strings.Contains(body, "bad_line_/tmp/x") || strings.Contains(body, "bad\nline") {
 		t.Fatalf("unsanitized: %q", body)
 	}
-	if got := sanitizeLine("a\nb\rc"); got != "a_b_c" {
+	if got := localhttp.SanitizeLine("a\nb\rc"); got != "a_b_c" {
 		t.Fatalf("sanitizeLine = %q", got)
 	}
 }

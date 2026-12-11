@@ -15,9 +15,7 @@ func safeWindowsPath(picked string) bool {
 	}
 
 	for _, r := range picked {
-		if r == '\n' || r == '\r' || r == '\v' || r == '\f' ||
-			r == '\u0085' || r == '\u2028' || r == '\u2029' ||
-			unicode.IsControl(r) ||
+		if unicode.IsControl(r) ||
 			unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r) {
 			return false
 		}
@@ -26,20 +24,8 @@ func safeWindowsPath(picked string) bool {
 	return true
 }
 
-func indexOfSep(s string, sep byte) int {
-	for i := 0; i < len(s); i++ {
-		if s[i] == sep {
-			return i
-		}
-	}
-
-	return -1
-}
-
 func hasDotSegment(path string) bool {
-	for _, part := range strings.FieldsFunc(path, func(r rune) bool {
-		return r == '/'
-	}) {
+	for part := range strings.SplitSeq(path, "/") {
 		if part == "." || part == ".." {
 			return true
 		}

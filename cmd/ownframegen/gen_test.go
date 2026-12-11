@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -244,6 +245,108 @@ type AppView struct {
 	} {
 		if !strings.Contains(code, want) {
 			t.Errorf("generated code missing %q\n%s", want, code)
+		}
+	}
+}
+
+func writeBindPkg(t *testing.T, typesSrc string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "types.go"), []byte(typesSrc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func TestCompileBoundTemplateRecursiveNamedType(t *testing.T) {
+	t.Parallel()
+
+	dir := writeBindPkg(t, `package demo
+
+type JSON map[string]JSON
+
+type Nodes []*Nodes
+
+type AppView struct {
+	Data  JSON
+	Nodes Nodes
+	Name  string
+}
+`)
+	src, err := CompileBoundTemplate("demo", "RenderApp", "AppView", dir, "app.html", `<b>{{.Name}}</b>{{range .Data}}x{{end}}{{range .Nodes}}y{{end}}`)
+	if err != nil {
+		t.Fatalf("CompileBoundTemplate failed: %v", err)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "app_gen.go", src, parser.AllErrors); err != nil {
+		t.Fatalf("generated code failed go/parser: %v\n%s", err, src)
+	}
+}
+
+func TestCompileBoundTemplateRangeMap(t *testing.T) {
+	t.Parallel()
+
+	dir := writeBindPkg(t, `package demo
+
+type Row struct{ Text string }
+
+type AppView struct {
+	Rows map[string]Row
+}
+`)
+	src, err := CompileBoundTemplate("demo", "RenderApp", "AppView", dir, "app.html", `{{range $k, $v := .Rows}}<i>{{$k}}={{$v.Text}}</i>{{end}}`)
+	if err != nil {
+		t.Fatalf("CompileBoundTemplate failed: %v", err)
+	}
+	code := string(src)
+	if strings.Contains(code, "&v.Rows[") {
+		t.Errorf("generated code takes the address of a map element\n%s", code)
+	}
+	if strings.Contains(code, "AppendInt") || !strings.Contains(code, "html.EscapeString(i") {
+		t.Errorf("map key not escaped as string\n%s", code)
+	}
+}
+
+func TestEmitDeduplicatesPascalCaseIdentifiers(t *testing.T) {
+	t.Parallel()
+
+	view, err := ParseTemplate("a.html", "AView", `<i id="user-name"></i><i id="user_name"></i><i id="---"></i>`)
+	if err != nil {
+		t.Fatalf("ParseTemplate failed: %v", err)
+	}
+	src, err := EmitFile("main", []*ParsedView{view})
+	if err != nil {
+		t.Fatalf("EmitFile failed: %v", err)
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), "a_gen.go", src, parser.AllErrors)
+	if err != nil {
+		t.Fatalf("generated code failed go/parser: %v\n%s", err, src)
+	}
+	seen := map[string]bool{}
+	for _, d := range f.Decls {
+		switch d := d.(type) {
+		case *ast.FuncDecl:
+			key := d.Name.Name
+			if d.Recv != nil {
+				key = "method:" + key
+			}
+			if seen[key] {
+				t.Errorf("duplicate declaration %s\n%s", key, src)
+			}
+			seen[key] = true
+		case *ast.GenDecl:
+			for _, s := range d.Specs {
+				if vs, ok := s.(*ast.ValueSpec); ok {
+					for _, n := range vs.Names {
+						if seen[n.Name] {
+							t.Errorf("duplicate const %s\n%s", n.Name, src)
+						}
+						seen[n.Name] = true
+						if n.Name == "ID" {
+							t.Errorf("empty-prefix const emitted\n%s", src)
+						}
+					}
+				}
+			}
 		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // maxDOMIDLength bounds element ids and action names the browser may name
@@ -42,11 +43,6 @@ type domOption struct {
 // source carries only the current label, so dropdowns need this to open.
 type domSelectSource interface {
 	SelectControls() map[string][]host.SelectOption
-}
-
-// formChecker stores a checked state without drawing.
-type formChecker interface {
-	SetFormChecked(id string, checked bool)
 }
 
 // webTextApplier stores one posted text or select value and redraws.
@@ -167,7 +163,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PostFormValue("id")
-	if id == "" || len(id) > maxDOMIDLength || strings.ContainsAny(id, "<>\"'\r\n\x00") {
+	if !validDOMID(id) {
 		http.Error(w, "bad id", http.StatusBadRequest)
 		return
 	}
@@ -197,12 +193,12 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	if focuser, ok := s.app.(interface {
 		Focus(context.Context, string) error
 	}); ok {
 		if err := focuser.Focus(r.Context(), id); err != nil {
+			s.mu.Unlock()
 			http.Error(w, "bad id", http.StatusBadRequest)
 			return
 		}
@@ -215,6 +211,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 		}); ok {
 			placer.PlaceCaret(id, caret)
 		}
+		s.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -222,30 +219,35 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	// wipe the field it just entered.
 	if !hasValue && !hasChecked {
 		if err := s.app.Redraw(r.Context()); err != nil {
-			log.Printf("change: %s", sanitizeLine(err.Error()))
+			s.mu.Unlock()
+			log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
 		s.syncScroll()
 		s.publishIfChangedLocked()
+		s.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if hasChecked {
 		if applier, ok := s.app.(webCheckedApplier); ok {
 			if err := applier.ApplyWebChecked(r.Context(), id, checked); err != nil {
-				log.Printf("change: %s", sanitizeLine(err.Error()))
+				s.mu.Unlock()
+				log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
 			s.syncScroll()
 			s.publishIfChangedLocked()
+			s.mu.Unlock()
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 	} else if applier, ok := s.app.(webTextApplier); ok {
 		if err := applier.ApplyWebText(r.Context(), id, value); err != nil {
-			log.Printf("change: %s", sanitizeLine(err.Error()))
+			s.mu.Unlock()
+			log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -258,25 +260,24 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 		}
 		s.syncScroll()
 		s.publishIfChangedLocked()
+		s.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	writer, ok := s.app.(changeWriter)
 	if !ok {
+		s.mu.Unlock()
 		http.Error(w, "unsupported", http.StatusNotImplemented)
 		return
 	}
 	if hasChecked {
-		if checker, ok := s.app.(formChecker); ok {
-			checker.SetFormChecked(id, checked)
-		} else {
-			writer.SetFormValue(id, value)
-		}
+		writer.SetFormChecked(id, checked)
 	} else {
 		writer.SetFormValue(id, value)
 	}
 	if err := s.app.Redraw(r.Context()); err != nil {
-		log.Printf("change: %s", sanitizeLine(err.Error()))
+		s.mu.Unlock()
+		log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -289,5 +290,12 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	}
 	s.syncScroll()
 	s.publishIfChangedLocked()
+	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// validDOMID reports whether id is non-empty, bounded, and free of markup,
+// quotes, and control characters.
+func validDOMID(id string) bool {
+	return id != "" && len(id) <= maxDOMIDLength && !strings.ContainsAny(id, "<>\"'\r\n\x00")
 }

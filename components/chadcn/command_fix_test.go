@@ -1,7 +1,6 @@
 package chadcn_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -166,7 +165,6 @@ func TestCommandDisabledRowIsNeverSelected(t *testing.T) {
 
 func TestCommandKeepsHostFilteredGroups(t *testing.T) {
 	t.Parallel()
-	queried := false
 	html, err := ui.Render(chadcn.Command(chadcn.CommandOptions{
 		ID:    "palette",
 		Query: "zzz",
@@ -174,16 +172,9 @@ func TestCommandKeepsHostFilteredGroups(t *testing.T) {
 			Label: "Suggestions",
 			Items: []chadcn.CommandItem{{Value: "calendar", Label: "Calendar"}},
 		}},
-		OnQuery: func(context.Context, string) error {
-			queried = true
-			return nil
-		},
 	}))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if queried {
-		t.Fatal("Command called OnQuery")
 	}
 	if !strings.Contains(html, "Calendar") || strings.Contains(html, "No results") {
 		t.Fatalf("host group was filtered again:\n%s", html)

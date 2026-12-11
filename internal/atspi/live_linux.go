@@ -436,8 +436,8 @@ func (b *liveBus) reply(call *dbusMsg, res callResult) {
 		msg.body = encodeErrorBody(res.errText)
 		msg.sig = "s"
 	}
-	if err := b.send(msg, liveCallTimeout); err != nil {
-		b.disconnect(b.connSnapshot(), "reply failed: "+err.Error())
+	if conn, err := b.send(msg, liveCallTimeout); err != nil {
+		b.disconnect(conn, "reply failed: "+err.Error())
 	}
 }
 
@@ -460,7 +460,7 @@ func (b *liveBus) call(msg *dbusMsg, sender string, timeout time.Duration) (*dbu
 		b.mu.Unlock()
 	}()
 
-	if err := b.writeMessage(msg, timeout); err != nil {
+	if _, err := b.writeMessage(msg, timeout); err != nil {
 		return nil, err
 	}
 	timer := time.NewTimer(timeout)
@@ -480,11 +480,13 @@ func (b *liveBus) call(msg *dbusMsg, sender string, timeout time.Duration) (*dbu
 	}
 }
 
-func (b *liveBus) send(msg *dbusMsg, timeout time.Duration) error {
+// send writes msg and returns the connection it used, so a caller can
+// disconnect exactly the connection that failed.
+func (b *liveBus) send(msg *dbusMsg, timeout time.Duration) (net.Conn, error) {
 	b.mu.Lock()
 	if b.conn == nil || b.closed {
 		b.mu.Unlock()
-		return ErrLiveUnavailable
+		return nil, ErrLiveUnavailable
 	}
 	b.serial++
 	msg.serial = b.serial
@@ -492,28 +494,19 @@ func (b *liveBus) send(msg *dbusMsg, timeout time.Duration) error {
 	return b.writeMessage(msg, timeout)
 }
 
-func (b *liveBus) writeMessage(msg *dbusMsg, timeout time.Duration) error {
+func (b *liveBus) writeMessage(msg *dbusMsg, timeout time.Duration) (net.Conn, error) {
 	b.mu.Lock()
 	conn := b.conn
 	b.mu.Unlock()
 	if conn == nil {
-		return ErrLiveUnavailable
+		return nil, ErrLiveUnavailable
 	}
 	b.writeMu.Lock()
 	defer b.writeMu.Unlock()
 	_ = conn.SetWriteDeadline(time.Now().Add(timeout))
 	_, err := conn.Write(encodeMessage(msg))
 	_ = conn.SetWriteDeadline(time.Time{})
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func (b *liveBus) connSnapshot() net.Conn {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return b.conn
+	return conn, err
 }
 
 func (b *liveBus) disconnect(conn net.Conn, reason string) {
@@ -663,7 +656,7 @@ func getNameOwnerCall(name string) *dbusMsg {
 		iface:   dbusDaemonName,
 		member:  "GetNameOwner",
 		sig:     "s",
-		body:    encodeStringBody(name),
+		body:    encodeStringValue(name),
 	}
 }
 
@@ -867,7 +860,8 @@ func (b *liveBus) Emit(ev Event) error {
 		sig:     sig,
 		body:    body,
 	}
-	return b.send(msg, liveEmitTimeout)
+	_, err = b.send(msg, liveEmitTimeout)
+	return err
 }
 
 func (b *liveBus) Close() error {

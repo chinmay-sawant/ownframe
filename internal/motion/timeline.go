@@ -2,6 +2,7 @@ package motion
 
 import (
 	"github.com/chinmay-sawant/blinkless/layout"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -305,16 +306,7 @@ func (r *Runtime) viewportBounds(axis string, insetStart, insetEnd float64) (flo
 	return r.view.ScrollY + insetStart, r.view.ScrollY + r.view.Height - insetEnd, true
 }
 
-func clamp01(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	if v > 1 {
-		return 1
-	}
-
-	return v
-}
+func clamp01(v float64) float64 { return max(0, min(1, v)) }
 
 // fill writes this element's timeline progress and range values into in. The
 // maps are cleared in place, so a name that stops resolving between samples
@@ -419,12 +411,12 @@ func timelineProgress(t Timing, in FrameInput) (float64, bool) {
 	case name == "none":
 		return 0, false
 	case strings.HasPrefix(name, "scroll("):
-		return unit(in.ScrollProgress), true
+		return clamp01(in.ScrollProgress), true
 	case strings.HasPrefix(name, "view("):
-		return unit(in.ViewProgress), true
+		return clamp01(in.ViewProgress), true
 	}
 	v, ok := in.Timelines[name]
-	return unit(v), ok
+	return clamp01(v), ok
 }
 
 func timelineRange(t Timing, in FrameInput) (float64, float64, bool) {
@@ -475,17 +467,10 @@ func percent(s string) (float64, bool) {
 		return 0, false
 	}
 	v, err := strconv.ParseFloat(strings.TrimSuffix(s, "%"), 64)
-	return v / percentDivisor, err == nil
-}
-
-func unit(v float64) float64 {
-	if v < 0 {
-		return 0
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, false
 	}
-	if v > 1 {
-		return 1
-	}
-	return v
+	return v / percentDivisor, true
 }
 
 // centerHalf splits progress around a view-timeline center.

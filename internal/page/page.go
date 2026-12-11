@@ -14,7 +14,6 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/nav"
 	"github.com/chinmay-sawant/ownframe/internal/page/scroll"
 	"github.com/chinmay-sawant/ownframe/internal/render"
-	"github.com/chinmay-sawant/ownframe/internal/state"
 	"html/template"
 	"image"
 	"io"
@@ -156,7 +155,7 @@ type Page struct {
 	// diff against painted; one from the current generation may describe an
 	// in-place tick change no display diff can see.
 	fullGen      uint64
-	stateBinding state.Binding
+	changedProps changedProps
 	elements     *element.Registry
 	frameState   // deadline: loop sets, window takes; lock: atomic
 	index        map[string]*Box

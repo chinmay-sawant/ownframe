@@ -32,6 +32,13 @@ func maskLayerPixels(bounds image.Rectangle, layer layout.MaskLayer, desc *layou
 	if originBox.Empty() || clipBox.Empty() {
 		return alpha, nil
 	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(layer.ImageBytes))
+	if err != nil {
+		return nil, fmt.Errorf("mask: decode image: %w", err)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || PixelsTooBig(cfg.Width, cfg.Height) {
+		return nil, fmt.Errorf("mask: image dimensions %dx%d exceed limit", cfg.Width, cfg.Height)
+	}
 	source, _, err := image.Decode(bytes.NewReader(layer.ImageBytes))
 	if err != nil {
 		return nil, fmt.Errorf("mask: decode image: %w", err)

@@ -67,3 +67,22 @@ func TestBoxByIDOnBitmapFallbackAndNilPage(t *testing.T) {
 		t.Fatalf("Type(nil) = %v, want ErrNilPage", err)
 	}
 }
+
+// TestEmptyIDAndNilPageGuards pins PNT-M17: an empty id matches nothing and a
+// nil page reports ErrNilPage from every click helper.
+func TestEmptyIDAndNilPageGuards(t *testing.T) {
+	p, err := ownframe.New(ownframe.Config{HTML: `<div>anon</div><div id="a">x</div>`, Width: 320, Height: 200})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := pagetest.BoxByID(p, ""); ok {
+		t.Fatal("BoxByID with an empty id must not resolve")
+	}
+	ctx := context.Background()
+	if err := pagetest.Click(ctx, nil, "a"); !errors.Is(err, pagetest.ErrNilPage) {
+		t.Fatalf("Click(nil) = %v, want ErrNilPage", err)
+	}
+	if err := pagetest.ClickAction(ctx, nil, "go"); !errors.Is(err, pagetest.ErrNilPage) {
+		t.Fatalf("ClickAction(nil) = %v, want ErrNilPage", err)
+	}
+}

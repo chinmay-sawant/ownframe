@@ -355,3 +355,27 @@ func TestRendererCloseAndIdleReleaseBackdropState(t *testing.T) {
 		t.Fatal("Close did not reset backdrop shader and scratch state")
 	}
 }
+
+func TestRendererCloseAndIdleClearZoomView(t *testing.T) {
+	t.Parallel()
+
+	var r Renderer
+	d := &layout.Display{Width: 16, Height: 16, PointsPerPixel: 0.75}
+	if r.zoomed(d, 2) == nil || r.zoom == nil {
+		t.Fatal("zoomed did not populate renderer.zoom")
+	}
+
+	r.SetIdle()
+	if r.zoom != nil {
+		t.Fatal("SetIdle did not clear renderer.zoom")
+	}
+
+	if r.zoomed(d, 2) == nil || r.zoom == nil {
+		t.Fatal("zoomed did not repopulate renderer.zoom")
+	}
+
+	r.Close()
+	if r.zoom != nil {
+		t.Fatal("Close did not clear renderer.zoom")
+	}
+}

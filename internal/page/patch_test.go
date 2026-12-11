@@ -3,7 +3,6 @@ package page
 import (
 	"context"
 	"errors"
-	"github.com/chinmay-sawant/ownframe/internal/state"
 	"slices"
 	"sync"
 	"testing"
@@ -235,32 +234,31 @@ func mustRefuse(t *testing.T, err error) {
 	}
 }
 
-// TestPageChangedPropsConcurrent covers RACE-1: store listeners fire on
-// arbitrary goroutines while the page loop drains changedProps metadata.
-// Run with -race: the binding must serialize every metadata access.
+// TestPageChangedPropsConcurrent verifies concurrent changed-property writes
+// and reads serialize safely under -race.
 func TestPageChangedPropsConcurrent(t *testing.T) {
 	p, err := New(Config{HTML: `<div>hi</div>`, Width: 320, Height: 200})
 	if err != nil {
 		t.Fatal(err)
 	}
-	st := state.NewStore(map[string]any{"count": 0})
-	bindState(p, st)
 	var wg sync.WaitGroup
 	for g := 0; g < 4; g++ {
 		wg.Add(1)
-		go func(g int) {
+		go func() {
 			defer wg.Done()
 			for i := 0; i < 50; i++ {
-				st.TryPatchChange("count", g*1000+i)
+				p.SetChangedProperties([]string{"count"})
+				p.AddChangedProperty("status")
+				p.AddChangedProperties([]string{"title", ""})
 				_ = p.ChangedProperties()
-				_ = takeChangedProperties(p)
-				syncState(p)
+				p.ClearChangedProperties()
 			}
-		}(g)
+		}()
 	}
 	wg.Wait()
-	if got := p.State().ChangedProperties(); len(got) == 0 {
-		t.Fatal("store metadata lost under concurrency")
+	p.AddChangedProperty("done")
+	if got := p.ChangedProperties(); !slices.Equal(got, []string{"done"}) {
+		t.Fatalf("changed props = %v, want [done]", got)
 	}
 }
 
@@ -314,27 +312,17 @@ func TestPageStateMetadataSurface(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st := state.NewStore(map[string]any{"count": 1})
-	bindState(p, st)
-	if _, ok := st.TryPatchChange("count", 2); !ok {
-		t.Fatal("setPath failed for count")
-	}
+	p.SetChangedProperties([]string{"count"})
+	p.AddChangedProperty("status")
+	p.AddChangedProperties([]string{"", "score"})
 
-	if got := p.ChangedProperties(); len(got) == 0 || got[0] != "count" {
+	if got := p.ChangedProperties(); !slices.Equal(got, []string{"count", "status", "score"}) {
 		t.Fatalf("page changed = %v", got)
 	}
-	if got := p.State().ChangedProperties(); len(got) == 0 || got[0] != "count" {
-		t.Fatalf("store changed = %v", got)
-	}
 
-	p.SetChangedProperties([]string{"score"})
 	p.ClearChangedProperties()
-	if got := p.ChangedProperties(); !slices.Equal(got, st.ChangedProperties()) {
-		t.Fatalf("local clear did not restore the store fallback: %v", got)
-	}
-	// state store still has count
-	if got := p.State().ChangedProperties(); len(got) == 0 {
-		t.Fatal("store metadata lost")
+	if got := p.ChangedProperties(); len(got) != 0 {
+		t.Fatalf("changed props after clear = %v, want empty", got)
 	}
 
 	// DisplayPatch surfaces properties.
@@ -351,37 +339,6 @@ func TestPageStateMetadataSurface(t *testing.T) {
 	})
 	if len(patch.ChangedProperties) == 0 || patch.ChangedProperties[0] != "count" {
 		t.Fatalf("patch props = %+v", patch)
-	}
-
-	bindState(p, nil)
-	if p.State() != nil {
-		t.Fatal("detached page still exposes a store")
-	}
-	st.TryPatchChange("count", 3)
-	if got := p.ChangedProperties(); len(got) != 0 {
-		t.Fatalf("detached page receives metadata: %v", got)
-	}
-}
-
-func TestTakeDrainsLocalProps(t *testing.T) {
-	p, err := New(Config{HTML: `<div id="a">A</div>`, Width: 320, Height: 200})
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.SetChangedProperties([]string{"a"})
-	first := takeChangedProperties(p)
-	if len(first) != 1 || first[0] != "a" {
-		t.Fatalf("first = %v", first)
-	}
-	if second := takeChangedProperties(p); len(second) != 0 {
-		t.Fatalf("second = %v, want empty", second)
-	}
-	p.SetChangedProperties([]string{"b"})
-	if got := takeChangedProperties(p); len(got) != 1 || got[0] != "b" {
-		t.Fatalf("second set = %v", got)
-	}
-	if got := takeChangedProperties(p); len(got) != 0 {
-		t.Fatalf("second drain = %v", got)
 	}
 }
 
@@ -695,5 +652,38 @@ func TestPatchBatchRefusedElementRollsBackTheBatch(t *testing.T) {
 	}
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatalf("Redraw after a refused batch = %v", err)
+	}
+}
+
+// TestPatchElementsKeepsFormDirty checks that a batch patch neither clears a
+// pending formDirty nor misses a structural edit that removes an input.
+func TestPatchElementsKeepsFormDirty(t *testing.T) {
+	ctx := context.Background()
+	p := batchPatchPage(t)
+	p.dataMu.Lock()
+	p.formDirty = true
+	p.dataMu.Unlock()
+	if err := p.PatchElements(ctx, []ElementPatch{{ID: "a", Edits: []ElementEdit{batchOnEdit()}}}); err != nil {
+		t.Fatal(err)
+	}
+	p.dataMu.Lock()
+	dirty := p.formDirty
+	p.dataMu.Unlock()
+	if !dirty {
+		t.Fatal("non-structural PatchElements cleared formDirty")
+	}
+
+	p.dataMu.Lock()
+	p.formDirty = false
+	p.dataMu.Unlock()
+	empty := ""
+	if err := p.PatchElements(ctx, []ElementPatch{{ID: "a", Edits: []ElementEdit{{InnerHTML: &empty}}}}); err != nil {
+		t.Fatal(err)
+	}
+	p.dataMu.Lock()
+	dirty = p.formDirty
+	p.dataMu.Unlock()
+	if !dirty {
+		t.Fatal("structural PatchElements did not mark formDirty")
 	}
 }

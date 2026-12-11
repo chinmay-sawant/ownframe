@@ -78,7 +78,7 @@ func areaChartHeader(options AreaChartOptions) *ui.Element {
 }
 
 func areaChartBody(options AreaChartOptions) *ui.Element {
-	columns := areaChartColumns(options.Series)
+	columns := chartGroups(options.Series)
 	if columns == 0 {
 		return nil
 	}
@@ -146,14 +146,6 @@ func areaChartColumn(chartID string, series []ChartSeries, index int, scaleLow, 
 		}
 	}
 	return column
-}
-
-func areaChartColumns(series []ChartSeries) int {
-	columns := 0
-	for _, item := range series {
-		columns = max(columns, len(item.Values))
-	}
-	return columns
 }
 
 // areaColumnRange returns the lowest and highest finite sample in one column.
@@ -233,5 +225,5 @@ func areaChartLabel(options AreaChartOptions) string {
 	if options.Description != "" {
 		label += ". " + options.Description
 	}
-	return label + " " + strconv.Itoa(areaChartColumns(options.Series)) + " points"
+	return label + " " + strconv.Itoa(chartGroups(options.Series)) + " points"
 }

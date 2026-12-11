@@ -47,10 +47,6 @@ func TestInternalNoTestingImport(t *testing.T) {
 	}
 	root := filepath.Dir(self)
 	fset := token.NewFileSet()
-	// Dedicated test-helper packages that are never imported by runtime code.
-	allow := map[string]bool{
-		"internal/perfcheck/perfcheck.go": true,
-	}
 	for _, sub := range []string{"internal", "cmd"} {
 		base := filepath.Join(root, sub)
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
@@ -72,9 +68,7 @@ func TestInternalNoTestingImport(t *testing.T) {
 				if unquoted == "testing" {
 					rel, _ := filepath.Rel(root, path)
 					rel = filepath.ToSlash(rel)
-					if !allow[rel] {
-						t.Errorf("%s imports testing in a non-test file", rel)
-					}
+					t.Errorf("%s imports testing in a non-test file", rel)
 				}
 			}
 			return nil

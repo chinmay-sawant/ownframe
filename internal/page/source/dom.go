@@ -11,6 +11,8 @@ const (
 // It never allocates: tag names compare case-insensitively without
 // lowercasing, so a guard run on adversarial input costs no heap.
 func CheckDOM(s string, maxDepth, maxNodes int) error {
+	maxDepth = min(maxDepth, MaxDOMDepth)
+	var open [MaxDOMDepth][2]int
 	depth, nodes := 0, 0
 	i := 0
 	for i < len(s) {
@@ -28,8 +30,12 @@ func CheckDOM(s string, maxDepth, maxNodes int) error {
 			continue
 		}
 		if close {
-			if depth > 0 {
-				depth--
+			// An unmatched close tag is ignored, as the HTML5 parser does.
+			for k := depth - 1; k >= 0; k-- {
+				if spanFoldEqual(s, open[k][0], open[k][1], from, to) {
+					depth = k
+					break
+				}
 			}
 			continue
 		}
@@ -40,10 +46,11 @@ func CheckDOM(s string, maxDepth, maxNodes int) error {
 		if self || isVoidFold(s, from, to) {
 			continue
 		}
-		depth++
-		if depth > maxDepth {
+		if depth >= maxDepth {
 			return ErrDOMTooDeep
 		}
+		open[depth] = [2]int{from, to}
+		depth++
 		// <script> and <style> hold raw text: a '<' inside is not a tag.
 		if foldEqual(s, from, to, "script") {
 			i = rawTextEnd(s, i, "script")
@@ -205,4 +212,24 @@ func Void(name string) bool {
 	default:
 		return false
 	}
+}
+
+// spanFoldEqual reports s[a0:a1] equal to s[b0:b1] ignoring ASCII case.
+func spanFoldEqual(s string, a0, a1, b0, b1 int) bool {
+	if a1-a0 != b1-b0 {
+		return false
+	}
+	for k := 0; k < a1-a0; k++ {
+		x, y := s[a0+k], s[b0+k]
+		if x >= 'A' && x <= 'Z' {
+			x += 'a' - 'A'
+		}
+		if y >= 'A' && y <= 'Z' {
+			y += 'a' - 'A'
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
 }

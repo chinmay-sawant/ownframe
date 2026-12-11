@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"slices"
 	"sync"
 	"time"
 
@@ -161,7 +162,7 @@ func diff(prev, next *Snapshot) (bool, []PropertyChange) {
 		if !structure && prev.order[i] != id {
 			structure = true
 		}
-		if a.Parent != b.Parent || !sameIDs(a.Children, b.Children) {
+		if a.Parent != b.Parent || !slices.Equal(a.Children, b.Children) {
 			structure = true
 		}
 		if a.Name != b.Name {
@@ -181,18 +182,6 @@ func diff(prev, next *Snapshot) (bool, []PropertyChange) {
 		}
 	}
 	return structure, props
-}
-
-func sameIDs(a, b []host.AccessibilityNodeID) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 // Document returns the current document token, or zero before the first Update.
@@ -234,7 +223,7 @@ func (p *Provider) Element(id host.AccessibilityNodeID) (Element, error) {
 		return Element{}, err
 	}
 	out := *e
-	out.Children = append([]host.AccessibilityNodeID(nil), e.Children...)
+	out.Children = slices.Clone(e.Children)
 	return out, nil
 }
 

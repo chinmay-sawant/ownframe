@@ -116,3 +116,35 @@ func TestWindowZoomedFramePixels(t *testing.T) {
 		t.Fatal("the frame never drew")
 	}
 }
+
+func TestZoomLayerDeallocatedOnResetAndDispose(t *testing.T) {
+	s := &shell{}
+	dst := ebiten.NewImage(100, 100)
+	defer dst.Deallocate()
+
+	s.pageZoom = 2
+	end := s.beginZoomedFrame(&dst)
+	end()
+	if s.zoomLayer == nil {
+		t.Fatal("zoomLayer not allocated at 200%")
+	}
+
+	s.pageZoom = 1
+	end = s.beginZoomedFrame(&dst)
+	end()
+	if s.zoomLayer != nil || s.zoomDst != nil {
+		t.Fatalf("zoomLayer=%v zoomDst=%v after returning to 100%%, want both nil", s.zoomLayer, s.zoomDst)
+	}
+
+	s.pageZoom = 2
+	end = s.beginZoomedFrame(&dst)
+	end()
+	if s.zoomLayer == nil {
+		t.Fatal("zoomLayer not re-allocated at 200%")
+	}
+
+	s.disposeSurfaces()
+	if s.zoomLayer != nil || s.zoomDst != nil {
+		t.Fatalf("zoomLayer=%v zoomDst=%v after disposeSurfaces, want both nil", s.zoomLayer, s.zoomDst)
+	}
+}

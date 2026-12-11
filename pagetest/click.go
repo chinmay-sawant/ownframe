@@ -8,6 +8,9 @@ import (
 
 // Click hits the centre of the box with id.
 func Click(ctx context.Context, p *ownframe.Page, id string) error {
+	if p == nil {
+		return ErrNilPage
+	}
 	box, ok := BoxByID(p, id)
 	if !ok {
 		return ErrNoBox
@@ -17,6 +20,9 @@ func Click(ctx context.Context, p *ownframe.Page, id string) error {
 
 // ClickAction hits the centre of the box with data-action.
 func ClickAction(ctx context.Context, p *ownframe.Page, action string) error {
+	if p == nil {
+		return ErrNilPage
+	}
 	box, ok := BoxByAction(p, action)
 	if !ok {
 		return ErrNoBox

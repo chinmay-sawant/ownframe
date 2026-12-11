@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // reload rereads the screen's files before a request is answered.
@@ -36,7 +37,7 @@ func (s *server) watching() bool {
 // reloadNote returns the stderr line for err, once per distinct message.
 // The text is sanitized so a path cannot forge extra log lines.
 func (s *server) reloadNote(err error) (string, bool) {
-	line := "hot reload: " + sanitizeLine(err.Error())
+	line := "hot reload: " + localhttp.SanitizeLine(err.Error())
 	if line == s.lastNote {
 		return "", false
 	}

@@ -102,18 +102,6 @@ func (c *cornerCache) touch(key cornerMaskKey) {
 	c.order.touch(key)
 }
 
-func (c *cornerCache) close() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	for _, img := range c.entries {
-		img.Deallocate()
-	}
-	clear(c.entries)
-	c.order.reset()
-	c.pixels = 0
-}
-
 func (c *cornerCache) releaseIdle() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

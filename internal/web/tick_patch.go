@@ -101,7 +101,7 @@ func collectTickPatches(display *layout.Display, boxes []layout.Box, rects []ima
 	textDirty := map[string]bool{}
 	for b := len(boxes) - 1; b >= 0; b-- {
 		box := boxes[b]
-		if box.ID == "" || !validPatchID(box.ID) {
+		if box.ID == "" || !validDOMID(box.ID) {
 			continue
 		}
 		if hasKids[b] {
@@ -349,11 +349,24 @@ func endsWithSpace(text string) bool {
 	return last == ' ' || last == '\n' || last == '\t'
 }
 
-func sourceTextByID(source string, containers map[string]bool) map[string]string {
-	texts := map[string]string{}
+// indexPatchSource scans an executed HTML document in one pass and returns:
+//   - styleIDs: ids whose tag declares an inline CSS width property
+//   - geometryIDs: ids whose tag explicitly declares left, top, width, and height inline
+//   - containers: ids whose element contains child elements (never text/style patched)
+//   - textIDs: initial unescaped textContent of non-container leaf elements
+func indexPatchSource(source string) (styleIDs, geometryIDs, containers map[string]bool, textIDs map[string]string) {
+	styleIDs = map[string]bool{}
+	geometryIDs = map[string]bool{}
+	containers = map[string]bool{}
+	textIDs = map[string]string{}
+	var stack []string
 	for i := 0; i < len(source); {
 		if source[i] != '<' {
-			i++
+			next := strings.IndexByte(source[i:], '<')
+			if next < 0 {
+				return styleIDs, geometryIDs, containers, textIDs
+			}
+			i += next
 			continue
 		}
 		tag, ok := parseTag(source, i)
@@ -361,18 +374,48 @@ func sourceTextByID(source string, containers map[string]bool) map[string]string
 			i++
 			continue
 		}
-		id := attrValue(tag.attrs, "id")
-		if tag.closing || tag.comment || tag.other || tag.selfClose || voidElement(tag.name) ||
-			id == "" || containers[id] {
-			i = tag.end
-			continue
-		}
-		if text, ok := leafText(source, tag); ok {
-			texts[id] = html.UnescapeString(text)
+		switch {
+		case tag.comment || tag.other:
+		case tag.closing:
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+		default:
+			for _, parentID := range stack {
+				if parentID != "" {
+					containers[parentID] = true
+					delete(textIDs, parentID)
+				}
+			}
+			id := attrValue(tag.attrs, "id")
+			if id != "" && !tag.selfClose && tag.name != "" {
+				for _, attr := range tag.attrs {
+					if attr.name != "style" {
+						continue
+					}
+					hasWidth, hasGeometry := parseInlineStyleFlags(attr.value)
+					if hasWidth {
+						styleIDs[id] = true
+					}
+					if hasGeometry {
+						geometryIDs[id] = true
+					}
+					break
+				}
+			}
+			if tag.selfClose || voidElement(tag.name) {
+				break
+			}
+			if id != "" && !containers[id] {
+				if text, ok := leafText(source, tag); ok {
+					textIDs[id] = html.UnescapeString(text)
+				}
+			}
+			stack = append(stack, id)
 		}
 		i = tag.end
 	}
-	return texts
+	return styleIDs, geometryIDs, containers, textIDs
 }
 
 func leafText(source string, opening htmlTag) (string, bool) {
@@ -401,50 +444,6 @@ func leafText(source string, opening htmlTag) (string, bool) {
 	return "", false
 }
 
-// containerIDs returns the ids whose executed-source element contains a
-// child element. Tick patches skip these even when the layout parent index
-// does not link them: HTML nesting, not box parenting, decides what
-// textContent replacement would destroy. Void elements never open a scope.
-func containerIDs(source string) map[string]bool {
-	out := map[string]bool{}
-	var stack []string
-	i := 0
-	for i < len(source) {
-		if source[i] != '<' {
-			next := strings.IndexByte(source[i:], '<')
-			if next < 0 {
-				return out
-			}
-			i += next
-			continue
-		}
-		tag, ok := parseTag(source, i)
-		if !ok || tag.end <= i {
-			i++
-			continue
-		}
-		switch {
-		case tag.comment || tag.other:
-		case tag.closing:
-			if len(stack) > 0 {
-				stack = stack[:len(stack)-1]
-			}
-		default:
-			for _, id := range stack {
-				if id != "" {
-					out[id] = true
-				}
-			}
-			if tag.selfClose || voidElement(tag.name) {
-				break
-			}
-			stack = append(stack, attrValue(tag.attrs, "id"))
-		}
-		i = tag.end
-	}
-	return out
-}
-
 // voidElement reports the HTML void elements, which cannot contain children
 // whether or not the source writes them self-closed.
 func voidElement(name string) bool {
@@ -457,80 +456,7 @@ func voidElement(name string) bool {
 	}
 }
 
-// inlineWidthIDs returns the ids whose executed-source tag carries an inline
-// width declaration, so tick style patches only ever override a width the
-// template itself sets. It reuses the document tag scanner; a tag the
-// scanner cannot parse is skipped, never patched.
-func inlineWidthIDs(source string) map[string]bool {
-	out := map[string]bool{}
-	i := 0
-	for i < len(source) {
-		if source[i] != '<' {
-			next := strings.IndexByte(source[i:], '<')
-			if next < 0 {
-				return out
-			}
-			i += next
-			continue
-		}
-		tag, ok := parseTag(source, i)
-		if !ok || tag.end <= i {
-			i++
-			continue
-		}
-		if !tag.closing && !tag.selfClose && tag.name != "" {
-			id := attrValue(tag.attrs, "id")
-			if id != "" {
-				for _, a := range tag.attrs {
-					if a.name == "style" && strings.Contains(strings.ToLower(a.value), "width") {
-						out[id] = true
-						break
-					}
-				}
-			}
-		}
-		i = tag.end
-	}
-	return out
-}
-
-// inlineGeometryIDs returns IDs whose executed source explicitly defines all
-// four box properties inline. Geometry ticks only target those elements, so
-// arbitrary fill operations cannot turn stylesheet-owned layout into inline
-// styles.
-func inlineGeometryIDs(source string) map[string]bool {
-	out := map[string]bool{}
-	for i := 0; i < len(source); {
-		if source[i] != '<' {
-			next := strings.IndexByte(source[i:], '<')
-			if next < 0 {
-				return out
-			}
-			i += next
-			continue
-		}
-		tag, ok := parseTag(source, i)
-		if !ok || tag.end <= i {
-			i++
-			continue
-		}
-		if !tag.closing && !tag.selfClose && tag.name != "" {
-			id := attrValue(tag.attrs, "id")
-			if id != "" {
-				for _, attr := range tag.attrs {
-					if attr.name == "style" && hasInlineGeometry(attr.value) {
-						out[id] = true
-						break
-					}
-				}
-			}
-		}
-		i = tag.end
-	}
-	return out
-}
-
-func hasInlineGeometry(style string) bool {
+func parseInlineStyleFlags(style string) (hasWidth, hasGeometry bool) {
 	var left, top, width, height bool
 	for _, declaration := range strings.Split(style, ";") {
 		property, _, ok := strings.Cut(declaration, ":")
@@ -548,7 +474,7 @@ func hasInlineGeometry(style string) bool {
 			height = true
 		}
 	}
-	return left && top && width && height
+	return width, left && top && width && height
 }
 
 // executedSourceOf returns the page's last executed template source, or ""
@@ -658,19 +584,4 @@ func tickContainerWidth(boxes []layout.Box, leaf int, containers map[string]bool
 // percent1 formats one decimal place.
 func percent1(v float64) string {
 	return strconv.FormatFloat(v, 'f', 1, 64)
-}
-
-// validPatchID mirrors the /change id validator: bounded ids with no
-// markup, quote, or control characters.
-func validPatchID(id string) bool {
-	if id == "" || len(id) > maxDOMIDLength {
-		return false
-	}
-	for i := 0; i < len(id); i++ {
-		c := id[i]
-		if c == '<' || c == '>' || c == '"' || c == '\'' || c == '\r' || c == '\n' || c == 0 {
-			return false
-		}
-	}
-	return true
 }

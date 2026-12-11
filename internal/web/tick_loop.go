@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // tickEvery is one frame at about 60 Hz.
@@ -87,7 +88,7 @@ func (s *server) runTick(ctx context.Context, ticker host.Ticker) {
 		}
 		if err := s.tickOnce(ctx, ticker); err != nil {
 			if ctx.Err() == nil {
-				log.Printf("tick: %s", sanitizeLine(err.Error()))
+				log.Printf("tick: %s", localhttp.SanitizeLine(err.Error()))
 			}
 
 			return
@@ -159,10 +160,7 @@ func (s *server) tickOnce(ctx context.Context, ticker host.Ticker) error {
 		source := executedSourceOf(s.app)
 		if source != s.patchSource || s.patchStyleIDs == nil || s.patchGeometryIDs == nil || s.patchContainers == nil || s.patchTextIDs == nil {
 			s.patchSource = source
-			s.patchStyleIDs = inlineWidthIDs(source)
-			s.patchGeometryIDs = inlineGeometryIDs(source)
-			s.patchContainers = containerIDs(source)
-			s.patchTextIDs = sourceTextByID(source, s.patchContainers)
+			s.patchStyleIDs, s.patchGeometryIDs, s.patchContainers, s.patchTextIDs = indexPatchSource(source)
 		}
 		patches := collectTickPatches(s.app.Display(), s.app.Boxes(), rects, s.patchCache, s.patchStyleIDs, s.patchGeometryIDs, controlIDs(s.liveControls()), s.patchContainers, s.patchTextIDs)
 		s.frameGen++

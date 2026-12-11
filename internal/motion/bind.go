@@ -1,13 +1,13 @@
 package motion
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
 	"image"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 )
@@ -1295,7 +1295,7 @@ func parseFrames(source []layout.Keyframe, size transformSize,
 		}
 		frames[i] = frame
 	}
-	sort.SliceStable(frames, func(i, j int) bool { return frames[i].Offset < frames[j].Offset })
+	slices.SortStableFunc(frames, func(a, b Keyframe) int { return cmp.Compare(a.Offset, b.Offset) })
 	return frames
 }
 

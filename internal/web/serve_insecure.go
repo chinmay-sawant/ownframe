@@ -3,6 +3,8 @@ package web
 import (
 	"errors"
 	"net"
+
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // errRemoteBind means a non-loopback bind lacks its explicit opt-in.
@@ -44,7 +46,7 @@ func checkBindAddr(addr string, o Options) error {
 		}
 		addr = laddr.String()
 	}
-	if err := validateBindAddr(addr); err != nil {
+	if err := localhttp.ValidateBindAddr(addr, false); err != nil {
 		return err
 	}
 	host, _, err := net.SplitHostPort(addr)

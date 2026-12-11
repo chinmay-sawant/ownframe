@@ -65,6 +65,47 @@ func TestIMEPreeditReachesScreenAndTracksComposition(t *testing.T) {
 	}
 }
 
+func TestIMECancelSessionClearsPreeditAndComposing(t *testing.T) {
+	s, app := newIMEShell("f")
+
+	s.imePreedit("かな", 6, 6)
+	if app.text != "かな" || !s.ime.composing {
+		t.Fatalf("preedit = %q composing=%v, want live preedit", app.text, s.ime.composing)
+	}
+
+	if err := s.imeCancelSession(); err != nil {
+		t.Fatalf("imeCancelSession: %v", err)
+	}
+	if app.text != "" || s.ime.composing || s.ime.field != "" {
+		t.Fatalf("cancel left preedit=%q composing=%v field=%q", app.text, s.ime.composing, s.ime.field)
+	}
+
+	// Subsequent layout move on a newly focused field must not be blocked by stale composing state.
+	app.focus = "other"
+	s.ime.field = "other"
+	s.ime.last = "stale"
+	app.anchor = layout.Box{X: 60, Y: 10, W: 1, H: 16}
+	s.imeResize()
+	if s.ime.last != "" {
+		t.Fatal("stale composing blocked imeResize on new field")
+	}
+}
+
+func TestIMEUpdateFocusChangeCancelsComposing(t *testing.T) {
+	s, app := newIMEShell("f")
+	s.imeInit()
+
+	s.imePreedit("かな", 6, 6)
+	app.focus = "other"
+
+	if err := s.imeSyncFocus(); err != nil {
+		t.Fatalf("imeSyncFocus: %v", err)
+	}
+	if app.text != "" || s.ime.composing || s.ime.field != "other" {
+		t.Fatalf("focus change left preedit=%q composing=%v field=%q", app.text, s.ime.composing, s.ime.field)
+	}
+}
+
 func TestIMEPreeditIgnoredAfterFocusMoves(t *testing.T) {
 	s, app := newIMEShell("f")
 	app.focus = "other"

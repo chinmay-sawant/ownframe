@@ -38,6 +38,10 @@ func (s *shell) beginZoomedFrame(screen **ebiten.Image) func() {
 	dst := *screen
 	if zoom == 1 || dst == nil {
 		s.zoomDst = nil
+		if zoom == 1 && s.zoomLayer != nil {
+			s.zoomLayer.Deallocate()
+			s.zoomLayer = nil
+		}
 
 		return func() {}
 	}

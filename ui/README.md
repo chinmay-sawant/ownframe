@@ -129,14 +129,6 @@ named method for complex values, and use `CSSRaw` only when runtime input
 chooses the property name. The examples use both forms and demonstrate CSS
 custom properties.
 
-To rerun the migration for the two examples, run this command from the
-repository root:
-
-    env GOWORK=off go -C scripts run ./cmd/migrate-ui-builder
-
-The command migrates literal property names and the earlier convenience
-methods. It reports runtime property names for manual migration to `CSSRaw`.
-
 Nodes are mutable and must not be edited concurrently. `NewPage` installs its
 click callbacks; replacing the page click handler later requires composing
 those callbacks. State hooks, component lifecycle, and partial subtree

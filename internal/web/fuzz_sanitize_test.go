@@ -3,6 +3,8 @@ package web
 import (
 	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // FuzzSanitizeLine feeds hostile log lines to the sanitizer (GEN-24).
@@ -12,11 +14,11 @@ func FuzzSanitizeLine(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
-		out := sanitizeLine(s)
+		out := localhttp.SanitizeLine(s)
 		if strings.ContainsAny(out, "\r\n") {
 			t.Fatal("unsanitized line break")
 		}
-		if len(out) > sanitizeMaxLen {
+		if len(out) > 500 {
 			t.Fatal("over cap")
 		}
 	})

@@ -39,8 +39,12 @@ func validateSources(mask *layout.MaskDescriptor) error {
 		if strings.EqualFold(strings.TrimSpace(layer.Source), "none") {
 			continue
 		}
-		if _, _, err := image.DecodeConfig(bytes.NewReader(layer.ImageBytes)); err != nil {
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(layer.ImageBytes))
+		if err != nil {
 			return fmt.Errorf("mask: layer %d image: %w", i, err)
+		}
+		if cfg.Width <= 0 || cfg.Height <= 0 || PixelsTooBig(cfg.Width, cfg.Height) {
+			return fmt.Errorf("mask: layer %d image dimensions %dx%d exceed limit", i, cfg.Width, cfg.Height)
 		}
 	}
 	return nil

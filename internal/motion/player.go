@@ -1,11 +1,12 @@
 package motion
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"github.com/chinmay-sawant/blinkless/layout"
 	"math"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -887,7 +888,7 @@ func NewComposite(targets []Target, effects []Effect) (*Player, error) {
 				return nil, fmt.Errorf("effect %d keyframe %d offset must be between 0 and 1", i, j)
 			}
 		}
-		sort.SliceStable(frames, func(a, b int) bool { return frames[a].Offset < frames[b].Offset })
+		slices.SortStableFunc(frames, func(a, b Keyframe) int { return cmp.Compare(a.Offset, b.Offset) })
 		for j := range frames {
 			if frames[j].Err != nil {
 				return nil, fmt.Errorf("effect %d keyframe %d: %w", i, j, frames[j].Err)

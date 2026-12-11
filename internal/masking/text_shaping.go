@@ -1,9 +1,11 @@
 package masking
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"golang.org/x/text/language"
@@ -173,20 +175,11 @@ func LeadingAutospaceGap(prev, cur *layout.DisplayOp) float64 {
 	if gap == 0 {
 		return 0
 	}
-	if abs(prev.X+prev.W-cur.X) > autospaceAbutTol || abs(prev.Y-cur.Y) > autospaceAbutTol {
+	if math.Abs(prev.X+prev.W-cur.X) > autospaceAbutTol || math.Abs(prev.Y-cur.Y) > autospaceAbutTol {
 		return 0
 	}
-	runes := []rune(prev.Text)
-	last := runes[len(runes)-1]
-	first := []rune(cur.Text)[0]
+	last, _ := utf8.DecodeLastRuneInString(prev.Text)
+	first, _ := utf8.DecodeRuneInString(cur.Text)
 
 	return AutospaceGapBetween(last, first, gap)
-}
-
-func abs(v float64) float64 {
-	if v < 0 {
-		return -v
-	}
-
-	return v
 }

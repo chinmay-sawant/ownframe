@@ -8,7 +8,6 @@ import (
 	"image"
 	"math"
 	"slices"
-	"sort"
 	"strconv"
 	"time"
 )
@@ -950,7 +949,7 @@ func (r *Runtime) syncGeometryQueue() {
 		}
 		ids = append(ids, entry.key.element.id)
 	}
-	sort.Strings(ids)
+	slices.Sort(ids)
 	for _, id := range ids {
 		r.layout.enqueue(id)
 	}

@@ -34,16 +34,8 @@ func sameOrigin(r *http.Request) bool {
 // requireOrigin is for mutating routes. A missing Origin fails closed,
 // so a plain form or curl without Origin cannot change page state.
 func requireOrigin(r *http.Request) bool {
-	origin := r.Header.Get("Origin")
-	if origin == "" {
+	if r.Header.Get("Origin") == "" {
 		return false
 	}
-	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" {
-		return false
-	}
-	if !strings.EqualFold(u.Scheme, reqScheme(r)) {
-		return false
-	}
-	return strings.EqualFold(u.Host, r.Host)
+	return sameOrigin(r)
 }

@@ -1,7 +1,9 @@
 package atspi
 
 import (
+	"math"
 	"reflect"
+	"slices"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
 )
@@ -141,6 +143,14 @@ func rootChildPath(app Application) string {
 // A parent that only lost children reports remove; a parent that gained
 // any reports the first added child. A vanished ancestor hides its own
 // subtree, which the parent event already identifies.
+func childIndex(children []string, path string) int32 {
+	idx := slices.Index(children, path)
+	if idx < 0 || idx > math.MaxInt32 {
+		return -1
+	}
+	return int32(idx)
+}
+
 func childChanges(old, next Application, oldByPath, newByPath map[string]Object) []Event {
 	type change struct {
 		child string
@@ -160,7 +170,7 @@ func childChanges(old, next Application, oldByPath, newByPath map[string]Object)
 			continue
 		}
 		if _, ok := byParent[parent]; !ok {
-			byParent[parent] = change{child: path, index: indexIn(old, parent, path)}
+			byParent[parent] = change{child: path, index: childIndex(oldByPath[parent].Children, path)}
 		}
 	}
 	for path, obj := range newByPath {
@@ -173,7 +183,7 @@ func childChanges(old, next Application, oldByPath, newByPath map[string]Object)
 		}
 		prev, ok := byParent[parent]
 		if !ok || !prev.add {
-			byParent[parent] = change{child: path, index: indexIn(next, parent, path), add: true}
+			byParent[parent] = change{child: path, index: childIndex(newByPath[parent].Children, path), add: true}
 		}
 	}
 	out := make([]Event, 0, len(byParent))
@@ -229,18 +239,4 @@ func focusPath(app Application) string {
 		}
 	}
 	return ""
-}
-
-func indexIn(app Application, parent, child string) int32 {
-	for _, obj := range app.Objects {
-		if obj.Path != parent {
-			continue
-		}
-		for i, path := range obj.Children {
-			if path == child {
-				return int32(i)
-			}
-		}
-	}
-	return -1
 }

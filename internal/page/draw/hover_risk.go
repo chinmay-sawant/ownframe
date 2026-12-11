@@ -3,6 +3,7 @@ package draw
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // HoverPatchRisky reports whether the stylesheet text can style an element
@@ -186,9 +187,9 @@ func classifyRiskyPrefix(prefix string) (global bool, scope string) {
 func extractIdentifier(s string) string {
 	end := 0
 	for end < len(s) {
-		r := rune(s[end])
+		r, size := utf8.DecodeRuneInString(s[end:])
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' {
-			end++
+			end += size
 		} else {
 			break
 		}

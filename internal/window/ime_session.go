@@ -11,6 +11,7 @@ import (
 func (s *shell) imeCancelSession() error {
 	s.ime.err = nil
 	s.ime.composer.Cancel()
+	s.imeDrop()
 	s.ime.field, s.ime.last = "", ""
 	return s.ime.err
 }

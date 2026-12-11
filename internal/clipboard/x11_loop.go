@@ -38,6 +38,13 @@ func (x *xClient) round(req []byte) ([]byte, error) {
 	x.mu.Lock()
 	x.seq++
 	seq := x.seq
+
+	if x.wait == nil {
+		x.mu.Unlock()
+
+		return nil, ErrX11
+	}
+
 	x.wait[seq] = ch
 	_, err := x.c.Write(req)
 	x.mu.Unlock()

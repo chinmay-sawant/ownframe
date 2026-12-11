@@ -216,9 +216,9 @@ func TestPaceGameActiveCapAndIdleParkCoexist(t *testing.T) {
 	// (e.g., 144 Hz -> ~6.94 ms interval, not uncapped) while an idle window
 	// still transitions cleanly to ToIdle.
 	const hz = 144
-	interval := LoopInterval(hz)
+	interval := PresentInterval(hz)
 	if interval <= 6*time.Millisecond || interval >= 8*time.Millisecond {
-		t.Fatalf("144Hz LoopInterval = %v, want ~6.94ms", interval)
+		t.Fatalf("144Hz PresentInterval = %v, want ~6.94ms", interval)
 	}
 
 	t0 := time.Unix(4000, 0)

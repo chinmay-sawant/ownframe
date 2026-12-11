@@ -25,13 +25,13 @@ func TestRewritePaint(t *testing.T) {
 		},
 	}
 	got := Rewrite(html, spans, nil, "", false)
-	_, boxes, err := render.Paint(context.Background(), got, 640, 400)
+	display, err := render.DisplayList(context.Background(), got, 640, 400)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	found := map[string]layout.Box{}
-	for _, box := range boxes {
+	for _, box := range display.Boxes {
 		if box.ID != "" {
 			found[box.ID] = box
 		}

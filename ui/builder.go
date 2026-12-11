@@ -611,16 +611,6 @@ func writeEscaped(sb *strings.Builder, s string) {
 	sb.WriteString(s[start:])
 }
 
-// Escape template braces as character references too. The serialized HTML is
-// given to html/template as a template *source*, so raw "{{" text must never
-// turn into an executable Go template action.
-func escape(value string) string {
-	var sb strings.Builder
-	sb.Grow(len(value))
-	writeEscaped(&sb, value)
-	return sb.String()
-}
-
 const (
 	// fnvOffset64 and fnvPrime64 are the FNV-1a 64-bit parameters, matching
 	// hash/fnv New64a. controlID folds bytes manually so it never allocates

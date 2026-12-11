@@ -3,6 +3,8 @@ package web
 import (
 	"log"
 	"net/http"
+
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 func (s *server) typeText(w http.ResponseWriter, r *http.Request) {
@@ -16,13 +18,14 @@ func (s *server) typeText(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.kbd().Type(r.Context(), r.PostFormValue("text")); err != nil {
-		log.Printf("type: %s", sanitizeLine(err.Error()))
+		s.mu.Unlock()
+		log.Printf("type: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 	s.publishIfChangedLocked()
+	s.mu.Unlock()
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -37,12 +40,13 @@ func (s *server) backspace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.kbd().Backspace(r.Context()); err != nil {
-		log.Printf("backspace: %s", sanitizeLine(err.Error()))
+		s.mu.Unlock()
+		log.Printf("backspace: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 	s.publishIfChangedLocked()
+	s.mu.Unlock()
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

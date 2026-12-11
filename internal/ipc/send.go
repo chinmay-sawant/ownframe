@@ -18,7 +18,7 @@ func Send(channel, payload string) {
 	}
 
 	mu.Lock()
-	snap := append([]ear(nil), ears[channel]...)
+	snap := slices.Clone(ears[channel])
 	mu.Unlock()
 
 	for _, item := range snap {

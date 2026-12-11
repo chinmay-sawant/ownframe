@@ -28,6 +28,10 @@ func (c *Cache) Relayout(
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
+	if c.styled == nil {
+		return nil, errNoStyledDoc
+	}
+
 	styled, err := css.Relayout(ctx, c.styled, width, height, state.Focus, state.Hover, state.Active)
 	if err != nil {
 		return nil, fmt.Errorf("render: relayout: %w", err)

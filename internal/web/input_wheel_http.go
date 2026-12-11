@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // maxWheelValue bounds one wheel field before parsing.
@@ -34,22 +35,24 @@ func (s *server) wheel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	handler, ok := s.app.(host.WheelHandler)
 	if !ok {
 		s.scrollPage(dy)
+		s.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	if handled, err := handler.Wheel(r.Context(), x, y+float64(s.scrollY), dx, dy); err != nil {
-		log.Printf("wheel: %s", sanitizeLine(err.Error()))
+		s.mu.Unlock()
+		log.Printf("wheel: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	} else if !handled {
 		s.scrollPage(dy)
 	}
 	s.publishIfChangedLocked()
+	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
 

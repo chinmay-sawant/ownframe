@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -41,6 +42,7 @@ const (
 type wlConn struct {
 	c      *net.UnixConn
 	rbuf   []byte
+	fdMu   sync.Mutex
 	fds    []*os.File
 	nextID uint32
 }
@@ -75,6 +77,16 @@ func wlDial(ctx context.Context, path string, timeout time.Duration) (*wlConn, e
 
 func (w *wlConn) close() {
 	_ = w.c.Close()
+
+	w.fdMu.Lock()
+	defer w.fdMu.Unlock()
+
+	for i, f := range w.fds {
+		_ = f.Close()
+		w.fds[i] = nil
+	}
+
+	w.fds = nil
 }
 
 func (w *wlConn) newID() uint32 {
@@ -170,17 +182,23 @@ func (w *wlConn) takeFDs(oob []byte) {
 		if perr != nil {
 			continue
 		}
+		w.fdMu.Lock()
 		for _, fd := range fds {
 			w.fds = append(w.fds, os.NewFile(uintptr(fd), "wl-fd"))
 		}
+		w.fdMu.Unlock()
 	}
 }
 
 func (w *wlConn) popFD() *os.File {
+	w.fdMu.Lock()
+	defer w.fdMu.Unlock()
+
 	if len(w.fds) == 0 {
 		return nil
 	}
 	f := w.fds[0]
+	w.fds[0] = nil
 	w.fds = w.fds[1:]
 
 	return f
@@ -207,7 +225,7 @@ func (r *wlReader) u32() uint32 {
 func (r *wlReader) str() string {
 	n := int(r.u32())
 	pad := (n + wlPadMask) &^ wlPadMask
-	if r.err != nil || pad > len(r.b) {
+	if r.err != nil || n < 0 || pad < 0 || pad > len(r.b) {
 		r.err = errWLProtocol
 
 		return ""

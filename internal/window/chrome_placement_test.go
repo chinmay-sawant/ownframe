@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -755,6 +757,99 @@ func TestHostWorkareaUsesSelectedMonitor(t *testing.T) {
 	area, ok := matchHostWorkarea(monitorRect{x: -1920, y: 320, w: 1920, h: 1080}, screens)
 	if !ok || area != (workarea{x: -1920, y: 320, w: 1920, h: 1032}) {
 		t.Fatalf("left workarea=%+v ok=%v", area, ok)
+	}
+}
+
+func TestWSLgHostWorkareaNegativeCacheAndOffMutex(t *testing.T) {
+	t.Setenv("WSL_DISTRO_NAME", "Ubuntu")
+	t.Setenv("WAYLAND_DISPLAY", "wayland-0")
+	oldOnce := isWSLOnce
+	isWSLOnce = sync.OnceValue(detectWSL)
+
+	chromeMu.Lock()
+	prevAreas := manualMax.hostAreas
+	prevAt := manualMax.hostAreasAt
+	prevProbing := manualMax.hostAreasProbing
+	chromeMu.Unlock()
+
+	t.Cleanup(func() {
+		isWSLOnce = oldOnce
+		chromeMu.Lock()
+		manualMax.hostAreas = prevAreas
+		manualMax.hostAreasAt = prevAt
+		manualMax.hostAreasProbing = prevProbing
+		chromeMu.Unlock()
+	})
+
+	var calls atomic.Int32
+	done := make(chan struct{})
+	probe := func() ([]hostWorkarea, bool) {
+		// Must not hold chromeMu while running the PowerShell probe.
+		chromeMu.Lock()
+		calls.Add(1)
+		chromeMu.Unlock()
+		close(done)
+		return []hostWorkarea{
+			{Bounds: desktopRect{X: 0, Y: 0, W: 2560, H: 1600}, Work: desktopRect{X: 0, Y: 0, W: 2560, H: 1528}},
+		}, true
+	}
+
+	// Negative cache hit: recent hostAreasAt with unmatched target must not probe.
+	chromeMu.Lock()
+	manualMax.hostAreas = []hostWorkarea{
+		{Bounds: desktopRect{X: 0, Y: 0, W: 2560, H: 1600}, Work: desktopRect{X: 0, Y: 0, W: 2560, H: 1528}},
+	}
+	manualMax.hostAreasAt = time.Now()
+	manualMax.hostAreasProbing = false
+	area, ok := wslgHostWorkareaWithProbe(monitorRect{x: 0, y: 0, w: 1920, h: 1080}, probe)
+	chromeMu.Unlock()
+	if ok || area != (workarea{}) {
+		t.Fatalf("unmatched cached target = %+v ok=%v, want false", area, ok)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("negative cache hit invoked probe %d times, want 0", calls.Load())
+	}
+
+	// Expired cache triggers one async probe outside chromeMu, then negative-caches misses.
+	chromeMu.Lock()
+	manualMax.hostAreasAt = time.Now().Add(-2 * hostWorkareaCacheTime)
+	_, _ = wslgHostWorkareaWithProbe(monitorRect{x: 0, y: 0, w: 1920, h: 1080}, probe)
+	chromeMu.Unlock()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("async workarea probe did not finish")
+	}
+
+	// Wait briefly for the goroutine to record hostAreasAt under chromeMu.
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		chromeMu.Lock()
+		probing := manualMax.hostAreasProbing
+		chromeMu.Unlock()
+		if !probing {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("hostAreasProbing remained true")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	// Repeated unmatched calls within hostWorkareaCacheTime must not re-probe.
+	chromeMu.Lock()
+	area, ok = wslgHostWorkareaWithProbe(monitorRect{x: 0, y: 0, w: 1920, h: 1080}, probe)
+	matched, matchedOK := wslgHostWorkareaWithProbe(monitorRect{x: 0, y: 0, w: 2560, h: 1600}, probe)
+	chromeMu.Unlock()
+	if ok || area != (workarea{}) {
+		t.Fatalf("post-probe unmatched = %+v ok=%v, want false", area, ok)
+	}
+	if !matchedOK || matched != (workarea{x: 0, y: 0, w: 2560, h: 1528}) {
+		t.Fatalf("post-probe matched = %+v ok=%v", matched, matchedOK)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("probe count = %d, want 1", calls.Load())
 	}
 }
 

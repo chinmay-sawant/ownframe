@@ -45,10 +45,16 @@ func (s Entry) SameSource(other Entry) bool {
 	return s.Static == other.Static && s.Hash == other.Hash && s.HTML == other.HTML
 }
 
+// MaxEntries caps the retained history; older entries are dropped.
+const MaxEntries = 128
+
 // History owns the visited sources and the named HTML routes.
 type History struct {
-	past   []Entry
-	at     int
+	past []Entry
+	at   int
+	// base counts entries trimmed off the front, so Doc and the indexes
+	// GoTo and At accept stay stable and never repeat for a new document.
+	base   int
 	routes map[string]string
 }
 
@@ -59,22 +65,28 @@ func New(source Entry) History { return History{past: []Entry{source}} }
 func (h *History) Current() Entry { return h.past[h.at] }
 
 // Doc is the visible history index.
-func (h *History) Doc() int { return h.at }
+func (h *History) Doc() int { return h.base + h.at }
 
 // Push records a source and drops any later entries.
 func (h *History) Push(source Entry) {
+	clear(h.past[h.at+1:])
 	h.past = append(h.past[:h.at+1], source)
+	if over := len(h.past) - MaxEntries; over > 0 {
+		clear(h.past[:over])
+		h.past = append(h.past[:0], h.past[over:]...)
+		h.base += over
+	}
 	h.at = len(h.past) - 1
 }
 
 // GoTo sets the visible index.
-func (h *History) GoTo(at int) { h.at = at }
+func (h *History) GoTo(at int) { h.at = at - h.base }
 
 // Retarget replaces the current entry without moving the index.
 func (h *History) Retarget(source Entry) { h.past[h.at] = source }
 
 // At returns the entry at the given index.
-func (h *History) At(at int) Entry { return h.past[at] }
+func (h *History) At(at int) Entry { return h.past[at-h.base] }
 
 // CanBack reports whether a previous entry exists.
 func (h *History) CanBack() bool { return h.at > 0 }
@@ -83,10 +95,10 @@ func (h *History) CanBack() bool { return h.at > 0 }
 func (h *History) CanForward() bool { return h.at+1 < len(h.past) }
 
 // BackIndex is the previous history index.
-func (h *History) BackIndex() int { return h.at - 1 }
+func (h *History) BackIndex() int { return h.Doc() - 1 }
 
 // ForwardIndex is the next history index.
-func (h *History) ForwardIndex() int { return h.at + 1 }
+func (h *History) ForwardIndex() int { return h.Doc() + 1 }
 
 // Route maps a data-action value to HTML for Click to load.
 func (h *History) Route(action, html string) {

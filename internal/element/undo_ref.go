@@ -11,6 +11,9 @@ func (n *Node) AttachUndo(ref UndoRef) {
 	if n == nil {
 		return
 	}
+	if n.Metadata == nil {
+		n.Metadata = map[string]any{}
+	}
 	n.Metadata["undo"] = ref
 	n.UndoRef = ref
 }
@@ -23,7 +26,7 @@ func (n *Node) UndoReference() (UndoRef, bool) {
 	v, ok := n.Metadata["undo"]
 	if !ok {
 		if n.UndoRef.Identity != "" {
-			return UndoRef{Identity: n.UndoRef.Identity}, true
+			return n.UndoRef, true
 		}
 		return UndoRef{}, false
 	}

@@ -212,7 +212,7 @@ func linkTargetAt(p *Page, x, y float64) (string, bool) {
 	}
 	pt := d.PointsPerPixel
 	xPt, yPt := x*pt, y*pt
-	for i := range d.Ops {
+	for i := len(d.Ops) - 1; i >= 0; i-- {
 		op := &d.Ops[i]
 		if op.Kind == DisplayOpLinkURI && xPt >= op.X && xPt <= op.X+op.W && yPt >= op.Y && yPt <= op.Y+op.H {
 			return op.LinkURI(), true

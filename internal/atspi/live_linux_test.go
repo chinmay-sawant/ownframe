@@ -163,14 +163,14 @@ func (s *mockDBusServer) serve() {
 						sender:      dbusDaemonName,
 						errorName:   "org.freedesktop.DBus.Error.Failed",
 						sig:         "s",
-						body:        encodeStringBody("hello rejected"),
+						body:        encodeStringValue("hello rejected"),
 					}
 					_, _ = conn.Write(encodeMessage(reply))
 					return
 				}
 
 				if s.forgeHello {
-					s.writeForgedReply(conn, msg.serial, 98, "s", encodeStringBody(":1.99"))
+					s.writeForgedReply(conn, msg.serial, 98, "s", encodeStringValue(":1.99"))
 				}
 				reply := &dbusMsg{
 					msgType:     dbusTypeMethodReturn,
@@ -179,7 +179,7 @@ func (s *mockDBusServer) serve() {
 					dest:        ":1.42",
 					sender:      dbusDaemonName,
 					sig:         "s",
-					body:        encodeStringBody(":1.42"),
+					body:        encodeStringValue(":1.42"),
 				}
 				_, _ = conn.Write(encodeMessage(reply))
 				if s.injectAck {
@@ -206,7 +206,7 @@ func (s *mockDBusServer) serve() {
 				s.mu.Unlock()
 
 				if s.forgeRequestName {
-					s.writeForgedReply(conn, msg.serial, 97, "u", encodeUint32Body(3))
+					s.writeForgedReply(conn, msg.serial, 97, "u", encodeUint32Value(3))
 				}
 				reply := &dbusMsg{
 					msgType:     dbusTypeMethodReturn,
@@ -215,7 +215,7 @@ func (s *mockDBusServer) serve() {
 					dest:        ":1.42",
 					sender:      dbusDaemonName,
 					sig:         "u",
-					body:        encodeUint32Body(code),
+					body:        encodeUint32Value(code),
 				}
 				_, _ = conn.Write(encodeMessage(reply))
 			case msg.iface == dbusDaemonName && msg.member == "StartServiceByName":
@@ -226,7 +226,7 @@ func (s *mockDBusServer) serve() {
 					dest:        ":1.42",
 					sender:      dbusDaemonName,
 					sig:         "u",
-					body:        encodeUint32Body(1),
+					body:        encodeUint32Value(1),
 				}
 				_, _ = conn.Write(encodeMessage(reply))
 			case msg.iface == dbusDaemonName && msg.member == "GetNameOwner":
@@ -247,7 +247,7 @@ func (s *mockDBusServer) serve() {
 						sender:      dbusDaemonName,
 						errorName:   "org.freedesktop.DBus.Error.NameHasNoOwner",
 						sig:         "s",
-						body:        encodeStringBody("name has no owner"),
+						body:        encodeStringValue("name has no owner"),
 					}
 					_, _ = conn.Write(encodeMessage(reply))
 					continue
@@ -280,7 +280,7 @@ func (s *mockDBusServer) serve() {
 						sender:      s.registryOwner,
 						errorName:   "org.freedesktop.DBus.Error.Failed",
 						sig:         "s",
-						body:        encodeStringBody("embed rejected"),
+						body:        encodeStringValue("embed rejected"),
 					}
 					_, _ = conn.Write(encodeMessage(reply))
 					continue
@@ -655,7 +655,7 @@ func TestDBusWireRoundTrip(t *testing.T) {
 		dest:        "org.test.Dest",
 		sender:      ":1.99",
 		sig:         "s",
-		body:        encodeStringBody("hello world"),
+		body:        encodeStringValue("hello world"),
 	}
 
 	raw := encodeMessage(msg)

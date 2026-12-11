@@ -2,8 +2,10 @@ package render_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/render"
 )
 
@@ -37,27 +39,43 @@ func TestDisplayIsReachableFromGoGpui(t *testing.T) {
 	}
 }
 
-// TestDisplayAgreesWithPaintOnCanvas keeps the two entries consistent. A
-// caller switching from Paint to DisplayList must not see its window geometry
-// change, because both start from one placement.
-func TestDisplayAgreesWithPaintOnCanvas(t *testing.T) {
+func TestDisplayListStateForwardsRetainStateAndCullWindow(t *testing.T) {
 	t.Parallel()
 
-	const source = `<h1>Heading</h1><p>Body copy long enough to wrap.</p>`
+	ctx := context.Background()
+	src := `<body style="margin:0"><div id="top" style="height:20px;background:#111"></div>` +
+		`<div id="far" style="margin-top:500px;height:20px;background:#222"></div></body>`
 
-	img, _, err := render.Paint(context.Background(), source, 320, 200)
+	cache, err := render.NewCache(ctx, src, 200, 100, render.State{RetainState: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	display, err := render.DisplayList(context.Background(), source, 320, 200)
+	full, err := render.DisplayListState(ctx, src, 200, 100, render.State{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := render.RelayoutElement(ctx, cache.Styled(), full, "top", layout.Options{}); err == nil ||
+		!strings.Contains(err.Error(), "no retained layout state") {
+		t.Fatalf("expected no-retained-state error for RetainState:false, got %v", err)
+	}
 
-	bounds := img.Bounds()
-	if bounds.Dx() != display.Width || bounds.Dy() != display.Height {
-		t.Fatalf("paint %dx%d, display %dx%d",
-			bounds.Dx(), bounds.Dy(), display.Width, display.Height)
+	retained, err := render.DisplayListState(ctx, src, 200, 100, render.State{RetainState: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := render.RelayoutElement(ctx, cache.Styled(), retained, "top", layout.Options{}); err != nil &&
+		strings.Contains(err.Error(), "no retained layout state") {
+		t.Fatalf("DisplayListState(RetainState:true) did not forward RetainState: %v", err)
+	}
+
+	culled, err := render.DisplayListState(ctx, src, 200, 100, render.State{
+		CullWindow: &layout.CullWindow{TopPx: 0, BottomPx: 60},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(culled.Ops) >= len(full.Ops) {
+		t.Fatalf("culled ops = %d, full = %d; expected CullWindow to reduce ops", len(culled.Ops), len(full.Ops))
 	}
 }

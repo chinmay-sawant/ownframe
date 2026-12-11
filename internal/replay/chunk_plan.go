@@ -6,7 +6,7 @@ import (
 	"image"
 	"math"
 	"reflect"
-	"sort"
+	"slices"
 	"sync/atomic"
 )
 
@@ -362,7 +362,7 @@ func (t *planTileIndex) planTilesForRect(rect image.Rectangle, seen []int, gen i
 
 // sortPlanCandidates restores paint order after a tile-gather.
 func sortPlanCandidates(out []int) {
-	sort.Ints(out)
+	slices.Sort(out)
 }
 
 // find returns the index into boxes of the smallest eligible box that

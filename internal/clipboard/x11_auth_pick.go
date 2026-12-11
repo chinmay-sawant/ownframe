@@ -2,6 +2,8 @@
 
 package clipboard
 
+import "encoding/binary"
+
 func pickAuth(b []byte, host, num string) (string, []byte) {
 	var name string
 	var data []byte
@@ -44,7 +46,7 @@ func nextAuth(b []byte) (uint16, string, string, string, []byte, []byte, bool) {
 		return 0, "", "", "", nil, nil, false
 	}
 
-	fam := uint16(b[0])<<xShift8 | uint16(b[1])
+	fam := binary.BigEndian.Uint16(b)
 	addr, b, ok := cutStr(b[2:])
 	if !ok {
 		return 0, "", "", "", nil, nil, false
@@ -73,7 +75,7 @@ func cutStr(b []byte) (string, []byte, bool) {
 		return "", nil, false
 	}
 
-	n := int(b[0])<<xShift8 | int(b[1])
+	n := int(binary.BigEndian.Uint16(b))
 	b = b[2:]
 
 	if n < 0 || len(b) < n {

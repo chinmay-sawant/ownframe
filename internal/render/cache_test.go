@@ -2,8 +2,10 @@ package render_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
+	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/render"
 )
 
@@ -47,6 +49,32 @@ func TestCacheRelayoutFollowsViewport(t *testing.T) {
 
 	if got := fillWidth(display); got != 225 {
 		t.Fatalf("wide width = %v, want 225", got)
+	}
+}
+
+func TestCacheRelayoutGuardsNilContextAndNilStyled(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	var empty render.Cache
+	if _, err := empty.Relayout(ctx, 100, 100, render.State{}); err == nil {
+		t.Fatal("Relayout on empty Cache must return an error")
+	}
+	if _, err := empty.RelayoutFor(ctx, 100, 100, render.State{}); err == nil {
+		t.Fatal("RelayoutFor on empty Cache must return an error")
+	}
+
+	cache, err := render.NewCache(ctx, cacheSource, 320, 200, render.State{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	//nolint:staticcheck // reason: explicitly testing nil context guard
+	if _, err := cache.Relayout(nil, 100, 100, render.State{}); !errors.Is(err, host.ErrNilContext) {
+		t.Fatalf("Relayout(nil) err = %v, want host.ErrNilContext", err)
+	}
+	//nolint:staticcheck // reason: explicitly testing nil context guard
+	if _, err := cache.RelayoutFor(nil, 100, 100, render.State{}); !errors.Is(err, host.ErrNilContext) {
+		t.Fatalf("RelayoutFor(nil) err = %v, want host.ErrNilContext", err)
 	}
 }
 

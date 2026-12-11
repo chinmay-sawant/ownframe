@@ -2,8 +2,11 @@ package pagetest
 
 import "github.com/chinmay-sawant/ownframe"
 
-// BoxByID returns the last box whose id matches.
+// BoxByID returns the last box whose id matches. An empty id matches nothing.
 func BoxByID(p *ownframe.Page, id string) (ownframe.Box, bool) {
+	if id == "" {
+		return ownframe.Box{}, false
+	}
 	return lookup(p, func(b ownframe.Box) bool { return b.ID == id })
 }
 

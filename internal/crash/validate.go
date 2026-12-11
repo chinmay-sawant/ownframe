@@ -36,9 +36,7 @@ func validateDir(dir string) (string, error) {
 	}
 
 	for _, r := range trimmed {
-		if r == '\x00' || r == '\n' || r == '\r' || r == '\v' ||
-			r == '\f' || r == '\u0085' || r == '\u2028' ||
-			r == '\u2029' || unicode.IsControl(r) ||
+		if unicode.IsControl(r) ||
 			unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r) {
 			return "", ErrBadDir
 		}

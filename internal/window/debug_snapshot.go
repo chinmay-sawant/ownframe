@@ -3,13 +3,13 @@ package window
 import (
 	"image"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // debugPublishGap bounds snapshot copies to about twice a second, the same
@@ -109,13 +109,13 @@ func (s *shell) publishDebug() {
 	} else {
 		snap.Boxes = s.boxes()
 		if front.Display != nil {
-			snap.Ops = debugOpCountsMap(front.Display)
+			snap.Ops = localhttp.OpCounts(front.Display)
 		}
 	}
 	s.debugDisplay = front.Display
 	if insp, ok := s.app.(host.Inspector); ok {
 		stats := insp.Stats()
-		stats.LastReloadError = sanitizeDebugLine(stats.LastReloadError)
+		stats.LastReloadError = localhttp.SanitizeLine(stats.LastReloadError)
 		snap.Stats = &stats
 	}
 	if s.perf {
@@ -215,58 +215,4 @@ func (s *shell) debugGeometryUnchanged(previous *windowDebugState, front host.Fr
 	}
 	return previous.Generation == front.Generation && s.debugDisplay == front.Display &&
 		previous.Width == front.Width && previous.Height == front.Height && previous.Fallback == front.Fallback
-}
-
-// debugOpCountsMap counts the operations that paint, keyed by the web
-// endpoint's kind names so one agent reads both servers.
-func debugOpCountsMap(display *layout.Display) map[string]int {
-	counts := map[string]int{}
-	if display == nil {
-		return counts
-	}
-	for i := range display.Ops {
-		name := debugOpKindName(display.Ops[i].Kind)
-		if name == "" {
-			continue
-		}
-		counts[name]++
-		counts["total"]++
-	}
-	return counts
-}
-
-// debugOpKindName names one operation kind with the web endpoint's words.
-// Noop, unknown, and link operations paint nothing and stay uncounted.
-func debugOpKindName(kind layout.DisplayKind) string {
-	switch kind {
-	case layout.DisplayOpFillRect:
-		return "fill"
-	case layout.DisplayOpStrokeRect:
-		return "stroke"
-	case layout.DisplayOpLine:
-		return "line"
-	case layout.DisplayOpText:
-		return "text"
-	case layout.DisplayOpBullet:
-		return "bullet"
-	case layout.DisplayOpImage:
-		return "image"
-	case layout.DisplayOpGridRun:
-		return "grid"
-	case layout.DisplayOpPath:
-		return "path"
-	}
-	return ""
-}
-
-// sanitizeDebugLine strips CR/LF so error text cannot forge log or JSON
-// lines, and truncates reload errors that may carry file paths.
-func sanitizeDebugLine(s string) string {
-	const sanitizeMaxLen = 500
-	s = strings.ReplaceAll(s, "\r", "_")
-	s = strings.ReplaceAll(s, "\n", "_")
-	if len(s) > sanitizeMaxLen {
-		s = s[:sanitizeMaxLen]
-	}
-	return s
 }

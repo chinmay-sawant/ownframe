@@ -32,9 +32,8 @@ type CommandGroup struct {
 // source order. A disabled row keeps its place, is never aria-selected, and
 // has no id.
 //
-// OnSelect receives the chosen value. OnQuery is the host callback for a
-// typed query. The element builder has no change hook, so the component does
-// not call it: live typing arrives through the host's change handler and
+// OnSelect receives the chosen value. The element builder has no change hook,
+// so live typing arrives through the host's change handler and
 // Page.Form().FormValue(ID+"-input"), and the host passes that string back
 // as Query. The list carries role="listbox", each row role="option", and the
 // active enabled row aria-selected.
@@ -43,7 +42,6 @@ type CommandOptions struct {
 	Query    string
 	Groups   []CommandGroup
 	Active   string
-	OnQuery  func(ctx context.Context, query string) error
 	OnSelect func(ctx context.Context, value string) error
 }
 

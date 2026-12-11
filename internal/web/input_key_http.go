@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // maxKeyName bounds the key field before it is lowercased and matched.
@@ -110,20 +111,22 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 	shift := r.PostFormValue("shift") == "1"
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	if key == "tab" {
 		if !down {
+			s.mu.Unlock()
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		if focuser, ok := s.app.(host.Focuser); ok {
 			if err := focusKey(r.Context(), focuser, shift); err != nil {
-				log.Printf("key: %s", sanitizeLine(err.Error()))
+				s.mu.Unlock()
+				log.Printf("key: %s", localhttp.SanitizeLine(err.Error()))
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
 			s.publishIfChangedLocked()
+			s.mu.Unlock()
 			w.WriteHeader(http.StatusNoContent)
 
 			return
@@ -140,11 +143,13 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 		err = s.kbd().KeyUp(r.Context(), key)
 	}
 	if err != nil {
-		log.Printf("key: %s", sanitizeLine(err.Error()))
+		s.mu.Unlock()
+		log.Printf("key: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 	s.publishIfChangedLocked()
+	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -53,17 +53,17 @@ func uncToWSL(picked string) (string, bool) {
 	}
 
 	for _, prefix := range []string{`\\wsl.localhost\`, `\\wsl$\`} {
-		if !strings.HasPrefix(picked, prefix) {
+		rest, ok := strings.CutPrefix(picked, prefix)
+		if !ok {
 			continue
 		}
 
-		rest := picked[len(prefix):]
-		cut := indexOfSep(rest, '\\')
-		if cut < 0 {
+		_, after, found := strings.Cut(rest, `\`)
+		if !found {
 			return "/", true
 		}
 
-		out := "/" + strings.ReplaceAll(rest[cut+1:], `\`, "/")
+		out := "/" + strings.ReplaceAll(after, `\`, "/")
 		if hasDotSegment(out) {
 			return "", false
 		}

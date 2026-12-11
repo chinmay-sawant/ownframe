@@ -62,11 +62,11 @@ To run the same pixel checks against your current Linux desktop session, use `GR
 
 `idle_game.go`, `idle_frame.go`, and `idle_timer.go` retain the Ebiten mode changes, timer goroutine, and locking. The policy tests prove scheduling decisions. `TestWindowIdleDeadline` checks that these decisions reach the running host and update its pixels. It rejects extra frames during the declared quiet interval, but does not measure energy use or promise precise wake latency. Native keyboard input remains outside this check.
 
-## State subscription lifecycle
+## Page changed-property metadata
 
-`internal/state.Binding` owns subscription cancellation, binding generations, and changed-property queues. Seven direct tests cover rebinding, independent subscriptions, concurrent metadata access, snapshot ownership, shared-store fallback, and callbacks from a detached binding. The callback checks include detaching and rebinding the same store, where pointer equality cannot identify a stale registration. Listener cancellation uses registration identity rather than a closure's code address. Callbacks execute outside the store lock and may reenter the store. An already-dispatched callback may finish after cancellation, so the binding checks its generation before recording metadata.
+`internal/page` stores handler-reported changed property paths behind a per-page `sync.RWMutex` (`changedProps` in `internal/page/patch.go`).
 
-`go test -race -p 1 ./internal/page ./internal/state` exercises concurrent store patches, listener registration and cancellation, binding changes, and metadata reads. Page integration tests retain coverage for rendering metadata and the public testing facade. These changes add no methods to public `ownframe.Page`.
+`go test -race -p 1 ./internal/page` exercises concurrent changed-property writes, clears, and snapshot reads. Page integration tests retain coverage for rendering metadata and the public testing facade. These changes add no methods to public `ownframe.Page`.
 
 ## Review responsibility
 

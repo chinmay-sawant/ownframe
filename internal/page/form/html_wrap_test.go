@@ -17,12 +17,12 @@ func TestFieldValueWraps(t *testing.T) {
 	src := `<input id="e" type="text" style="width:120px">`
 	ctrl := Control{ID: "e", Tag: "input", Type: "text", Value: value}
 	got := Rewrite(src, []Span{whole(src, ctrl)}, nil, "", false)
-	_, boxes, err := render.Paint(context.Background(), got, 640, 400)
+	display, err := render.DisplayList(context.Background(), got, 640, 400)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	for _, b := range boxes {
+	for _, b := range display.Boxes {
 		if b.ID != "e" {
 			continue
 		}

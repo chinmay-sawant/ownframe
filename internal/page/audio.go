@@ -145,7 +145,7 @@ func (a *audioSlot) get() ([]byte, string, uint64, bool) {
 	a.mu.Unlock()
 
 	if len(data) == 0 {
-		return nil, "", gen, false
+		return nil, "", 0, false
 	}
 
 	return append([]byte(nil), data...), contentType, gen, true

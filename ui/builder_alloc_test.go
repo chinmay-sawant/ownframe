@@ -560,3 +560,26 @@ func TestPutRendererBoundsRetainedScratch(t *testing.T) {
 		t.Fatalf("pooled renderer retained key string %q", keyBacking[0])
 	}
 }
+
+// renderTree and escape are only used by the allocation tests.
+func renderTree(root *Element) (*renderer, error) {
+	if root == nil {
+		return nil, fmt.Errorf("ui: a non-nil component tree is required")
+	}
+	r := getRenderer()
+	if err := r.visit(root, 0); err != nil {
+		putRenderer(r)
+		return nil, err
+	}
+	return r, nil
+}
+
+// Escape template braces as character references too. The serialized HTML is
+// given to html/template as a template *source*, so raw "{{" text must never
+// turn into an executable Go template action.
+func escape(value string) string {
+	var sb strings.Builder
+	sb.Grow(len(value))
+	writeEscaped(&sb, value)
+	return sb.String()
+}

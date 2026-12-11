@@ -674,7 +674,7 @@ func HasFieldSpans(spans []Span) bool { return hasFieldSpans(spans) }
 // The button predicate matches rewriteButtons tag for tag (same open-tag
 // read, same type attribute read, same comment and script skipping), so a
 // false lets the caller skip that rewrite knowing it is the identity.
-// Unlike Scan it performs no HasControls pre-probe: the walk is the probe.
+// The walk is the probe; Scan wraps this function.
 func ScanSingle(source string) (spans []Span, buttons bool) {
 	var out []Span
 	i := 0
@@ -766,9 +766,9 @@ func ScanCached(source string, hash uint64) (bool, []Span, bool) {
 	}
 	scanMemo.Unlock()
 
-	has := HasControls(source)
-	scanMemo.probes.Add(1)
 	spans, buttons := ScanSingle(source)
+	has := len(spans) > 0 || buttons
+	scanMemo.probes.Add(1)
 	scanMemo.scans.Add(1)
 
 	scanMemo.Lock()

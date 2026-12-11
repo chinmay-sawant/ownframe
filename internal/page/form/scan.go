@@ -2,88 +2,40 @@ package form
 
 import "strings"
 
-// HasControls reports whether source may hold form controls. It is the
-// same tag probe Scan filters on, so a false means Scan finds nothing:
-// the caller can skip the merge and the rewrite without parsing.
+// HasControls reports whether source may hold form controls. The tag probe
+// folds ASCII case, so mixed-case tags such as <Input> count.
 func HasControls(source string) bool {
-	return strings.Contains(source, "<input") || strings.Contains(source, "<INPUT") ||
-		strings.Contains(source, "<textarea") || strings.Contains(source, "<TEXTAREA") ||
-		strings.Contains(source, "<select") || strings.Contains(source, "<SELECT") ||
-		strings.Contains(source, "<button") || strings.Contains(source, "<BUTTON") ||
-		strings.Contains(source, "tabindex") || strings.Contains(source, "TABINDEX")
+	for _, needle := range []string{"<input", "<textarea", "<select", "<button", "tabindex"} {
+		if containsFold(source, needle) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// containsFold reports whether s holds the lowercase needle ignoring ASCII
+// case. It allocates nothing.
+func containsFold(s, needle string) bool {
+	n := len(needle)
+	for i := 0; i+n <= len(s); i++ {
+		if s[i]|0x20 != needle[0] && s[i] != needle[0] {
+			continue
+		}
+		if strings.EqualFold(s[i:i+n], needle) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Scan reads input, textarea, select, and button controls from source.
 // A control with an empty id is skipped. Script, style, and comments are not.
 func Scan(source string) []Span {
-	if !HasControls(source) {
-		return nil
-	}
-	var out []Span
-	i := 0
-	for i < len(source) {
-		next := strings.IndexByte(source[i:], '<')
-		if next < 0 {
-			break
-		}
-		i += next
-		if strings.HasPrefix(source[i:], "<!--") {
-			end := strings.Index(source[i+CommentOpenLen:], "-->")
-			if end < 0 {
-				break
-			}
-			i += end + CommentTotalLen
-			continue
-		}
+	spans, _ := ScanSingle(source)
 
-		name, raw, end, ok := ReadOpen(source, i)
-		if !ok {
-			i++
-			continue
-		}
-
-		low := strings.ToLower(name)
-		switch low {
-		case "script", "style":
-			_, i = CloseSpan(source, end, low)
-		case "input":
-			if sp, add := makeInput(i, end, readAttrs(raw)); add {
-				out = append(out, sp)
-			}
-			i = end
-		case "textarea":
-			sp, at := makeArea(source, i, end, readAttrs(raw))
-			if sp.Control.ID != "" {
-				out = append(out, sp)
-			}
-			i = at
-		case "select":
-			sp, at := makeSelect(source, i, end, readAttrs(raw))
-			if sp.Control.ID != "" {
-				out = append(out, sp)
-			}
-			i = at
-		case "button":
-			_, at := CloseSpan(source, end, low)
-			a := readAttrs(raw)
-			if a.id != "" {
-				c := controlFrom(low, a)
-				c.Type = "button"
-				if a.kind == "submit" || a.kind == "reset" {
-					c.Type = a.kind
-				}
-				out = append(out, Span{Control: c, Start: i, End: at})
-			}
-			i = at
-		default:
-			if sp, ok := makeFocusTarget(low, raw, i, end); ok {
-				out = append(out, sp)
-			}
-			i = end
-		}
-	}
-
-	return out
+	return spans
 }
 
 // CloseSpan returns the indexes of the matching close tag, searching from i.

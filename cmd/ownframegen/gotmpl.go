@@ -42,6 +42,7 @@ type goTypeInfo struct {
 	pkgName    string // empty for local package, else imported package name
 	structName string
 	elem       *goTypeInfo
+	keyElem    *goTypeInfo // map key type; nil unless kind is tkMap
 }
 
 type structDef struct {
@@ -56,6 +57,10 @@ type pkgTypes struct {
 	extStructs map[string]map[string]*structDef // pkgName -> structName -> def
 	extNamed   map[string]map[string]ast.Expr   // pkgName -> typeName -> underlying
 	extMethods map[string]map[string]map[string]ast.Expr
+
+	// resolving holds the named types currently being expanded, so a
+	// self-referential type such as `type JSON map[string]JSON` terminates.
+	resolving map[string]bool
 }
 
 func findModuleRoot(dir string) (root, modPath string) {
@@ -231,7 +236,7 @@ func (pt *pkgTypes) resolveExprIn(pkgName string, expr ast.Expr) *goTypeInfo {
 	case *ast.ArrayType:
 		return &goTypeInfo{kind: tkSlice, elem: pt.resolveExprIn(pkgName, e.Elt)}
 	case *ast.MapType:
-		return &goTypeInfo{kind: tkMap, elem: pt.resolveExprIn(pkgName, e.Value)}
+		return &goTypeInfo{kind: tkMap, elem: pt.resolveExprIn(pkgName, e.Value), keyElem: pt.resolveExprIn(pkgName, e.Key)}
 	case *ast.SelectorExpr:
 		if pkgIdent, ok := e.X.(*ast.Ident); ok {
 			if pkgIdent.Name == "template" {
@@ -272,7 +277,7 @@ func (pt *pkgTypes) resolveNameIn(pkgName, name string) *goTypeInfo {
 			return &goTypeInfo{kind: tkStruct, goName: name, structName: name}
 		}
 		if underlying, ok := pt.named[name]; ok {
-			return pt.resolveExprIn("", underlying)
+			return pt.resolveNamed(name, "", underlying)
 		}
 		return &goTypeInfo{kind: tkUnknown, goName: name}
 	}
@@ -283,10 +288,24 @@ func (pt *pkgTypes) resolveNameIn(pkgName, name string) *goTypeInfo {
 	}
 	if nm := pt.extNamed[pkgName]; nm != nil {
 		if underlying, ok := nm[name]; ok {
-			return pt.resolveExprIn(pkgName, underlying)
+			return pt.resolveNamed(pkgName+"."+name, pkgName, underlying)
 		}
 	}
 	return &goTypeInfo{kind: tkUnknown, goName: pkgName + "." + name}
+}
+
+// resolveNamed expands a defined type's underlying expression, returning an
+// unknown type when key is already being expanded further up the stack.
+func (pt *pkgTypes) resolveNamed(key, pkgName string, underlying ast.Expr) *goTypeInfo {
+	if pt.resolving[key] {
+		return &goTypeInfo{kind: tkUnknown}
+	}
+	if pt.resolving == nil {
+		pt.resolving = make(map[string]bool)
+	}
+	pt.resolving[key] = true
+	defer delete(pt.resolving, key)
+	return pt.resolveExprIn(pkgName, underlying)
 }
 
 func (pt *pkgTypes) lookupField(t *goTypeInfo, field string) (*goTypeInfo, bool) {
@@ -639,7 +658,8 @@ func (gc *boundCompiler) emitNode(buf *bytes.Buffer, node parse.Node, scope *com
 
 		fmt.Fprintf(buf, "%sfor %s := range %s {\n", tabs, idxVar, sliceExpr)
 		dotType := elemType
-		if elemType.kind == tkStruct {
+		isMap := sliceType != nil && sliceType.kind == tkMap
+		if elemType.kind == tkStruct && !isMap {
 			fmt.Fprintf(buf, "%s\t%s := &%s[%s]\n", tabs, itemVar, sliceExpr, idxVar)
 			dotType = &goTypeInfo{kind: tkPtr, elem: elemType, goName: "*" + elemType.goName}
 		} else {
@@ -647,12 +667,19 @@ func (gc *boundCompiler) emitNode(buf *bytes.Buffer, node parse.Node, scope *com
 		}
 		fmt.Fprintf(buf, "%s\t_ = %s\n", tabs, itemVar)
 
+		keyType := &goTypeInfo{kind: tkInt, goName: "int"}
+		if isMap {
+			keyType = &goTypeInfo{kind: tkUnknown}
+			if sliceType.keyElem != nil {
+				keyType = sliceType.keyElem
+			}
+		}
 		rScope := scope.child(itemVar, dotType)
 		switch len(n.Pipe.Decl) {
 		case 1:
 			rScope.vars[n.Pipe.Decl[0].Ident[0]] = boundVar{goExpr: itemVar, typ: dotType}
 		case rangeKeyValDecls:
-			rScope.vars[n.Pipe.Decl[0].Ident[0]] = boundVar{goExpr: idxVar, typ: &goTypeInfo{kind: tkInt, goName: "int"}}
+			rScope.vars[n.Pipe.Decl[0].Ident[0]] = boundVar{goExpr: idxVar, typ: keyType}
 			rScope.vars[n.Pipe.Decl[1].Ident[0]] = boundVar{goExpr: itemVar, typ: dotType}
 		}
 		if err := gc.emitList(buf, n.List, rScope, indent+1); err != nil {

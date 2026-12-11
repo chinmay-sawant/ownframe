@@ -247,15 +247,3 @@ func renderDocumentHinted(title string, root *Element, hint int) (*renderer, str
 	r.output.WriteString(docTail)
 	return r, r.output.String(), nil
 }
-
-func renderTree(root *Element) (*renderer, error) {
-	if root == nil {
-		return nil, fmt.Errorf("ui: a non-nil component tree is required")
-	}
-	r := getRenderer()
-	if err := r.visit(root, 0); err != nil {
-		putRenderer(r)
-		return nil, err
-	}
-	return r, nil
-}

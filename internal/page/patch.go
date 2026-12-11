@@ -11,7 +11,6 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
 	"github.com/chinmay-sawant/ownframe/internal/page/patch"
 	"github.com/chinmay-sawant/ownframe/internal/render"
-	"github.com/chinmay-sawant/ownframe/internal/state"
 	"hash/fnv"
 	"slices"
 	"strings"
@@ -232,31 +231,53 @@ func rollbackPatch(p *Page) {
 	p.hasLast = false
 }
 
-// ChangedProperties returns a snapshot, falling back to the bound store when empty.
+type changedProps struct {
+	mu    sync.RWMutex
+	props []string
+}
+
+func (c *changedProps) snapshot() []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return slices.Clone(c.props)
+}
+
+func (c *changedProps) set(props []string) {
+	c.mu.Lock()
+	c.props = slices.Clone(props)
+	c.mu.Unlock()
+}
+
+func (c *changedProps) add(props ...string) {
+	c.mu.Lock()
+	for _, prop := range props {
+		if prop != "" {
+			c.props = append(c.props, prop)
+		}
+	}
+	c.mu.Unlock()
+}
+
+func (c *changedProps) clear() {
+	c.mu.Lock()
+	c.props = c.props[:0]
+	c.mu.Unlock()
+}
+
+// ChangedProperties returns a snapshot of handler-reported property paths.
 func (p *Page) ChangedProperties() []string {
 	if p == nil {
 		return nil
 	}
-
-	return p.stateBinding.ChangedProperties()
+	return p.changedProps.snapshot()
 }
 
-// TakeChangedProperties drains local metadata; the store fallback remains a snapshot.
-func takeChangedProperties(p *Page) []string {
-	if p == nil {
-		return nil
-	}
-
-	return p.stateBinding.TakeChangedProperties()
-}
-
-// SetChangedProperties copies handler metadata into the binding.
+// SetChangedProperties copies handler metadata onto the page.
 func (p *Page) SetChangedProperties(props []string) {
 	if p == nil {
 		return
 	}
-
-	p.stateBinding.SetChangedProperties(props)
+	p.changedProps.set(props)
 }
 
 // AddChangedProperty appends a nonempty property path.
@@ -264,8 +285,7 @@ func (p *Page) AddChangedProperty(prop string) {
 	if p == nil {
 		return
 	}
-
-	p.stateBinding.AddChangedProperties(prop)
+	p.changedProps.add(prop)
 }
 
 // AddChangedProperties appends nonempty property paths.
@@ -273,34 +293,15 @@ func (p *Page) AddChangedProperties(props []string) {
 	if p == nil {
 		return
 	}
-
-	p.stateBinding.AddChangedProperties(props...)
+	p.changedProps.add(props...)
 }
 
-// ClearChangedProperties clears local metadata without clearing the store.
+// ClearChangedProperties clears surfaced property metadata.
 func (p *Page) ClearChangedProperties() {
 	if p == nil {
 		return
 	}
-
-	p.stateBinding.ClearChangedProperties()
-}
-
-// State returns the bound state store.
-func (p *Page) State() *state.Store { return p.stateBinding.Store() }
-
-// BindState replaces the subscription. Bind nil to detach.
-func bindState(p *Page, s *state.Store) {
-	if p != nil {
-		p.stateBinding.Bind(s)
-	}
-}
-
-// SyncState refreshes surfaced metadata from the current binding only.
-func syncState(p *Page) {
-	if p != nil {
-		p.stateBinding.Sync()
-	}
+	p.changedProps.clear()
 }
 
 func ensureElements(p *Page) *element.Registry {
@@ -418,48 +419,11 @@ func (p *Page) PatchElements(ctx context.Context, patches []ElementPatch) error 
 	})
 	p.cache.SetStyled(styled)
 	if structural {
-		formChanged := false
-		for i := range patches {
-			if touched[i] && editsTouchFormControls(patches[i].Edits) {
-				formChanged = true
-				break
-			}
-		}
-		if formChanged {
-			markFormDirty(p)
-		} else {
-			clearFormDirty(p)
-		}
-	} else {
-		clearFormDirty(p)
+		markFormDirty(p)
 	}
 	finishPatchedCommit(p, state)
 
 	return nil
-}
-
-// clearFormDirty clears formDirty under dataMu after a retained patch that
-// did not add or remove form inputs, so a trailing RedrawIfChanged does not
-// re-execute the whole template and redo a full layout.
-func clearFormDirty(p *Page) {
-	p.dataMu.Lock()
-	p.formDirty = false
-	p.dataMu.Unlock()
-}
-
-// editsTouchFormControls reports whether any structural edit introduces or
-// alters form input elements that require a form-control re-sync.
-func editsTouchFormControls(edits []ElementEdit) bool {
-	for i := range edits {
-		if edits[i].InnerHTML == nil {
-			continue
-		}
-		h := strings.ToLower(*edits[i].InnerHTML)
-		if strings.Contains(h, "<input") || strings.Contains(h, "<textarea") || strings.Contains(h, "<select") {
-			return true
-		}
-	}
-	return false
 }
 
 // failBatch rolls a refused batch back and wraps the cause in

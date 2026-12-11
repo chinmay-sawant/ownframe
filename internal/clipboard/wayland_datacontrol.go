@@ -22,6 +22,8 @@ import (
 const (
 	wlRegistryID = 2
 	wlReadLimit  = 32 << 20
+	// wlMaxOffers bounds the offers a long-lived session remembers.
+	wlMaxOffers = 64
 )
 
 // Opcodes shared by ext_data_control_v1 and zwlr_data_control_v1 (the two
@@ -216,6 +218,13 @@ func (s *wlSession) dispatch(obj, op uint32, body []byte) {
 func (s *wlSession) deviceEvent(op uint32, r *wlReader) {
 	switch op {
 	case wlEvDataOffr:
+		if len(s.offers) >= wlMaxOffers {
+			for id := range s.offers {
+				if id != s.selection {
+					delete(s.offers, id)
+				}
+			}
+		}
 		s.offers[r.u32()] = nil
 	case wlEvSelect:
 		id := r.u32()

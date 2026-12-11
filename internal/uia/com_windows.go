@@ -3,6 +3,7 @@
 package uia
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"sync"
@@ -194,25 +195,9 @@ func guard(fn callback) uintptr {
 	})
 }
 
-// guardSlot is guard for methods that also need the interface the call arrived on.
-func guardSlot(fn func(o *comObj, slot int, a1, a2, a3 uintptr) uintptr) uintptr {
-	return syscall.NewCallback(func(this, a1, a2, a3 uintptr) (ret uintptr) {
-		defer func() {
-			if recover() != nil {
-				ret = hr(eFail)
-			}
-		}()
-		o, slot, ok := resolve(this)
-		if !ok {
-			return hr(eElementNoAvl)
-		}
-		return fn(o, slot, a1, a2, a3)
-	})
-}
-
 func buildVtables() {
 	vtOnce.Do(func() {
-		qi := guardSlot(func(o *comObj, _ int, riid, ppv, _ uintptr) uintptr { return o.queryInterface(riid, ppv) })
+		qi := guard(func(o *comObj, riid, ppv, _ uintptr) uintptr { return o.queryInterface(riid, ppv) })
 		addRef := syscall.NewCallback(func(this, _, _, _ uintptr) uintptr {
 			if o, _, ok := resolve(this); ok && o.tryAddRef() {
 				return uintptr(max(o.ref.Load(), 1))
@@ -258,7 +243,7 @@ func buildVtables() {
 			guard(func(o *comObj, p, _, _ uintptr) uintptr {
 				e, err := o.h.prov.Element(o.node())
 				if err != nil || !e.ValuePattern {
-					return errHR(errOr(err, ErrNotSupported))
+					return errHR(cmp.Or(err, ErrNotSupported))
 				}
 				putU32(p, boolU32(e.ReadOnly || !e.Enabled))
 				return sOK
@@ -269,7 +254,7 @@ func buildVtables() {
 			guard(func(o *comObj, p, _, _ uintptr) uintptr {
 				e, err := o.h.prov.Element(o.node())
 				if err != nil || !e.Toggle {
-					return errHR(errOr(err, ErrNotSupported))
+					return errHR(cmp.Or(err, ErrNotSupported))
 				}
 				putU32(p, uint32(e.Toggled))
 				return sOK
@@ -282,7 +267,7 @@ func buildVtables() {
 			guard(func(o *comObj, p, _, _ uintptr) uintptr {
 				e, err := o.h.prov.Element(o.node())
 				if err != nil || !e.SelectionItem {
-					return errHR(errOr(err, ErrNotSupported))
+					return errHR(cmp.Or(err, ErrNotSupported))
 				}
 				putU32(p, boolU32(e.Selected))
 				return sOK
@@ -300,13 +285,6 @@ func buildVtables() {
 }
 
 func slices3(u []uintptr) []uintptr { return append(make([]uintptr, 0, 12), u...) }
-
-func errOr(err, fallback error) error {
-	if err != nil {
-		return err
-	}
-	return fallback
-}
 
 func boolU32(b bool) uint32 {
 	if b {
@@ -586,7 +564,7 @@ func (o *comObj) getValue(out, _, _ uintptr) uintptr {
 	putPtr(out, 0)
 	e, err := o.h.prov.Element(o.node())
 	if err != nil || !e.ValuePattern || e.Password {
-		return errHR(errOr(err, ErrNotSupported))
+		return errHR(cmp.Or(err, ErrNotSupported))
 	}
 	putPtr(out, allocBSTR(e.Value))
 	return sOK

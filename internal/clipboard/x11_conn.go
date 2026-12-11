@@ -21,6 +21,7 @@ type xReply struct {
 type xClient struct {
 	c       net.Conn
 	mu      sync.Mutex
+	pullMu  sync.Mutex
 	once    sync.Once
 	dead    chan struct{}
 	wait    map[uint16]chan xReply

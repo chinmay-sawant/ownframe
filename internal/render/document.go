@@ -3,7 +3,6 @@ package render
 import (
 	"context"
 	"fmt"
-	"image"
 
 	"github.com/chinmay-sawant/blinkless/css"
 	"github.com/chinmay-sawant/blinkless/layout"
@@ -48,24 +47,4 @@ func ReleaseDisplay(d *Display) {
 		return
 	}
 	d.Release()
-}
-
-// PaintDocument lays out an already styled document. It is the layout half
-// of PaintState, without the parse and the cascade. The image is canvas-sized
-// and blank. bitmap.Paint fills the pixels for Page.PNG and fallback pages,
-// and internal/replay fills them for the window.
-func PaintDocument(
-	ctx context.Context,
-	styled *css.Document,
-	images func(src string) ([]byte, error),
-) (image.Image, []layout.Box, error) {
-	if ctx == nil {
-		return nil, nil, host.ErrNilContext
-	}
-	display, err := DisplayListDocument(ctx, styled, images)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return canvasImage(display), display.Boxes, nil
 }

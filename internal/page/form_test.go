@@ -1435,11 +1435,11 @@ func TestButtonGetsPaintBox(t *testing.T) {
 	t.Parallel()
 
 	src := rewriteControls(`<button id="go" data-action="go">Sign in</button>`, nil, nil, "", false)
-	_, boxes, err := render.Paint(context.Background(), src, 400, 200)
+	display, err := render.DisplayList(context.Background(), src, 400, 200)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, b := range boxes {
+	for _, b := range display.Boxes {
 		if b.ID != "go" {
 			continue
 		}

@@ -64,11 +64,12 @@ func ImageSrc(src string, maxBytes int, unsupported error) error {
 	case "http", "https":
 		return nil
 	case "data":
-		if !strings.HasPrefix(strings.ToLower(src), "data:image/") {
-			return fmt.Errorf("%w: data", unsupported)
-		}
 		if len(src) > maxBytes {
 			return ErrImageTooLarge
+		}
+		const prefix = "data:image/"
+		if len(src) < len(prefix) || !strings.EqualFold(src[:len(prefix)], prefix) {
+			return fmt.Errorf("%w: data", unsupported)
 		}
 		return nil
 	default:
