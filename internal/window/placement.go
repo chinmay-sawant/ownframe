@@ -5,9 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/safego"
 	"github.com/hajimehoshi/ebiten/v2"
-	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1187,7 +1187,7 @@ func minimizeWSLg() bool {
 	// the Windows call off it so focus and mouse releases keep flowing.
 	safego.Go("WSLg minimize", func() {
 		if !minimizeWindowsTarget(data) {
-			log.Print("ownframe: Windows host did not accept the WSLg minimize request")
+			diag.Warn("ownframe: Windows host did not accept the WSLg minimize request")
 		}
 	})
 	return true

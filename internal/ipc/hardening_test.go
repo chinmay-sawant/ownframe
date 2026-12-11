@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"log"
-	"os"
+	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 )
 
 func captureLog(t *testing.T) *bytes.Buffer {
 	t.Helper()
 	var buf bytes.Buffer
-	log.SetOutput(&buf)
-	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	diag.SetLogger(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { diag.SetLogger(nil) })
 	return &buf
 }
 
@@ -57,7 +58,7 @@ func TestSendAndListenSurfacePanicAndCap(t *testing.T) {
 	}
 	buf.Reset()
 	Listen(full, func(string) {})()
-	if !strings.Contains(buf.String(), "already has") {
+	if !strings.Contains(buf.String(), "is full") {
 		t.Fatalf("cap log = %q, want a listener-cap note", buf.String())
 	}
 	for _, c := range cancels {

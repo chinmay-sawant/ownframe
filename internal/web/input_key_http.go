@@ -2,10 +2,10 @@ package web
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"strings"
 
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -121,7 +121,7 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 		if focuser, ok := s.app.(host.Focuser); ok {
 			if err := focusKey(r.Context(), focuser, shift); err != nil {
 				s.mu.Unlock()
-				log.Printf("key: %s", localhttp.SanitizeLine(err.Error()))
+				diag.Warn("key", "err", localhttp.SanitizeLine(err.Error()))
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
@@ -144,7 +144,7 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.mu.Unlock()
-		log.Printf("key: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("key", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

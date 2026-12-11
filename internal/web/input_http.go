@@ -1,9 +1,9 @@
 package web
 
 import (
-	"log"
 	"net/http"
 
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
@@ -20,7 +20,7 @@ func (s *server) typeText(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	if err := s.kbd().Type(r.Context(), r.PostFormValue("text")); err != nil {
 		s.mu.Unlock()
-		log.Printf("type: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("type", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -42,7 +42,7 @@ func (s *server) backspace(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	if err := s.kbd().Backspace(r.Context()); err != nil {
 		s.mu.Unlock()
-		log.Printf("backspace: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("backspace", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

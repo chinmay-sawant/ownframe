@@ -2,11 +2,11 @@ package web
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -220,7 +220,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	if !hasValue && !hasChecked {
 		if err := s.app.Redraw(r.Context()); err != nil {
 			s.mu.Unlock()
-			log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
+			diag.Warn("change", "err", localhttp.SanitizeLine(err.Error()))
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -234,7 +234,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 		if applier, ok := s.app.(webCheckedApplier); ok {
 			if err := applier.ApplyWebChecked(r.Context(), id, checked); err != nil {
 				s.mu.Unlock()
-				log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
+				diag.Warn("change", "err", localhttp.SanitizeLine(err.Error()))
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 				return
 			}
@@ -247,7 +247,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	} else if applier, ok := s.app.(webTextApplier); ok {
 		if err := applier.ApplyWebText(r.Context(), id, value); err != nil {
 			s.mu.Unlock()
-			log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
+			diag.Warn("change", "err", localhttp.SanitizeLine(err.Error()))
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -277,7 +277,7 @@ func (s *server) change(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.app.Redraw(r.Context()); err != nil {
 		s.mu.Unlock()
-		log.Printf("change: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("change", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

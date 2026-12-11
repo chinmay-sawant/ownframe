@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 	"html/template"
-	"log"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/chinmay-sawant/ownframe/internal/debugtag"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -56,7 +56,7 @@ func ServeWithOptionsContext(ctx context.Context, app host.Screen, addr string, 
 		if debugtag.Enabled {
 			mux.HandleFunc("GET /debug/state", srv.debug)
 		} else {
-			log.Print("web: debug endpoints need -tags ownframe_debug")
+			diag.Warn("web: debug endpoints need -tags ownframe_debug")
 		}
 	}
 	if effectivePprof(opts) {

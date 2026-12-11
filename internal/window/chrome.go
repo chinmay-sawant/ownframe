@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"github.com/chinmay-sawant/ownframe/internal/debugtag"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/font/gofont/gomedium"
 	"image/color"
-	"log"
 	"math"
 	"os"
 	"runtime"
@@ -52,7 +52,7 @@ func takeCloseRequest(waitForRelease bool) bool {
 func Minimize() {
 	if isWSLg() {
 		if !minimizeWSLg() {
-			log.Print("ownframe: Windows host did not accept the WSLg minimize request")
+			diag.Warn("ownframe: Windows host did not accept the WSLg minimize request")
 		}
 		return
 	}

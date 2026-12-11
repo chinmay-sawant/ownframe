@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
-	"log"
 	"net/http"
 	"strings"
 
 	"github.com/chinmay-sawant/ownframe/internal/bitmap"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -35,7 +35,7 @@ func (rp reply) send(w http.ResponseWriter, what string) {
 		w.WriteHeader(rp.status)
 	}
 	if _, err := w.Write(rp.body); err != nil {
-		log.Printf("write %s: %s", what, localhttp.SanitizeLine(err.Error()))
+		diag.Warn("write failed", "what", what, "err", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -43,7 +43,7 @@ func (rp reply) send(w http.ResponseWriter, what string) {
 func jsonReply(ctype string, v any, what string) reply {
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(v); err != nil {
-		log.Printf("encode %s: %s", what, localhttp.SanitizeLine(err.Error()))
+		diag.Warn("encode failed", "what", what, "err", localhttp.SanitizeLine(err.Error()))
 		return reply{status: http.StatusInternalServerError, errMsg: "internal server error"}
 	}
 
@@ -81,7 +81,7 @@ func (s *server) pageReplyLocked(r *http.Request) reply {
 	}
 	var buf bytes.Buffer
 	if err := s.shell.Execute(&buf, data); err != nil {
-		log.Printf("page: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("page", "err", localhttp.SanitizeLine(err.Error()))
 		return reply{status: http.StatusInternalServerError, errMsg: "internal server error"}
 	}
 
