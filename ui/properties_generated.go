@@ -30,7 +30,8 @@ func SupportsProperty(property string) bool {
 		"background-image", "background-origin", "background-position", "background-position-block", "background-position-inline",
 		"background-position-x", "background-position-y", "background-repeat", "background-repeat-block", "background-repeat-inline",
 		"background-repeat-x", "background-repeat-y", "background-size", "background-tbd", "baseline-shift",
-		"baseline-source", "block-ellipsis", "block-size", "bookmark-label", "bookmark-level",
+		"baseline-source", "block-ellipsis", "block-size", "block-step", "block-step-align",
+		"block-step-insert", "block-step-round", "block-step-size", "bookmark-label", "bookmark-level",
 		"bookmark-state", "border", "border-block", "border-block-clip", "border-block-color",
 		"border-block-end", "border-block-end-clip", "border-block-end-color", "border-block-end-radius", "border-block-end-style",
 		"border-block-end-width", "border-block-start", "border-block-start-clip", "border-block-start-color", "border-block-start-radius",
@@ -49,107 +50,124 @@ func SupportsProperty(property string) bool {
 		"border-top", "border-top-clip", "border-top-color", "border-top-left-radius", "border-top-radius",
 		"border-top-right-radius", "border-top-style", "border-top-width", "border-width", "bottom",
 		"box-decoration-break", "box-shadow", "box-shadow-blur", "box-shadow-color", "box-shadow-inset",
-		"box-shadow-offset", "box-shadow-position", "box-shadow-spread", "box-sizing", "break-after",
-		"break-before", "break-inside", "caption-side", "caret", "caret-animation",
-		"caret-shape", "clear", "clip", "clip-path", "clip-rule",
-		"color", "color-adjust", "color-interpolation", "color-interpolation-filters", "color-scheme",
-		"column-count", "column-fill", "column-gap", "column-height", "column-rule",
-		"column-rule-break", "column-rule-color", "column-rule-inset", "column-rule-inset-cap", "column-rule-inset-cap-end",
-		"column-rule-inset-cap-start", "column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-end", "column-rule-inset-junction-start",
-		"column-rule-inset-start", "column-rule-style", "column-rule-visibility-items", "column-rule-width", "column-span",
-		"column-width", "column-wrap", "columns", "contain", "contain-intrinsic-block-size",
-		"contain-intrinsic-height", "contain-intrinsic-inline-size", "contain-intrinsic-size", "contain-intrinsic-width", "container",
-		"container-name", "container-type", "content", "content-visibility", "continue",
-		"copy-into", "corner", "corner-block-end", "corner-block-end-shape", "corner-block-start",
-		"corner-block-start-shape", "corner-bottom", "corner-bottom-left", "corner-bottom-left-shape", "corner-bottom-right",
-		"corner-bottom-right-shape", "corner-bottom-shape", "corner-end-end", "corner-end-end-shape", "corner-end-start",
-		"corner-end-start-shape", "corner-inline-end", "corner-inline-end-shape", "corner-inline-start", "corner-inline-start-shape",
-		"corner-left", "corner-left-shape", "corner-right", "corner-right-shape", "corner-shape",
-		"corner-start-end", "corner-start-end-shape", "corner-start-start", "corner-start-start-shape", "corner-top",
-		"corner-top-left", "corner-top-left-shape", "corner-top-right", "corner-top-right-shape", "corner-top-shape",
-		"counter-increment", "counter-reset", "counter-set", "cx", "cy",
-		"d", "direction", "display", "dominant-baseline", "dynamic-range-limit",
-		"empty-cells", "event-trigger", "event-trigger-name", "event-trigger-source", "field-sizing",
-		"fill", "fill-opacity", "fill-rule", "filter", "flex",
-		"flex-basis", "flex-direction", "flex-flow", "flex-grow", "flex-shrink",
-		"flex-wrap", "float", "float-defer", "float-offset", "float-reference",
-		"flood-color", "flood-opacity", "flow-from", "flow-into", "flow-tolerance",
-		"font", "font-family", "font-feature-settings", "font-kerning", "font-language-override",
-		"font-optical-sizing", "font-palette", "font-size", "font-size-adjust", "font-style",
-		"font-synthesis", "font-synthesis-position", "font-synthesis-small-caps", "font-synthesis-style", "font-synthesis-weight",
-		"font-variant", "font-variant-alternates", "font-variant-caps", "font-variant-east-asian", "font-variant-emoji",
-		"font-variant-ligatures", "font-variant-numeric", "font-variant-position", "font-variation-settings", "font-weight",
-		"font-width", "footnote-display", "footnote-policy", "forced-color-adjust", "gap",
-		"glyph-orientation-vertical", "grid", "grid-area", "grid-auto-columns", "grid-auto-flow",
-		"grid-auto-rows", "grid-column", "grid-column-end", "grid-column-start", "grid-row",
-		"grid-row-end", "grid-row-start", "grid-template", "grid-template-areas", "grid-template-columns",
-		"grid-template-rows", "hanging-punctuation", "height", "hyphenate-character", "hyphenate-limit-chars",
-		"hyphenate-limit-last", "hyphenate-limit-lines", "hyphenate-limit-zone", "hyphens", "image-animation",
-		"image-orientation", "image-rendering", "image-resolution", "initial-letter", "initial-letter-align",
-		"initial-letter-wrap", "inline-size", "inline-sizing", "input-security", "inset",
-		"inset-block", "inset-block-end", "inset-block-start", "inset-inline", "inset-inline-end",
-		"inset-inline-start", "interactivity", "interest-delay", "interest-delay-end", "interest-delay-start",
-		"isolation", "justify-content", "justify-items", "justify-self", "left",
-		"letter-spacing", "lighting-color", "line-break", "line-clamp", "line-fit-edge",
-		"line-height", "line-padding", "link-parameters", "list-style", "list-style-image",
-		"list-style-position", "list-style-type", "margin", "margin-block", "margin-block-end",
-		"margin-block-start", "margin-bottom", "margin-break", "margin-inline", "margin-inline-end",
-		"margin-inline-start", "margin-left", "margin-right", "margin-top", "margin-trim",
-		"marker", "marker-end", "marker-mid", "marker-side", "marker-start",
-		"mask", "mask-border", "mask-border-mode", "mask-border-outset", "mask-border-repeat",
-		"mask-border-slice", "mask-border-source", "mask-border-width", "mask-clip", "mask-composite",
-		"mask-image", "mask-mode", "mask-origin", "mask-position", "mask-repeat",
-		"mask-size", "mask-type", "max-block-size", "max-height", "max-inline-size",
+		"box-shadow-offset", "box-shadow-position", "box-shadow-spread", "box-sizing", "box-snap",
+		"break-after", "break-before", "break-inside", "caption-side", "caret",
+		"caret-animation", "caret-shape", "clear", "clip", "clip-path",
+		"clip-rule", "color", "color-adjust", "color-interpolation", "color-interpolation-filters",
+		"color-scheme", "column-count", "column-fill", "column-gap", "column-height",
+		"column-rule", "column-rule-break", "column-rule-color", "column-rule-inset", "column-rule-inset-cap",
+		"column-rule-inset-cap-end", "column-rule-inset-cap-start", "column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-end",
+		"column-rule-inset-junction-start", "column-rule-inset-start", "column-rule-style", "column-rule-visibility-items", "column-rule-width",
+		"column-span", "column-width", "column-wrap", "columns", "contain",
+		"contain-intrinsic-block-size", "contain-intrinsic-height", "contain-intrinsic-inline-size", "contain-intrinsic-size", "contain-intrinsic-width",
+		"container", "container-name", "container-type", "content", "content-visibility",
+		"continue", "copy-into", "corner", "corner-block-end", "corner-block-end-shape",
+		"corner-block-start", "corner-block-start-shape", "corner-bottom", "corner-bottom-left", "corner-bottom-left-shape",
+		"corner-bottom-right", "corner-bottom-right-shape", "corner-bottom-shape", "corner-end-end", "corner-end-end-shape",
+		"corner-end-start", "corner-end-start-shape", "corner-inline-end", "corner-inline-end-shape", "corner-inline-start",
+		"corner-inline-start-shape", "corner-left", "corner-left-shape", "corner-right", "corner-right-shape",
+		"corner-shape", "corner-start-end", "corner-start-end-shape", "corner-start-start", "corner-start-start-shape",
+		"corner-top", "corner-top-left", "corner-top-left-shape", "corner-top-right", "corner-top-right-shape",
+		"corner-top-shape", "counter-increment", "counter-reset", "counter-set", "cue",
+		"cue-after", "cue-before", "cx", "cy", "d",
+		"direction", "display", "dominant-baseline", "dynamic-range-limit", "empty-cells",
+		"event-trigger", "event-trigger-name", "event-trigger-source", "field-sizing", "fill",
+		"fill-break", "fill-color", "fill-image", "fill-opacity", "fill-origin",
+		"fill-position", "fill-repeat", "fill-rule", "fill-size", "filter",
+		"flex", "flex-basis", "flex-direction", "flex-flow", "flex-grow",
+		"flex-line-count", "flex-shrink", "flex-wrap", "float", "float-defer",
+		"float-offset", "float-reference", "flood-color", "flood-opacity", "flow-from",
+		"flow-into", "flow-tolerance", "font", "font-family", "font-feature-settings",
+		"font-kerning", "font-language-override", "font-optical-sizing", "font-palette", "font-size",
+		"font-size-adjust", "font-style", "font-synthesis", "font-synthesis-position", "font-synthesis-small-caps",
+		"font-synthesis-style", "font-synthesis-weight", "font-variant", "font-variant-alternates", "font-variant-caps",
+		"font-variant-east-asian", "font-variant-emoji", "font-variant-ligatures", "font-variant-numeric", "font-variant-position",
+		"font-variation-settings", "font-weight", "font-width", "footnote-display", "footnote-policy",
+		"forced-color-adjust", "frame-sizing", "gap", "glyph-orientation-vertical", "grid",
+		"grid-area", "grid-auto-columns", "grid-auto-flow", "grid-auto-rows", "grid-column",
+		"grid-column-end", "grid-column-start", "grid-row", "grid-row-end", "grid-row-start",
+		"grid-template", "grid-template-areas", "grid-template-columns", "grid-template-rows", "hanging-punctuation",
+		"height", "hyphenate-character", "hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines",
+		"hyphenate-limit-zone", "hyphens", "image-animation", "image-orientation", "image-rendering",
+		"image-resolution", "initial-letter", "initial-letter-align", "initial-letter-wrap", "inline-size",
+		"inline-sizing", "input-security", "inset", "inset-block", "inset-block-end",
+		"inset-block-start", "inset-inline", "inset-inline-end", "inset-inline-start", "interactivity",
+		"interest-delay", "interest-delay-end", "interest-delay-start", "interpolate-size", "isolation",
+		"justify-content", "justify-items", "justify-self", "left", "letter-spacing",
+		"lighting-color", "line-break", "line-clamp", "line-fit-edge", "line-grid",
+		"line-height", "line-height-step", "line-padding", "line-snap", "link-parameters",
+		"list-style", "list-style-image", "list-style-position", "list-style-type", "margin",
+		"margin-block", "margin-block-end", "margin-block-start", "margin-bottom", "margin-break",
+		"margin-inline", "margin-inline-end", "margin-inline-start", "margin-left", "margin-right",
+		"margin-top", "margin-trim", "marker", "marker-end", "marker-mid",
+		"marker-side", "marker-start", "mask", "mask-border", "mask-border-mode",
+		"mask-border-outset", "mask-border-repeat", "mask-border-slice", "mask-border-source", "mask-border-width",
+		"mask-clip", "mask-composite", "mask-image", "mask-mode", "mask-origin",
+		"mask-position", "mask-repeat", "mask-size", "mask-type", "math-depth",
+		"math-shift", "math-style", "max-block-size", "max-height", "max-inline-size",
 		"max-lines", "max-size", "max-width", "min-block-size", "min-height",
-		"min-inline-size", "min-size", "min-width", "mix-blend-mode", "nav-down",
-		"nav-left", "nav-right", "nav-up", "object-fit", "object-position",
-		"object-view-box", "offset", "offset-anchor", "offset-distance", "offset-path",
-		"offset-position", "offset-rotate", "opacity", "order", "orphans",
-		"outline", "outline-color", "outline-offset", "outline-style", "outline-width",
-		"overflow", "overflow-block", "overflow-clip-margin", "overflow-clip-margin-block", "overflow-clip-margin-block-end",
-		"overflow-clip-margin-block-start", "overflow-clip-margin-bottom", "overflow-clip-margin-inline", "overflow-clip-margin-inline-end", "overflow-clip-margin-inline-start",
-		"overflow-clip-margin-left", "overflow-clip-margin-right", "overflow-clip-margin-top", "overflow-inline", "overflow-wrap",
-		"overflow-x", "overflow-y", "overlay", "padding", "padding-block",
-		"padding-block-end", "padding-block-start", "padding-bottom", "padding-inline", "padding-inline-end",
-		"padding-inline-start", "padding-left", "padding-right", "padding-top", "paint-order",
-		"path-length", "perspective", "perspective-origin", "place-content", "place-items",
+		"min-inline-size", "min-intrinsic-sizing", "min-size", "min-width", "mix-blend-mode",
+		"nav-down", "nav-left", "nav-right", "nav-up", "object-fit",
+		"object-position", "object-view-box", "offset", "offset-anchor", "offset-distance",
+		"offset-path", "offset-position", "offset-rotate", "opacity", "order",
+		"orphans", "outline", "outline-color", "outline-offset", "outline-style",
+		"outline-width", "overflow", "overflow-anchor", "overflow-block", "overflow-clip-margin",
+		"overflow-clip-margin-block", "overflow-clip-margin-block-end", "overflow-clip-margin-block-start", "overflow-clip-margin-bottom", "overflow-clip-margin-inline",
+		"overflow-clip-margin-inline-end", "overflow-clip-margin-inline-start", "overflow-clip-margin-left", "overflow-clip-margin-right", "overflow-clip-margin-top",
+		"overflow-inline", "overflow-wrap", "overflow-x", "overflow-y", "overlay",
+		"overscroll-behavior", "overscroll-behavior-block", "overscroll-behavior-inline", "overscroll-behavior-x", "overscroll-behavior-y",
+		"padding", "padding-block", "padding-block-end", "padding-block-start", "padding-bottom",
+		"padding-inline", "padding-inline-end", "padding-inline-start", "padding-left", "padding-right",
+		"padding-top", "paint-order", "path-length", "pause", "pause-after",
+		"pause-before", "perspective", "perspective-origin", "place-content", "place-items",
 		"place-self", "pointer-timeline", "pointer-timeline-axis", "pointer-timeline-name", "position",
 		"position-anchor", "position-area", "position-try", "position-try-fallbacks", "position-try-order",
 		"position-visibility", "print-color-adjust", "quotes", "r", "reading-flow",
-		"reading-order", "region-fragment", "right", "rotate", "row-gap",
-		"row-rule", "row-rule-break", "row-rule-color", "row-rule-inset", "row-rule-inset-cap",
-		"row-rule-inset-cap-end", "row-rule-inset-cap-start", "row-rule-inset-end", "row-rule-inset-junction", "row-rule-inset-junction-end",
-		"row-rule-inset-junction-start", "row-rule-inset-start", "row-rule-style", "row-rule-visibility-items", "row-rule-width",
-		"ruby-align", "ruby-merge", "ruby-overhang", "ruby-position", "rule",
-		"rule-break", "rule-color", "rule-inset", "rule-inset-cap", "rule-inset-end",
-		"rule-inset-junction", "rule-inset-start", "rule-overlap", "rule-style", "rule-visibility-items",
-		"rule-width", "rx", "ry", "scale", "scroll-margin",
-		"scroll-margin-bottom", "scroll-margin-left", "scroll-margin-right", "scroll-margin-top", "scroll-timeline",
-		"scroll-timeline-axis", "scroll-timeline-name", "shape-image-threshold", "shape-inside", "shape-margin",
-		"shape-outside", "shape-padding", "shape-rendering", "size", "slider-orientation",
-		"spatial-navigation-action", "spatial-navigation-contain", "spatial-navigation-function", "stop-color", "stop-opacity",
-		"string-set", "stroke", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap",
-		"stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width", "tab-size",
-		"table-layout", "text-align", "text-align-all", "text-align-last", "text-anchor",
-		"text-autospace", "text-box", "text-box-edge", "text-box-trim", "text-combine-upright",
-		"text-decoration", "text-decoration-color", "text-decoration-inset", "text-decoration-line", "text-decoration-skip",
-		"text-decoration-skip-box", "text-decoration-skip-ink", "text-decoration-skip-self", "text-decoration-skip-spaces", "text-decoration-style",
-		"text-decoration-thickness", "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-emphasis-skip",
-		"text-emphasis-style", "text-fit", "text-group-align", "text-indent", "text-justify",
-		"text-orientation", "text-overflow", "text-rendering", "text-shadow", "text-size-adjust",
-		"text-spacing", "text-spacing-trim", "text-transform", "text-underline-offset", "text-underline-position",
-		"text-wrap", "text-wrap-mode", "text-wrap-style", "timeline-scope", "timeline-trigger",
-		"timeline-trigger-activation-range", "timeline-trigger-activation-range-end", "timeline-trigger-activation-range-start", "timeline-trigger-active-range", "timeline-trigger-active-range-end",
-		"timeline-trigger-active-range-start", "timeline-trigger-name", "timeline-trigger-source", "top", "transform",
-		"transform-box", "transform-origin", "transform-style", "transition", "transition-behavior",
-		"transition-delay", "transition-duration", "transition-property", "transition-timing-function", "translate",
-		"trigger-scope", "unicode-bidi", "vector-effect", "vertical-align", "view-timeline",
-		"view-timeline-axis", "view-timeline-inset", "view-timeline-name", "view-transition-class", "view-transition-group",
-		"view-transition-name", "view-transition-scope", "visibility", "white-space", "white-space-collapse",
-		"white-space-trim", "widows", "width", "will-change", "window-drag",
-		"word-break", "word-space-transform", "word-spacing", "wrap-after", "wrap-before",
-		"wrap-flow", "wrap-inside", "wrap-through", "writing-mode", "x",
-		"y", "z-index", "zoom":
+		"reading-order", "region-fragment", "rest", "rest-after", "rest-before",
+		"right", "rotate", "row-gap", "row-rule", "row-rule-break",
+		"row-rule-color", "row-rule-inset", "row-rule-inset-cap", "row-rule-inset-cap-end", "row-rule-inset-cap-start",
+		"row-rule-inset-end", "row-rule-inset-junction", "row-rule-inset-junction-end", "row-rule-inset-junction-start", "row-rule-inset-start",
+		"row-rule-style", "row-rule-visibility-items", "row-rule-width", "ruby-align", "ruby-merge",
+		"ruby-overhang", "ruby-position", "rule", "rule-break", "rule-color",
+		"rule-inset", "rule-inset-cap", "rule-inset-end", "rule-inset-junction", "rule-inset-start",
+		"rule-overlap", "rule-style", "rule-visibility-items", "rule-width", "rx",
+		"ry", "scale", "scroll-axis-lock", "scroll-behavior", "scroll-initial-target",
+		"scroll-margin", "scroll-margin-block", "scroll-margin-block-end", "scroll-margin-block-start", "scroll-margin-bottom",
+		"scroll-margin-inline", "scroll-margin-inline-end", "scroll-margin-inline-start", "scroll-margin-left", "scroll-margin-right",
+		"scroll-margin-top", "scroll-marker-group", "scroll-padding", "scroll-padding-block", "scroll-padding-block-end",
+		"scroll-padding-block-start", "scroll-padding-bottom", "scroll-padding-inline", "scroll-padding-inline-end", "scroll-padding-inline-start",
+		"scroll-padding-left", "scroll-padding-right", "scroll-padding-top", "scroll-snap-align", "scroll-snap-stop",
+		"scroll-snap-type", "scroll-target-group", "scroll-timeline", "scroll-timeline-axis", "scroll-timeline-name",
+		"scrollbar-color", "scrollbar-gutter", "scrollbar-width", "shape-image-threshold", "shape-inside",
+		"shape-margin", "shape-outside", "shape-padding", "shape-rendering", "size",
+		"slider-orientation", "spatial-navigation-action", "spatial-navigation-contain", "spatial-navigation-function", "speak",
+		"speak-as", "stop-color", "stop-opacity", "string-set", "stroke",
+		"stroke-align", "stroke-alignment", "stroke-break", "stroke-color", "stroke-dash-corner",
+		"stroke-dash-justify", "stroke-dashadjust", "stroke-dasharray", "stroke-dashcorner", "stroke-dashoffset",
+		"stroke-image", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
+		"stroke-origin", "stroke-position", "stroke-repeat", "stroke-size", "stroke-width",
+		"tab-size", "table-layout", "text-align", "text-align-all", "text-align-last",
+		"text-anchor", "text-autospace", "text-box", "text-box-edge", "text-box-trim",
+		"text-combine-upright", "text-decoration", "text-decoration-color", "text-decoration-inset", "text-decoration-line",
+		"text-decoration-skip", "text-decoration-skip-box", "text-decoration-skip-ink", "text-decoration-skip-self", "text-decoration-skip-spaces",
+		"text-decoration-style", "text-decoration-thickness", "text-emphasis", "text-emphasis-color", "text-emphasis-position",
+		"text-emphasis-skip", "text-emphasis-style", "text-fit", "text-group-align", "text-indent",
+		"text-justify", "text-orientation", "text-overflow", "text-rendering", "text-shadow",
+		"text-size-adjust", "text-spacing", "text-spacing-trim", "text-transform", "text-underline-offset",
+		"text-underline-position", "text-wrap", "text-wrap-mode", "text-wrap-style", "timeline-scope",
+		"timeline-trigger", "timeline-trigger-activation-range", "timeline-trigger-activation-range-end", "timeline-trigger-activation-range-start", "timeline-trigger-active-range",
+		"timeline-trigger-active-range-end", "timeline-trigger-active-range-start", "timeline-trigger-name", "timeline-trigger-source", "top",
+		"transform", "transform-box", "transform-origin", "transform-style", "transition",
+		"transition-behavior", "transition-delay", "transition-duration", "transition-property", "transition-timing-function",
+		"translate", "trigger-scope", "unicode-bidi", "vector-effect", "vertical-align",
+		"view-timeline", "view-timeline-axis", "view-timeline-inset", "view-timeline-name", "view-transition-class",
+		"view-transition-group", "view-transition-name", "view-transition-scope", "visibility", "voice-balance",
+		"voice-duration", "voice-family", "voice-pitch", "voice-range", "voice-rate",
+		"voice-stress", "voice-volume", "white-space", "white-space-collapse", "white-space-trim",
+		"widows", "width", "will-change", "window-drag", "word-break",
+		"word-space-transform", "word-spacing", "wrap-after", "wrap-before", "wrap-flow",
+		"wrap-inside", "wrap-through", "writing-mode", "x", "y",
+		"z-index", "zoom":
 		return true
 	default:
 		return false
@@ -177,7 +195,8 @@ func SupportedProperties() []string {
 		"background-image", "background-origin", "background-position", "background-position-block", "background-position-inline",
 		"background-position-x", "background-position-y", "background-repeat", "background-repeat-block", "background-repeat-inline",
 		"background-repeat-x", "background-repeat-y", "background-size", "background-tbd", "baseline-shift",
-		"baseline-source", "block-ellipsis", "block-size", "bookmark-label", "bookmark-level",
+		"baseline-source", "block-ellipsis", "block-size", "block-step", "block-step-align",
+		"block-step-insert", "block-step-round", "block-step-size", "bookmark-label", "bookmark-level",
 		"bookmark-state", "border", "border-block", "border-block-clip", "border-block-color",
 		"border-block-end", "border-block-end-clip", "border-block-end-color", "border-block-end-radius", "border-block-end-style",
 		"border-block-end-width", "border-block-start", "border-block-start-clip", "border-block-start-color", "border-block-start-radius",
@@ -196,107 +215,124 @@ func SupportedProperties() []string {
 		"border-top", "border-top-clip", "border-top-color", "border-top-left-radius", "border-top-radius",
 		"border-top-right-radius", "border-top-style", "border-top-width", "border-width", "bottom",
 		"box-decoration-break", "box-shadow", "box-shadow-blur", "box-shadow-color", "box-shadow-inset",
-		"box-shadow-offset", "box-shadow-position", "box-shadow-spread", "box-sizing", "break-after",
-		"break-before", "break-inside", "caption-side", "caret", "caret-animation",
-		"caret-shape", "clear", "clip", "clip-path", "clip-rule",
-		"color", "color-adjust", "color-interpolation", "color-interpolation-filters", "color-scheme",
-		"column-count", "column-fill", "column-gap", "column-height", "column-rule",
-		"column-rule-break", "column-rule-color", "column-rule-inset", "column-rule-inset-cap", "column-rule-inset-cap-end",
-		"column-rule-inset-cap-start", "column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-end", "column-rule-inset-junction-start",
-		"column-rule-inset-start", "column-rule-style", "column-rule-visibility-items", "column-rule-width", "column-span",
-		"column-width", "column-wrap", "columns", "contain", "contain-intrinsic-block-size",
-		"contain-intrinsic-height", "contain-intrinsic-inline-size", "contain-intrinsic-size", "contain-intrinsic-width", "container",
-		"container-name", "container-type", "content", "content-visibility", "continue",
-		"copy-into", "corner", "corner-block-end", "corner-block-end-shape", "corner-block-start",
-		"corner-block-start-shape", "corner-bottom", "corner-bottom-left", "corner-bottom-left-shape", "corner-bottom-right",
-		"corner-bottom-right-shape", "corner-bottom-shape", "corner-end-end", "corner-end-end-shape", "corner-end-start",
-		"corner-end-start-shape", "corner-inline-end", "corner-inline-end-shape", "corner-inline-start", "corner-inline-start-shape",
-		"corner-left", "corner-left-shape", "corner-right", "corner-right-shape", "corner-shape",
-		"corner-start-end", "corner-start-end-shape", "corner-start-start", "corner-start-start-shape", "corner-top",
-		"corner-top-left", "corner-top-left-shape", "corner-top-right", "corner-top-right-shape", "corner-top-shape",
-		"counter-increment", "counter-reset", "counter-set", "cx", "cy",
-		"d", "direction", "display", "dominant-baseline", "dynamic-range-limit",
-		"empty-cells", "event-trigger", "event-trigger-name", "event-trigger-source", "field-sizing",
-		"fill", "fill-opacity", "fill-rule", "filter", "flex",
-		"flex-basis", "flex-direction", "flex-flow", "flex-grow", "flex-shrink",
-		"flex-wrap", "float", "float-defer", "float-offset", "float-reference",
-		"flood-color", "flood-opacity", "flow-from", "flow-into", "flow-tolerance",
-		"font", "font-family", "font-feature-settings", "font-kerning", "font-language-override",
-		"font-optical-sizing", "font-palette", "font-size", "font-size-adjust", "font-style",
-		"font-synthesis", "font-synthesis-position", "font-synthesis-small-caps", "font-synthesis-style", "font-synthesis-weight",
-		"font-variant", "font-variant-alternates", "font-variant-caps", "font-variant-east-asian", "font-variant-emoji",
-		"font-variant-ligatures", "font-variant-numeric", "font-variant-position", "font-variation-settings", "font-weight",
-		"font-width", "footnote-display", "footnote-policy", "forced-color-adjust", "gap",
-		"glyph-orientation-vertical", "grid", "grid-area", "grid-auto-columns", "grid-auto-flow",
-		"grid-auto-rows", "grid-column", "grid-column-end", "grid-column-start", "grid-row",
-		"grid-row-end", "grid-row-start", "grid-template", "grid-template-areas", "grid-template-columns",
-		"grid-template-rows", "hanging-punctuation", "height", "hyphenate-character", "hyphenate-limit-chars",
-		"hyphenate-limit-last", "hyphenate-limit-lines", "hyphenate-limit-zone", "hyphens", "image-animation",
-		"image-orientation", "image-rendering", "image-resolution", "initial-letter", "initial-letter-align",
-		"initial-letter-wrap", "inline-size", "inline-sizing", "input-security", "inset",
-		"inset-block", "inset-block-end", "inset-block-start", "inset-inline", "inset-inline-end",
-		"inset-inline-start", "interactivity", "interest-delay", "interest-delay-end", "interest-delay-start",
-		"isolation", "justify-content", "justify-items", "justify-self", "left",
-		"letter-spacing", "lighting-color", "line-break", "line-clamp", "line-fit-edge",
-		"line-height", "line-padding", "link-parameters", "list-style", "list-style-image",
-		"list-style-position", "list-style-type", "margin", "margin-block", "margin-block-end",
-		"margin-block-start", "margin-bottom", "margin-break", "margin-inline", "margin-inline-end",
-		"margin-inline-start", "margin-left", "margin-right", "margin-top", "margin-trim",
-		"marker", "marker-end", "marker-mid", "marker-side", "marker-start",
-		"mask", "mask-border", "mask-border-mode", "mask-border-outset", "mask-border-repeat",
-		"mask-border-slice", "mask-border-source", "mask-border-width", "mask-clip", "mask-composite",
-		"mask-image", "mask-mode", "mask-origin", "mask-position", "mask-repeat",
-		"mask-size", "mask-type", "max-block-size", "max-height", "max-inline-size",
+		"box-shadow-offset", "box-shadow-position", "box-shadow-spread", "box-sizing", "box-snap",
+		"break-after", "break-before", "break-inside", "caption-side", "caret",
+		"caret-animation", "caret-shape", "clear", "clip", "clip-path",
+		"clip-rule", "color", "color-adjust", "color-interpolation", "color-interpolation-filters",
+		"color-scheme", "column-count", "column-fill", "column-gap", "column-height",
+		"column-rule", "column-rule-break", "column-rule-color", "column-rule-inset", "column-rule-inset-cap",
+		"column-rule-inset-cap-end", "column-rule-inset-cap-start", "column-rule-inset-end", "column-rule-inset-junction", "column-rule-inset-junction-end",
+		"column-rule-inset-junction-start", "column-rule-inset-start", "column-rule-style", "column-rule-visibility-items", "column-rule-width",
+		"column-span", "column-width", "column-wrap", "columns", "contain",
+		"contain-intrinsic-block-size", "contain-intrinsic-height", "contain-intrinsic-inline-size", "contain-intrinsic-size", "contain-intrinsic-width",
+		"container", "container-name", "container-type", "content", "content-visibility",
+		"continue", "copy-into", "corner", "corner-block-end", "corner-block-end-shape",
+		"corner-block-start", "corner-block-start-shape", "corner-bottom", "corner-bottom-left", "corner-bottom-left-shape",
+		"corner-bottom-right", "corner-bottom-right-shape", "corner-bottom-shape", "corner-end-end", "corner-end-end-shape",
+		"corner-end-start", "corner-end-start-shape", "corner-inline-end", "corner-inline-end-shape", "corner-inline-start",
+		"corner-inline-start-shape", "corner-left", "corner-left-shape", "corner-right", "corner-right-shape",
+		"corner-shape", "corner-start-end", "corner-start-end-shape", "corner-start-start", "corner-start-start-shape",
+		"corner-top", "corner-top-left", "corner-top-left-shape", "corner-top-right", "corner-top-right-shape",
+		"corner-top-shape", "counter-increment", "counter-reset", "counter-set", "cue",
+		"cue-after", "cue-before", "cx", "cy", "d",
+		"direction", "display", "dominant-baseline", "dynamic-range-limit", "empty-cells",
+		"event-trigger", "event-trigger-name", "event-trigger-source", "field-sizing", "fill",
+		"fill-break", "fill-color", "fill-image", "fill-opacity", "fill-origin",
+		"fill-position", "fill-repeat", "fill-rule", "fill-size", "filter",
+		"flex", "flex-basis", "flex-direction", "flex-flow", "flex-grow",
+		"flex-line-count", "flex-shrink", "flex-wrap", "float", "float-defer",
+		"float-offset", "float-reference", "flood-color", "flood-opacity", "flow-from",
+		"flow-into", "flow-tolerance", "font", "font-family", "font-feature-settings",
+		"font-kerning", "font-language-override", "font-optical-sizing", "font-palette", "font-size",
+		"font-size-adjust", "font-style", "font-synthesis", "font-synthesis-position", "font-synthesis-small-caps",
+		"font-synthesis-style", "font-synthesis-weight", "font-variant", "font-variant-alternates", "font-variant-caps",
+		"font-variant-east-asian", "font-variant-emoji", "font-variant-ligatures", "font-variant-numeric", "font-variant-position",
+		"font-variation-settings", "font-weight", "font-width", "footnote-display", "footnote-policy",
+		"forced-color-adjust", "frame-sizing", "gap", "glyph-orientation-vertical", "grid",
+		"grid-area", "grid-auto-columns", "grid-auto-flow", "grid-auto-rows", "grid-column",
+		"grid-column-end", "grid-column-start", "grid-row", "grid-row-end", "grid-row-start",
+		"grid-template", "grid-template-areas", "grid-template-columns", "grid-template-rows", "hanging-punctuation",
+		"height", "hyphenate-character", "hyphenate-limit-chars", "hyphenate-limit-last", "hyphenate-limit-lines",
+		"hyphenate-limit-zone", "hyphens", "image-animation", "image-orientation", "image-rendering",
+		"image-resolution", "initial-letter", "initial-letter-align", "initial-letter-wrap", "inline-size",
+		"inline-sizing", "input-security", "inset", "inset-block", "inset-block-end",
+		"inset-block-start", "inset-inline", "inset-inline-end", "inset-inline-start", "interactivity",
+		"interest-delay", "interest-delay-end", "interest-delay-start", "interpolate-size", "isolation",
+		"justify-content", "justify-items", "justify-self", "left", "letter-spacing",
+		"lighting-color", "line-break", "line-clamp", "line-fit-edge", "line-grid",
+		"line-height", "line-height-step", "line-padding", "line-snap", "link-parameters",
+		"list-style", "list-style-image", "list-style-position", "list-style-type", "margin",
+		"margin-block", "margin-block-end", "margin-block-start", "margin-bottom", "margin-break",
+		"margin-inline", "margin-inline-end", "margin-inline-start", "margin-left", "margin-right",
+		"margin-top", "margin-trim", "marker", "marker-end", "marker-mid",
+		"marker-side", "marker-start", "mask", "mask-border", "mask-border-mode",
+		"mask-border-outset", "mask-border-repeat", "mask-border-slice", "mask-border-source", "mask-border-width",
+		"mask-clip", "mask-composite", "mask-image", "mask-mode", "mask-origin",
+		"mask-position", "mask-repeat", "mask-size", "mask-type", "math-depth",
+		"math-shift", "math-style", "max-block-size", "max-height", "max-inline-size",
 		"max-lines", "max-size", "max-width", "min-block-size", "min-height",
-		"min-inline-size", "min-size", "min-width", "mix-blend-mode", "nav-down",
-		"nav-left", "nav-right", "nav-up", "object-fit", "object-position",
-		"object-view-box", "offset", "offset-anchor", "offset-distance", "offset-path",
-		"offset-position", "offset-rotate", "opacity", "order", "orphans",
-		"outline", "outline-color", "outline-offset", "outline-style", "outline-width",
-		"overflow", "overflow-block", "overflow-clip-margin", "overflow-clip-margin-block", "overflow-clip-margin-block-end",
-		"overflow-clip-margin-block-start", "overflow-clip-margin-bottom", "overflow-clip-margin-inline", "overflow-clip-margin-inline-end", "overflow-clip-margin-inline-start",
-		"overflow-clip-margin-left", "overflow-clip-margin-right", "overflow-clip-margin-top", "overflow-inline", "overflow-wrap",
-		"overflow-x", "overflow-y", "overlay", "padding", "padding-block",
-		"padding-block-end", "padding-block-start", "padding-bottom", "padding-inline", "padding-inline-end",
-		"padding-inline-start", "padding-left", "padding-right", "padding-top", "paint-order",
-		"path-length", "perspective", "perspective-origin", "place-content", "place-items",
+		"min-inline-size", "min-intrinsic-sizing", "min-size", "min-width", "mix-blend-mode",
+		"nav-down", "nav-left", "nav-right", "nav-up", "object-fit",
+		"object-position", "object-view-box", "offset", "offset-anchor", "offset-distance",
+		"offset-path", "offset-position", "offset-rotate", "opacity", "order",
+		"orphans", "outline", "outline-color", "outline-offset", "outline-style",
+		"outline-width", "overflow", "overflow-anchor", "overflow-block", "overflow-clip-margin",
+		"overflow-clip-margin-block", "overflow-clip-margin-block-end", "overflow-clip-margin-block-start", "overflow-clip-margin-bottom", "overflow-clip-margin-inline",
+		"overflow-clip-margin-inline-end", "overflow-clip-margin-inline-start", "overflow-clip-margin-left", "overflow-clip-margin-right", "overflow-clip-margin-top",
+		"overflow-inline", "overflow-wrap", "overflow-x", "overflow-y", "overlay",
+		"overscroll-behavior", "overscroll-behavior-block", "overscroll-behavior-inline", "overscroll-behavior-x", "overscroll-behavior-y",
+		"padding", "padding-block", "padding-block-end", "padding-block-start", "padding-bottom",
+		"padding-inline", "padding-inline-end", "padding-inline-start", "padding-left", "padding-right",
+		"padding-top", "paint-order", "path-length", "pause", "pause-after",
+		"pause-before", "perspective", "perspective-origin", "place-content", "place-items",
 		"place-self", "pointer-timeline", "pointer-timeline-axis", "pointer-timeline-name", "position",
 		"position-anchor", "position-area", "position-try", "position-try-fallbacks", "position-try-order",
 		"position-visibility", "print-color-adjust", "quotes", "r", "reading-flow",
-		"reading-order", "region-fragment", "right", "rotate", "row-gap",
-		"row-rule", "row-rule-break", "row-rule-color", "row-rule-inset", "row-rule-inset-cap",
-		"row-rule-inset-cap-end", "row-rule-inset-cap-start", "row-rule-inset-end", "row-rule-inset-junction", "row-rule-inset-junction-end",
-		"row-rule-inset-junction-start", "row-rule-inset-start", "row-rule-style", "row-rule-visibility-items", "row-rule-width",
-		"ruby-align", "ruby-merge", "ruby-overhang", "ruby-position", "rule",
-		"rule-break", "rule-color", "rule-inset", "rule-inset-cap", "rule-inset-end",
-		"rule-inset-junction", "rule-inset-start", "rule-overlap", "rule-style", "rule-visibility-items",
-		"rule-width", "rx", "ry", "scale", "scroll-margin",
-		"scroll-margin-bottom", "scroll-margin-left", "scroll-margin-right", "scroll-margin-top", "scroll-timeline",
-		"scroll-timeline-axis", "scroll-timeline-name", "shape-image-threshold", "shape-inside", "shape-margin",
-		"shape-outside", "shape-padding", "shape-rendering", "size", "slider-orientation",
-		"spatial-navigation-action", "spatial-navigation-contain", "spatial-navigation-function", "stop-color", "stop-opacity",
-		"string-set", "stroke", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap",
-		"stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width", "tab-size",
-		"table-layout", "text-align", "text-align-all", "text-align-last", "text-anchor",
-		"text-autospace", "text-box", "text-box-edge", "text-box-trim", "text-combine-upright",
-		"text-decoration", "text-decoration-color", "text-decoration-inset", "text-decoration-line", "text-decoration-skip",
-		"text-decoration-skip-box", "text-decoration-skip-ink", "text-decoration-skip-self", "text-decoration-skip-spaces", "text-decoration-style",
-		"text-decoration-thickness", "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-emphasis-skip",
-		"text-emphasis-style", "text-fit", "text-group-align", "text-indent", "text-justify",
-		"text-orientation", "text-overflow", "text-rendering", "text-shadow", "text-size-adjust",
-		"text-spacing", "text-spacing-trim", "text-transform", "text-underline-offset", "text-underline-position",
-		"text-wrap", "text-wrap-mode", "text-wrap-style", "timeline-scope", "timeline-trigger",
-		"timeline-trigger-activation-range", "timeline-trigger-activation-range-end", "timeline-trigger-activation-range-start", "timeline-trigger-active-range", "timeline-trigger-active-range-end",
-		"timeline-trigger-active-range-start", "timeline-trigger-name", "timeline-trigger-source", "top", "transform",
-		"transform-box", "transform-origin", "transform-style", "transition", "transition-behavior",
-		"transition-delay", "transition-duration", "transition-property", "transition-timing-function", "translate",
-		"trigger-scope", "unicode-bidi", "vector-effect", "vertical-align", "view-timeline",
-		"view-timeline-axis", "view-timeline-inset", "view-timeline-name", "view-transition-class", "view-transition-group",
-		"view-transition-name", "view-transition-scope", "visibility", "white-space", "white-space-collapse",
-		"white-space-trim", "widows", "width", "will-change", "window-drag",
-		"word-break", "word-space-transform", "word-spacing", "wrap-after", "wrap-before",
-		"wrap-flow", "wrap-inside", "wrap-through", "writing-mode", "x",
-		"y", "z-index", "zoom",
+		"reading-order", "region-fragment", "rest", "rest-after", "rest-before",
+		"right", "rotate", "row-gap", "row-rule", "row-rule-break",
+		"row-rule-color", "row-rule-inset", "row-rule-inset-cap", "row-rule-inset-cap-end", "row-rule-inset-cap-start",
+		"row-rule-inset-end", "row-rule-inset-junction", "row-rule-inset-junction-end", "row-rule-inset-junction-start", "row-rule-inset-start",
+		"row-rule-style", "row-rule-visibility-items", "row-rule-width", "ruby-align", "ruby-merge",
+		"ruby-overhang", "ruby-position", "rule", "rule-break", "rule-color",
+		"rule-inset", "rule-inset-cap", "rule-inset-end", "rule-inset-junction", "rule-inset-start",
+		"rule-overlap", "rule-style", "rule-visibility-items", "rule-width", "rx",
+		"ry", "scale", "scroll-axis-lock", "scroll-behavior", "scroll-initial-target",
+		"scroll-margin", "scroll-margin-block", "scroll-margin-block-end", "scroll-margin-block-start", "scroll-margin-bottom",
+		"scroll-margin-inline", "scroll-margin-inline-end", "scroll-margin-inline-start", "scroll-margin-left", "scroll-margin-right",
+		"scroll-margin-top", "scroll-marker-group", "scroll-padding", "scroll-padding-block", "scroll-padding-block-end",
+		"scroll-padding-block-start", "scroll-padding-bottom", "scroll-padding-inline", "scroll-padding-inline-end", "scroll-padding-inline-start",
+		"scroll-padding-left", "scroll-padding-right", "scroll-padding-top", "scroll-snap-align", "scroll-snap-stop",
+		"scroll-snap-type", "scroll-target-group", "scroll-timeline", "scroll-timeline-axis", "scroll-timeline-name",
+		"scrollbar-color", "scrollbar-gutter", "scrollbar-width", "shape-image-threshold", "shape-inside",
+		"shape-margin", "shape-outside", "shape-padding", "shape-rendering", "size",
+		"slider-orientation", "spatial-navigation-action", "spatial-navigation-contain", "spatial-navigation-function", "speak",
+		"speak-as", "stop-color", "stop-opacity", "string-set", "stroke",
+		"stroke-align", "stroke-alignment", "stroke-break", "stroke-color", "stroke-dash-corner",
+		"stroke-dash-justify", "stroke-dashadjust", "stroke-dasharray", "stroke-dashcorner", "stroke-dashoffset",
+		"stroke-image", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
+		"stroke-origin", "stroke-position", "stroke-repeat", "stroke-size", "stroke-width",
+		"tab-size", "table-layout", "text-align", "text-align-all", "text-align-last",
+		"text-anchor", "text-autospace", "text-box", "text-box-edge", "text-box-trim",
+		"text-combine-upright", "text-decoration", "text-decoration-color", "text-decoration-inset", "text-decoration-line",
+		"text-decoration-skip", "text-decoration-skip-box", "text-decoration-skip-ink", "text-decoration-skip-self", "text-decoration-skip-spaces",
+		"text-decoration-style", "text-decoration-thickness", "text-emphasis", "text-emphasis-color", "text-emphasis-position",
+		"text-emphasis-skip", "text-emphasis-style", "text-fit", "text-group-align", "text-indent",
+		"text-justify", "text-orientation", "text-overflow", "text-rendering", "text-shadow",
+		"text-size-adjust", "text-spacing", "text-spacing-trim", "text-transform", "text-underline-offset",
+		"text-underline-position", "text-wrap", "text-wrap-mode", "text-wrap-style", "timeline-scope",
+		"timeline-trigger", "timeline-trigger-activation-range", "timeline-trigger-activation-range-end", "timeline-trigger-activation-range-start", "timeline-trigger-active-range",
+		"timeline-trigger-active-range-end", "timeline-trigger-active-range-start", "timeline-trigger-name", "timeline-trigger-source", "top",
+		"transform", "transform-box", "transform-origin", "transform-style", "transition",
+		"transition-behavior", "transition-delay", "transition-duration", "transition-property", "transition-timing-function",
+		"translate", "trigger-scope", "unicode-bidi", "vector-effect", "vertical-align",
+		"view-timeline", "view-timeline-axis", "view-timeline-inset", "view-timeline-name", "view-transition-class",
+		"view-transition-group", "view-transition-name", "view-transition-scope", "visibility", "voice-balance",
+		"voice-duration", "voice-family", "voice-pitch", "voice-range", "voice-rate",
+		"voice-stress", "voice-volume", "white-space", "white-space-collapse", "white-space-trim",
+		"widows", "width", "will-change", "window-drag", "word-break",
+		"word-space-transform", "word-spacing", "wrap-after", "wrap-before", "wrap-flow",
+		"wrap-inside", "wrap-through", "writing-mode", "x", "y",
+		"z-index", "zoom",
 	}
 }
 
@@ -1170,6 +1206,11 @@ func (e *Element) BaselineShift(v Value) *Element             { return e.setValu
 func (e *Element) BaselineSource(v Value) *Element            { return e.setValue("baseline-source", v) }
 func (e *Element) BlockEllipsis(v Value) *Element             { return e.setValue("block-ellipsis", v) }
 func (e *Element) BlockSize(v LengthPercentageValue) *Element { return e.setValue("block-size", v) }
+func (e *Element) BlockStep(v Value) *Element                 { return e.setValue("block-step", v) }
+func (e *Element) BlockStepAlign(v Value) *Element            { return e.setValue("block-step-align", v) }
+func (e *Element) BlockStepInsert(v Value) *Element           { return e.setValue("block-step-insert", v) }
+func (e *Element) BlockStepRound(v Value) *Element            { return e.setValue("block-step-round", v) }
+func (e *Element) BlockStepSize(v Value) *Element             { return e.setValue("block-step-size", v) }
 func (e *Element) BookmarkLabel(v Value) *Element             { return e.setValue("bookmark-label", v) }
 func (e *Element) BookmarkLevel(v Value) *Element             { return e.setValue("bookmark-level", v) }
 func (e *Element) BookmarkState(v Value) *Element             { return e.setValue("bookmark-state", v) }
@@ -1328,6 +1369,7 @@ func (e *Element) BoxShadowOffset(v Value) *Element        { return e.setValue("
 func (e *Element) BoxShadowPosition(v Value) *Element      { return e.setValue("box-shadow-position", v) }
 func (e *Element) BoxShadowSpread(v Value) *Element        { return e.setValue("box-shadow-spread", v) }
 func (e *Element) BoxSizing(v BoxSizingValue) *Element     { return e.setValue("box-sizing", v) }
+func (e *Element) BoxSnap(v Value) *Element                { return e.setValue("box-snap", v) }
 func (e *Element) BreakAfter(v Value) *Element             { return e.setValue("break-after", v) }
 func (e *Element) BreakBefore(v Value) *Element            { return e.setValue("break-before", v) }
 func (e *Element) BreakInside(v Value) *Element            { return e.setValue("break-inside", v) }
@@ -1463,6 +1505,9 @@ func (e *Element) CornerTopShape(v Value) *Element            { return e.setValu
 func (e *Element) CounterIncrement(v Value) *Element          { return e.setValue("counter-increment", v) }
 func (e *Element) CounterReset(v Value) *Element              { return e.setValue("counter-reset", v) }
 func (e *Element) CounterSet(v Value) *Element                { return e.setValue("counter-set", v) }
+func (e *Element) Cue(v Value) *Element                       { return e.setValue("cue", v) }
+func (e *Element) CueAfter(v Value) *Element                  { return e.setValue("cue-after", v) }
+func (e *Element) CueBefore(v Value) *Element                 { return e.setValue("cue-before", v) }
 func (e *Element) Cx(v Value) *Element                        { return e.setValue("cx", v) }
 func (e *Element) Cy(v Value) *Element                        { return e.setValue("cy", v) }
 func (e *Element) D(v Value) *Element                         { return e.setValue("d", v) }
@@ -1476,8 +1521,15 @@ func (e *Element) EventTriggerName(v Value) *Element          { return e.setValu
 func (e *Element) EventTriggerSource(v Value) *Element        { return e.setValue("event-trigger-source", v) }
 func (e *Element) FieldSizing(v Value) *Element               { return e.setValue("field-sizing", v) }
 func (e *Element) Fill(v ColorValue) *Element                 { return e.setValue("fill", v) }
+func (e *Element) FillBreak(v Value) *Element                 { return e.setValue("fill-break", v) }
+func (e *Element) FillColor(v Value) *Element                 { return e.setValue("fill-color", v) }
+func (e *Element) FillImage(v Value) *Element                 { return e.setValue("fill-image", v) }
 func (e *Element) FillOpacity(v NumericValue) *Element        { return e.setValue("fill-opacity", v) }
+func (e *Element) FillOrigin(v Value) *Element                { return e.setValue("fill-origin", v) }
+func (e *Element) FillPosition(v Value) *Element              { return e.setValue("fill-position", v) }
+func (e *Element) FillRepeat(v Value) *Element                { return e.setValue("fill-repeat", v) }
 func (e *Element) FillRule(v Value) *Element                  { return e.setValue("fill-rule", v) }
+func (e *Element) FillSize(v Value) *Element                  { return e.setValue("fill-size", v) }
 func (e *Element) Filter(v Value) *Element                    { return e.setValue("filter", v) }
 func (e *Element) Flex(v NumericValue) *Element               { return e.setValue("flex", v) }
 func (e *Element) FlexBasis(v LengthPercentageValue) *Element { return e.setValue("flex-basis", v) }
@@ -1486,6 +1538,7 @@ func (e *Element) FlexDirection(v FlexDirectionValue) *Element {
 }
 func (e *Element) FlexFlow(v Value) *Element             { return e.setValue("flex-flow", v) }
 func (e *Element) FlexGrow(v NumericValue) *Element      { return e.setValue("flex-grow", v) }
+func (e *Element) FlexLineCount(v Value) *Element        { return e.setValue("flex-line-count", v) }
 func (e *Element) FlexShrink(v NumericValue) *Element    { return e.setValue("flex-shrink", v) }
 func (e *Element) FlexWrap(v FlexWrapValue) *Element     { return e.setValue("flex-wrap", v) }
 func (e *Element) Float(v Value) *Element                { return e.setValue("float", v) }
@@ -1546,6 +1599,7 @@ func (e *Element) FontWidth(v Value) *Element                  { return e.setVal
 func (e *Element) FootnoteDisplay(v Value) *Element            { return e.setValue("footnote-display", v) }
 func (e *Element) FootnotePolicy(v Value) *Element             { return e.setValue("footnote-policy", v) }
 func (e *Element) ForcedColorAdjust(v Value) *Element          { return e.setValue("forced-color-adjust", v) }
+func (e *Element) FrameSizing(v Value) *Element                { return e.setValue("frame-sizing", v) }
 func (e *Element) Gap(v LengthPercentageSpacingValue) *Element { return e.setValue("gap", v) }
 func (e *Element) GlyphOrientationVertical(v Value) *Element {
 	return e.setValue("glyph-orientation-vertical", v)
@@ -1608,6 +1662,7 @@ func (e *Element) Interactivity(v Value) *Element      { return e.setValue("inte
 func (e *Element) InterestDelay(v Value) *Element      { return e.setValue("interest-delay", v) }
 func (e *Element) InterestDelayEnd(v Value) *Element   { return e.setValue("interest-delay-end", v) }
 func (e *Element) InterestDelayStart(v Value) *Element { return e.setValue("interest-delay-start", v) }
+func (e *Element) InterpolateSize(v Value) *Element    { return e.setValue("interpolate-size", v) }
 func (e *Element) Isolation(v Value) *Element          { return e.setValue("isolation", v) }
 func (e *Element) JustifyContent(v JustifyContentValue) *Element {
 	return e.setValue("justify-content", v)
@@ -1620,10 +1675,13 @@ func (e *Element) LightingColor(v Value) *Element        { return e.setValue("li
 func (e *Element) LineBreak(v Value) *Element            { return e.setValue("line-break", v) }
 func (e *Element) LineClamp(v Value) *Element            { return e.setValue("line-clamp", v) }
 func (e *Element) LineFitEdge(v Value) *Element          { return e.setValue("line-fit-edge", v) }
+func (e *Element) LineGrid(v Value) *Element             { return e.setValue("line-grid", v) }
 func (e *Element) LineHeight(v LengthNumericPercentageValue) *Element {
 	return e.setValue("line-height", v)
 }
+func (e *Element) LineHeightStep(v Value) *Element                { return e.setValue("line-height-step", v) }
 func (e *Element) LinePadding(v Value) *Element                   { return e.setValue("line-padding", v) }
+func (e *Element) LineSnap(v Value) *Element                      { return e.setValue("line-snap", v) }
 func (e *Element) LinkParameters(v Value) *Element                { return e.setValue("link-parameters", v) }
 func (e *Element) ListStyle(v Value) *Element                     { return e.setValue("list-style", v) }
 func (e *Element) ListStyleImage(v Value) *Element                { return e.setValue("list-style-image", v) }
@@ -1678,6 +1736,9 @@ func (e *Element) MaskPosition(v Value) *Element                { return e.setVa
 func (e *Element) MaskRepeat(v Value) *Element                  { return e.setValue("mask-repeat", v) }
 func (e *Element) MaskSize(v Value) *Element                    { return e.setValue("mask-size", v) }
 func (e *Element) MaskType(v Value) *Element                    { return e.setValue("mask-type", v) }
+func (e *Element) MathDepth(v Value) *Element                   { return e.setValue("math-depth", v) }
+func (e *Element) MathShift(v Value) *Element                   { return e.setValue("math-shift", v) }
+func (e *Element) MathStyle(v Value) *Element                   { return e.setValue("math-style", v) }
 func (e *Element) MaxBlockSize(v LengthPercentageValue) *Element {
 	return e.setValue("max-block-size", v)
 }
@@ -1695,6 +1756,7 @@ func (e *Element) MinHeight(v LengthPercentageValue) *Element { return e.setValu
 func (e *Element) MinInlineSize(v LengthPercentageValue) *Element {
 	return e.setValue("min-inline-size", v)
 }
+func (e *Element) MinIntrinsicSizing(v Value) *Element       { return e.setValue("min-intrinsic-sizing", v) }
 func (e *Element) MinSize(v Value) *Element                  { return e.setValue("min-size", v) }
 func (e *Element) MinWidth(v LengthPercentageValue) *Element { return e.setValue("min-width", v) }
 func (e *Element) MixBlendMode(v Value) *Element             { return e.setValue("mix-blend-mode", v) }
@@ -1720,6 +1782,7 @@ func (e *Element) OutlineOffset(v LengthValue) *Element      { return e.setValue
 func (e *Element) OutlineStyle(v Value) *Element             { return e.setValue("outline-style", v) }
 func (e *Element) OutlineWidth(v LengthValue) *Element       { return e.setValue("outline-width", v) }
 func (e *Element) Overflow(v OverflowValue) *Element         { return e.setValue("overflow", v) }
+func (e *Element) OverflowAnchor(v Value) *Element           { return e.setValue("overflow-anchor", v) }
 func (e *Element) OverflowBlock(v Value) *Element            { return e.setValue("overflow-block", v) }
 func (e *Element) OverflowClipMargin(v Value) *Element       { return e.setValue("overflow-clip-margin", v) }
 func (e *Element) OverflowClipMarginBlock(v Value) *Element {
@@ -1752,11 +1815,24 @@ func (e *Element) OverflowClipMarginRight(v Value) *Element {
 func (e *Element) OverflowClipMarginTop(v Value) *Element {
 	return e.setValue("overflow-clip-margin-top", v)
 }
-func (e *Element) OverflowInline(v Value) *Element                 { return e.setValue("overflow-inline", v) }
-func (e *Element) OverflowWrap(v OverflowWrapValue) *Element       { return e.setValue("overflow-wrap", v) }
-func (e *Element) OverflowX(v OverflowXValue) *Element             { return e.setValue("overflow-x", v) }
-func (e *Element) OverflowY(v OverflowYValue) *Element             { return e.setValue("overflow-y", v) }
-func (e *Element) Overlay(v Value) *Element                        { return e.setValue("overlay", v) }
+func (e *Element) OverflowInline(v Value) *Element           { return e.setValue("overflow-inline", v) }
+func (e *Element) OverflowWrap(v OverflowWrapValue) *Element { return e.setValue("overflow-wrap", v) }
+func (e *Element) OverflowX(v OverflowXValue) *Element       { return e.setValue("overflow-x", v) }
+func (e *Element) OverflowY(v OverflowYValue) *Element       { return e.setValue("overflow-y", v) }
+func (e *Element) Overlay(v Value) *Element                  { return e.setValue("overlay", v) }
+func (e *Element) OverscrollBehavior(v Value) *Element       { return e.setValue("overscroll-behavior", v) }
+func (e *Element) OverscrollBehaviorBlock(v Value) *Element {
+	return e.setValue("overscroll-behavior-block", v)
+}
+func (e *Element) OverscrollBehaviorInline(v Value) *Element {
+	return e.setValue("overscroll-behavior-inline", v)
+}
+func (e *Element) OverscrollBehaviorX(v Value) *Element {
+	return e.setValue("overscroll-behavior-x", v)
+}
+func (e *Element) OverscrollBehaviorY(v Value) *Element {
+	return e.setValue("overscroll-behavior-y", v)
+}
 func (e *Element) Padding(v LengthPercentageSpacingValue) *Element { return e.setValue("padding", v) }
 func (e *Element) PaddingBlock(v LengthPercentageSpacingValue) *Element {
 	return e.setValue("padding-block", v)
@@ -1786,6 +1862,9 @@ func (e *Element) PaddingRight(v LengthPercentageValue) *Element {
 func (e *Element) PaddingTop(v LengthPercentageValue) *Element { return e.setValue("padding-top", v) }
 func (e *Element) PaintOrder(v Value) *Element                 { return e.setValue("paint-order", v) }
 func (e *Element) PathLength(v Value) *Element                 { return e.setValue("path-length", v) }
+func (e *Element) Pause(v Value) *Element                      { return e.setValue("pause", v) }
+func (e *Element) PauseAfter(v Value) *Element                 { return e.setValue("pause-after", v) }
+func (e *Element) PauseBefore(v Value) *Element                { return e.setValue("pause-before", v) }
 func (e *Element) Perspective(v LengthValue) *Element          { return e.setValue("perspective", v) }
 func (e *Element) PerspectiveOrigin(v Value) *Element          { return e.setValue("perspective-origin", v) }
 func (e *Element) PlaceContent(v Value) *Element               { return e.setValue("place-content", v) }
@@ -1813,6 +1892,9 @@ func (e *Element) R(v Value) *Element                      { return e.setValue("
 func (e *Element) ReadingFlow(v Value) *Element            { return e.setValue("reading-flow", v) }
 func (e *Element) ReadingOrder(v Value) *Element           { return e.setValue("reading-order", v) }
 func (e *Element) RegionFragment(v Value) *Element         { return e.setValue("region-fragment", v) }
+func (e *Element) Rest(v Value) *Element                   { return e.setValue("rest", v) }
+func (e *Element) RestAfter(v Value) *Element              { return e.setValue("rest-after", v) }
+func (e *Element) RestBefore(v Value) *Element             { return e.setValue("rest-before", v) }
 func (e *Element) Right(v LengthPercentageValue) *Element  { return e.setValue("right", v) }
 func (e *Element) Rotate(v Value) *Element                 { return e.setValue("rotate", v) }
 func (e *Element) RowGap(v LengthPercentageValue) *Element { return e.setValue("row-gap", v) }
@@ -1860,18 +1942,68 @@ func (e *Element) RuleStyle(v Value) *Element         { return e.setValue("rule-
 func (e *Element) RuleVisibilityItems(v Value) *Element {
 	return e.setValue("rule-visibility-items", v)
 }
-func (e *Element) RuleWidth(v Value) *Element          { return e.setValue("rule-width", v) }
-func (e *Element) Rx(v Value) *Element                 { return e.setValue("rx", v) }
-func (e *Element) Ry(v Value) *Element                 { return e.setValue("ry", v) }
-func (e *Element) Scale(v Value) *Element              { return e.setValue("scale", v) }
-func (e *Element) ScrollMargin(v Value) *Element       { return e.setValue("scroll-margin", v) }
+func (e *Element) RuleWidth(v Value) *Element      { return e.setValue("rule-width", v) }
+func (e *Element) Rx(v Value) *Element             { return e.setValue("rx", v) }
+func (e *Element) Ry(v Value) *Element             { return e.setValue("ry", v) }
+func (e *Element) Scale(v Value) *Element          { return e.setValue("scale", v) }
+func (e *Element) ScrollAxisLock(v Value) *Element { return e.setValue("scroll-axis-lock", v) }
+func (e *Element) ScrollBehavior(v Value) *Element { return e.setValue("scroll-behavior", v) }
+func (e *Element) ScrollInitialTarget(v Value) *Element {
+	return e.setValue("scroll-initial-target", v)
+}
+func (e *Element) ScrollMargin(v Value) *Element      { return e.setValue("scroll-margin", v) }
+func (e *Element) ScrollMarginBlock(v Value) *Element { return e.setValue("scroll-margin-block", v) }
+func (e *Element) ScrollMarginBlockEnd(v Value) *Element {
+	return e.setValue("scroll-margin-block-end", v)
+}
+func (e *Element) ScrollMarginBlockStart(v Value) *Element {
+	return e.setValue("scroll-margin-block-start", v)
+}
 func (e *Element) ScrollMarginBottom(v Value) *Element { return e.setValue("scroll-margin-bottom", v) }
+func (e *Element) ScrollMarginInline(v Value) *Element { return e.setValue("scroll-margin-inline", v) }
+func (e *Element) ScrollMarginInlineEnd(v Value) *Element {
+	return e.setValue("scroll-margin-inline-end", v)
+}
+func (e *Element) ScrollMarginInlineStart(v Value) *Element {
+	return e.setValue("scroll-margin-inline-start", v)
+}
 func (e *Element) ScrollMarginLeft(v Value) *Element   { return e.setValue("scroll-margin-left", v) }
 func (e *Element) ScrollMarginRight(v Value) *Element  { return e.setValue("scroll-margin-right", v) }
 func (e *Element) ScrollMarginTop(v Value) *Element    { return e.setValue("scroll-margin-top", v) }
+func (e *Element) ScrollMarkerGroup(v Value) *Element  { return e.setValue("scroll-marker-group", v) }
+func (e *Element) ScrollPadding(v Value) *Element      { return e.setValue("scroll-padding", v) }
+func (e *Element) ScrollPaddingBlock(v Value) *Element { return e.setValue("scroll-padding-block", v) }
+func (e *Element) ScrollPaddingBlockEnd(v Value) *Element {
+	return e.setValue("scroll-padding-block-end", v)
+}
+func (e *Element) ScrollPaddingBlockStart(v Value) *Element {
+	return e.setValue("scroll-padding-block-start", v)
+}
+func (e *Element) ScrollPaddingBottom(v Value) *Element {
+	return e.setValue("scroll-padding-bottom", v)
+}
+func (e *Element) ScrollPaddingInline(v Value) *Element {
+	return e.setValue("scroll-padding-inline", v)
+}
+func (e *Element) ScrollPaddingInlineEnd(v Value) *Element {
+	return e.setValue("scroll-padding-inline-end", v)
+}
+func (e *Element) ScrollPaddingInlineStart(v Value) *Element {
+	return e.setValue("scroll-padding-inline-start", v)
+}
+func (e *Element) ScrollPaddingLeft(v Value) *Element  { return e.setValue("scroll-padding-left", v) }
+func (e *Element) ScrollPaddingRight(v Value) *Element { return e.setValue("scroll-padding-right", v) }
+func (e *Element) ScrollPaddingTop(v Value) *Element   { return e.setValue("scroll-padding-top", v) }
+func (e *Element) ScrollSnapAlign(v Value) *Element    { return e.setValue("scroll-snap-align", v) }
+func (e *Element) ScrollSnapStop(v Value) *Element     { return e.setValue("scroll-snap-stop", v) }
+func (e *Element) ScrollSnapType(v Value) *Element     { return e.setValue("scroll-snap-type", v) }
+func (e *Element) ScrollTargetGroup(v Value) *Element  { return e.setValue("scroll-target-group", v) }
 func (e *Element) ScrollTimeline(v Value) *Element     { return e.setValue("scroll-timeline", v) }
 func (e *Element) ScrollTimelineAxis(v Value) *Element { return e.setValue("scroll-timeline-axis", v) }
 func (e *Element) ScrollTimelineName(v Value) *Element { return e.setValue("scroll-timeline-name", v) }
+func (e *Element) ScrollbarColor(v Value) *Element     { return e.setValue("scrollbar-color", v) }
+func (e *Element) ScrollbarGutter(v Value) *Element    { return e.setValue("scrollbar-gutter", v) }
+func (e *Element) ScrollbarWidth(v Value) *Element     { return e.setValue("scrollbar-width", v) }
 func (e *Element) ShapeImageThreshold(v Value) *Element {
 	return e.setValue("shape-image-threshold", v)
 }
@@ -1891,16 +2023,31 @@ func (e *Element) SpatialNavigationContain(v Value) *Element {
 func (e *Element) SpatialNavigationFunction(v Value) *Element {
 	return e.setValue("spatial-navigation-function", v)
 }
+func (e *Element) Speak(v Value) *Element                { return e.setValue("speak", v) }
+func (e *Element) SpeakAs(v Value) *Element              { return e.setValue("speak-as", v) }
 func (e *Element) StopColor(v Value) *Element            { return e.setValue("stop-color", v) }
 func (e *Element) StopOpacity(v Value) *Element          { return e.setValue("stop-opacity", v) }
 func (e *Element) StringSet(v Value) *Element            { return e.setValue("string-set", v) }
 func (e *Element) Stroke(v ColorValue) *Element          { return e.setValue("stroke", v) }
+func (e *Element) StrokeAlign(v Value) *Element          { return e.setValue("stroke-align", v) }
+func (e *Element) StrokeAlignment(v Value) *Element      { return e.setValue("stroke-alignment", v) }
+func (e *Element) StrokeBreak(v Value) *Element          { return e.setValue("stroke-break", v) }
+func (e *Element) StrokeColor(v Value) *Element          { return e.setValue("stroke-color", v) }
+func (e *Element) StrokeDashCorner(v Value) *Element     { return e.setValue("stroke-dash-corner", v) }
+func (e *Element) StrokeDashJustify(v Value) *Element    { return e.setValue("stroke-dash-justify", v) }
+func (e *Element) StrokeDashadjust(v Value) *Element     { return e.setValue("stroke-dashadjust", v) }
 func (e *Element) StrokeDasharray(v Value) *Element      { return e.setValue("stroke-dasharray", v) }
+func (e *Element) StrokeDashcorner(v Value) *Element     { return e.setValue("stroke-dashcorner", v) }
 func (e *Element) StrokeDashoffset(v Value) *Element     { return e.setValue("stroke-dashoffset", v) }
+func (e *Element) StrokeImage(v Value) *Element          { return e.setValue("stroke-image", v) }
 func (e *Element) StrokeLinecap(v Value) *Element        { return e.setValue("stroke-linecap", v) }
 func (e *Element) StrokeLinejoin(v Value) *Element       { return e.setValue("stroke-linejoin", v) }
 func (e *Element) StrokeMiterlimit(v Value) *Element     { return e.setValue("stroke-miterlimit", v) }
 func (e *Element) StrokeOpacity(v NumericValue) *Element { return e.setValue("stroke-opacity", v) }
+func (e *Element) StrokeOrigin(v Value) *Element         { return e.setValue("stroke-origin", v) }
+func (e *Element) StrokePosition(v Value) *Element       { return e.setValue("stroke-position", v) }
+func (e *Element) StrokeRepeat(v Value) *Element         { return e.setValue("stroke-repeat", v) }
+func (e *Element) StrokeSize(v Value) *Element           { return e.setValue("stroke-size", v) }
 func (e *Element) StrokeWidth(v LengthValue) *Element    { return e.setValue("stroke-width", v) }
 func (e *Element) TabSize(v Value) *Element              { return e.setValue("tab-size", v) }
 func (e *Element) TableLayout(v Value) *Element          { return e.setValue("table-layout", v) }
@@ -2031,6 +2178,14 @@ func (e *Element) ViewTransitionScope(v Value) *Element {
 	return e.setValue("view-transition-scope", v)
 }
 func (e *Element) Visibility(v VisibilityValue) *Element { return e.setValue("visibility", v) }
+func (e *Element) VoiceBalance(v Value) *Element         { return e.setValue("voice-balance", v) }
+func (e *Element) VoiceDuration(v Value) *Element        { return e.setValue("voice-duration", v) }
+func (e *Element) VoiceFamily(v Value) *Element          { return e.setValue("voice-family", v) }
+func (e *Element) VoicePitch(v Value) *Element           { return e.setValue("voice-pitch", v) }
+func (e *Element) VoiceRange(v Value) *Element           { return e.setValue("voice-range", v) }
+func (e *Element) VoiceRate(v Value) *Element            { return e.setValue("voice-rate", v) }
+func (e *Element) VoiceStress(v Value) *Element          { return e.setValue("voice-stress", v) }
+func (e *Element) VoiceVolume(v Value) *Element          { return e.setValue("voice-volume", v) }
 func (e *Element) WhiteSpace(v WhiteSpaceValue) *Element { return e.setValue("white-space", v) }
 func (e *Element) WhiteSpaceCollapse(v Value) *Element   { return e.setValue("white-space-collapse", v) }
 func (e *Element) WhiteSpaceTrim(v Value) *Element       { return e.setValue("white-space-trim", v) }
