@@ -18,6 +18,9 @@ GROUPS = (
     ('./internal/replay', 'BenchmarkDrawRectScan'),
     ('./examples/platform/...', 'BenchmarkClickCount'),
     ('./examples/perf-benchmarks', 'BenchmarkNormalRedraw|BenchmarkLargeRedraw|BenchmarkFlappyTick'),
+    ('./examples/perf-benchmarks', 'BenchmarkRetainedMutations|BenchmarkListPatchVsRebuild'),
+    ('./examples/perf-benchmarks', '^BenchmarkListWorkloads$/^PerfOff$'),
+    ('./test', 'BenchmarkFrame_(WarmRedraw|Dirty|Click)'),
 )
 
 

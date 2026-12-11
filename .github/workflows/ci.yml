@@ -549,6 +549,10 @@ jobs:
           git worktree add --detach temp/performance/base HEAD^
           sh scripts/perf-baseline.sh --root temp/performance/base --exclude BenchmarkRedrawCold --out temp/performance/base.txt
           sh scripts/perf-baseline.sh --exclude BenchmarkRedrawCold --out temp/performance/candidate.txt --baseline temp/performance/base.json --max-ratio 1.5
+      # The step above gates ns/op only. This one holds allocs/op and B/op to the
+      # class budgets in scripts/internal/benchscore: 2x, and no new allocation on a 0-alloc row.
+      - name: Check allocations and bytes against the parent
+        run: make bench-gate BENCH_REF=temp/performance/base.txt BENCH_CAND=temp/performance/candidate.txt
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
