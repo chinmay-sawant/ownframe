@@ -16,7 +16,7 @@ func (a *App) onClick(ctx context.Context, box ownframe.Box) error {
 		return a.Apply(ctx, a.page.Form().FormValue("css"))
 	case "btn-copy":
 		css := a.page.Form().FormValue("css")
-		ownframe.Write(css)
+		_ = ownframe.Write(css)
 		a.view.Status = fmt.Sprintf("copied %d bytes", len(css))
 		a.page.SetData(&a.view)
 

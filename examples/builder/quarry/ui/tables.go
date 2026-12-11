@@ -13,7 +13,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/examples/builder/quarry/sqlkit"
 )
 
-func (a *App) copyClipboard(text string) { ownframe.Write(text) }
+func (a *App) copyClipboard(text string) { _ = ownframe.Write(text) }
 
 // openTable opens (or focuses) the data tab for a table or view and loads page 0.
 func (a *App) openTable(ctx context.Context, n driver.SchemaNode) error {

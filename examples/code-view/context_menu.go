@@ -132,7 +132,7 @@ func (a *App) runMenuItem(ctx context.Context, id string) error {
 			return err
 		}
 
-		ownframe.Write(text)
+		_ = ownframe.Write(text)
 		a.refresh()
 
 		return a.page.Redraw(ctx)
@@ -142,7 +142,7 @@ func (a *App) runMenuItem(ctx context.Context, id string) error {
 			return err
 		}
 
-		ownframe.Write(text)
+		_ = ownframe.Write(text)
 		a.refresh()
 
 		return a.page.Redraw(ctx)

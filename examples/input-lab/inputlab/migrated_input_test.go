@@ -526,7 +526,7 @@ func TestClipboardButtonsUseLastFocusedField(t *testing.T) {
 func TestClipboardPastePullsClipboardTextAndReplacesSelected(t *testing.T) {
 	app, ctx := newTest(t)
 
-	ownframe.Write("first\nsecond")
+	_ = ownframe.Write("first\nsecond")
 	clickID(t, app, ctx, "c-left")
 	clickID(t, app, ctx, "c-paste")
 

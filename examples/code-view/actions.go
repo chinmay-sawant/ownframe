@@ -1904,7 +1904,7 @@ func (a *App) copyActive(wholeFile bool) {
 	}
 
 	if !wholeFile {
-		ownframe.Write(path)
+		_ = ownframe.Write(path)
 		a.showToast("success", "Path copied", path)
 		a.refresh()
 
@@ -1919,7 +1919,7 @@ func (a *App) copyActive(wholeFile bool) {
 		return
 	}
 
-	ownframe.Write(string(raw))
+	_ = ownframe.Write(string(raw))
 	a.showToast("success", "File copied", path)
 	a.refresh()
 }

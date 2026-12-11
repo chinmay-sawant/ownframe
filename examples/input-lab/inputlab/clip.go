@@ -41,7 +41,7 @@ func (a *App) copyButton(ctx context.Context) error {
 		a.setClip("nothing selected")
 		return nil
 	}
-	ownframe.Write(text)
+	_ = ownframe.Write(text)
 	a.setClip("copied: " + text)
 	return nil
 }
@@ -59,7 +59,7 @@ func (a *App) cutButton(ctx context.Context) error {
 		a.setClip("nothing selected")
 		return nil
 	}
-	ownframe.Write(text)
+	_ = ownframe.Write(text)
 	a.setClip("cut: " + text)
 	return nil
 }

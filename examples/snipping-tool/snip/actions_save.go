@@ -56,6 +56,6 @@ func (a *App) copy() {
 		a.view.Status = "capture " + a.view.Size + "; no clipboard in web preview"
 		return
 	}
-	ownframe.Write(string(a.crop))
+	_ = ownframe.Write(string(a.crop))
 	a.view.Status = "copied " + a.view.Size
 }

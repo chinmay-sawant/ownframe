@@ -18,13 +18,17 @@ func TestMain(m *testing.M) {
 func TestMemoryRoundTrip(t *testing.T) {
 	UseMemory(true)
 
-	Write("alpha")
+	if err := Write("alpha"); err != nil {
+		t.Fatal(err)
+	}
 
 	if got, err := Read(); err != nil || got != "alpha" {
 		t.Fatalf("Read() = %q, %v", got, err)
 	}
 
-	Write("beta\nline")
+	if err := Write("beta\nline"); err != nil {
+		t.Fatal(err)
+	}
 
 	if got, err := Read(); err != nil || got != "beta\nline" {
 		t.Fatalf("Read() = %q, %v", got, err)
@@ -33,7 +37,9 @@ func TestMemoryRoundTrip(t *testing.T) {
 
 func TestReadOSFailureHasNoText(t *testing.T) {
 	UseMemory(true)
-	Write("stale")
+	if err := Write("stale"); err != nil {
+		t.Fatal(err)
+	}
 
 	UseMemory(false)
 	t.Setenv("WAYLAND_DISPLAY", "test-unavailable")
@@ -47,13 +53,19 @@ func TestReadOSFailureHasNoText(t *testing.T) {
 
 func TestWriteOutsideMemoryLeavesMemory(t *testing.T) {
 	UseMemory(true)
-	Write("kept")
+	if err := Write("kept"); err != nil {
+		t.Fatal(err)
+	}
 
 	UseMemory(false)
 	t.Setenv("WAYLAND_DISPLAY", "test-unavailable")
 	t.Setenv("DISPLAY", "")
 	defer UseMemory(true)
-	Write("dropped")
+	// The OS backend may be missing here. When it is, Write reports
+	// ErrUnavailable; either way the memory copy must stay untouched.
+	if err := Write("dropped"); err != nil && !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Write err = %v, want nil or ErrUnavailable", err)
+	}
 
 	UseMemory(true)
 
@@ -95,5 +107,22 @@ func TestContextEntryPointsRejectNilAndCanceled(t *testing.T) {
 	cancel()
 	if err := WriteContext(ctx, "x"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("WriteContext(canceled) = %v", err)
+	}
+}
+
+// TestWriteReportsUnavailableBackend proves the failure reaches the caller
+// instead of being dropped.
+func TestWriteReportsUnavailableBackend(t *testing.T) {
+	UseMemory(false)
+	t.Setenv("WAYLAND_DISPLAY", "test-unavailable")
+	t.Setenv("DISPLAY", "")
+	defer UseMemory(true)
+
+	err := Write("x")
+	if err == nil {
+		t.Skip("an OS clipboard backend is available here")
+	}
+	if !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("Write err = %v, want ErrUnavailable", err)
 	}
 }

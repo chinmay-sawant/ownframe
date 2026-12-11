@@ -483,7 +483,7 @@ func (s *shell) devRun(hit devHit) {
 		if s.dev.haveOp && s.dev.opPick == hit.arg {
 			s.dev.haveOp = false
 			if text != "" {
-				clipboard.Write(text)
+				_ = clipboard.Write(text) // a failed OS write only skips the copy
 			}
 
 			return
@@ -491,7 +491,7 @@ func (s *shell) devRun(hit devHit) {
 
 		s.dev.opPick, s.dev.haveOp = hit.arg, true
 		if text != "" {
-			clipboard.Write(text)
+			_ = clipboard.Write(text) // a failed OS write only skips the copy
 		}
 	case devActPicker:
 		s.devSetPicker(!s.devPickerOn())

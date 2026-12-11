@@ -436,7 +436,9 @@ func (s *shell) copy(cut bool) error {
 		return nil
 	}
 
-	clipboard.Write(text)
+	// A failed OS write must not end the frame loop, the same way a failed
+	// paste read is skipped.
+	_ = clipboard.Write(text)
 
 	return nil
 }

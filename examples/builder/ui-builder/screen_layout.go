@@ -169,7 +169,7 @@ func (a *builderApp) handleLayout(action string) bool {
 		return false
 	}
 	if action == "layout:copy" {
-		ownframe.Write(a.layoutSnippet())
+		_ = ownframe.Write(a.layoutSnippet())
 		a.notice = "Layout code copied to the clipboard."
 		return true
 	}

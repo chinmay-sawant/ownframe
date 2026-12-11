@@ -4,7 +4,9 @@ import "testing"
 
 func TestClearEmptiesMemory(t *testing.T) {
 	UseMemory(true)
-	Write("secret")
+	if err := Write("secret"); err != nil {
+		t.Fatal(err)
+	}
 	Clear()
 
 	if got, err := Read(); err != nil || got != "" {
