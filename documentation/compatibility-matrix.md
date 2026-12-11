@@ -1,6 +1,8 @@
 # blinkless - HTML/CSS compatibility matrix
 
-> **Parent:** [plans/v0.0.1/phase-wise-checklist.md](../plans/v0.0.1/phase-wise-checklist.md) and [plans/v0.0.1/html-css-json-compatibility-checklist.md](../plans/v0.0.1/html-css-json-compatibility-checklist.md)
+> **Parent:** [plans/v0.0.1/phase-wise-checklist.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/plans/v0.0.1/phase-wise-checklist.md) and [plans/v0.0.1/html-css-json-compatibility-checklist.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/plans/v0.0.1/html-css-json-compatibility-checklist.md)
+>
+> **Scope:** This snapshot describes the Blinkless engine pinned by OwnFrame (`12057074894d`). See [features.md](features.md) and [platforms.md](platforms.md) for OwnFrame host behavior and platform support.
 >
 > **Status:** living contract - amendments go through plan review
 >
@@ -16,7 +18,7 @@ are not part of this tree. Property statuses come from
 `testdata/css/catalog/properties.json` and are reproduced in section 2.
 Anything not in that catalog is unsupported; unsupported input must degrade
 gracefully (ignored declaration, skipped node, or documented error), never
-crash. Product framing: [fidelity.md](fidelity.md). **Still not full CSS.**
+crash. Product framing: [fidelity.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/documentation/fidelity.md). **Still not full CSS.**
 
 ---
 
@@ -39,10 +41,10 @@ as its inline text (per the note column).
 | `img` | Replaced element; **PNG/JPEG/SVG subset**. The image op keeps the encoded bytes and re-encodes them as PNG only when EXIF orientation or a clip needs new pixels (`layout_images.go:365`, `image_exif.go:497`). SVG images and inline `<svg>` are rasterized through `internal/svg` (`layout_svg.go:23`). Layout maps CSS px to points at 0.75 (96 px/in). |
 | `a` | Link box in the drawing list (`OpLinkURI`): external `http/https/mailto` URIs (`isExternalHref`, `inline_paint.go:1876`) and same-document `#id` fragments (`isInternalHref`, `inline_paint.go:1906`). Relative references are retained for the caller to resolve. `layout.Result.HasFragmentLinks` reports whether any link targets a fragment (`layout.go:197`). |
 | `strong`, `em`, `b`, `i`, `u`, `small` | `b`/`strong` → bold face; `em`/`i` → italic face (Liberation family; see the `font-family` row in §2); `u` underline; `small` smaller; fake stroke bold only if a bold face is missing |
-| `pre`, `code` | `pre` honors `white-space: pre`; `code` follows the author’s `font-family` (generic `monospace` → bundled Liberation Mono; see [fonts.md](fonts.md)) |
+| `pre`, `code` | `pre` honors `white-space: pre`; `code` follows the author’s `font-family` (generic `monospace` → bundled Liberation Mono; see [fonts.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/documentation/fonts.md)) |
 | `blockquote` | Block-level only, no indent margins (UA rule `style_values.go:1628-1630`) |
 | `header`, `footer`, `main`, `section`, `article`, `aside`, `nav` | Treated as `div` (semantic aliases) |
-| `input`, `textarea`, `select`, `button` | Form controls; each gets the engine's UA face (`style_values.go`, `layout_widgets.go`). |
+| `input`, `textarea`, `select`, `button`, `label`, `form` | Form controls. OwnFrame stores values, focus, and checked state per [forms.md](forms.md); an `input` with `type=submit`, `button`, or `reset` rewrites to `button`. |
 | `svg` | Inline SVG is parsed and rasterized through `internal/svg`; the `img` row above covers SVG images. |
 
 ## 2. Supported CSS properties
@@ -907,7 +909,7 @@ Status legend: Implemented and Partial as in §2; Not implemented means the sele
 | `!important` | Implemented | `isImportant` `values.go:75`; separate cascade tier `style_cascade.go:1207-1211`; test `css_test.go::TestParseImportant` |
 | Specificity (ID > class > element), inline `style` wins, `!important` overrides | Implemented | `Specificity` `css.go:1009`; inline style priority `style_cascade.go:655`; test `css_test.go::TestSpecificity` |
 | `@media print` / `screen` filtering | Implemented | `MediaMatches` (`css/media.go`); the caller passes `Media` (`settings.MediaScreen` or `settings.MediaPrint`, `internal/settings/settings.go:212-225`); only `print` and `screen` are evaluated (all other media types and unsupported feature queries evaluate to false); tests `TestParseMedia`, `TestMediaMatches*` |
-| `@media` feature queries (`(min-width: …)`) | Partial | width/inline-size and height/block-size, exact/min/max and single comparisons, plus orientation; unsupported forms remain false. See [scrolling.md](scrolling.md), `TestMediaMatchesHeightFeatureBoundaries`, `TestMediaMatchesSizeFeatures` |
+| `@media` feature queries (`(min-width: …)`) | Partial | width/inline-size and height/block-size, exact/min/max and single comparisons, plus orientation; unsupported forms remain false. See [scrolling.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/documentation/scrolling.md), `TestMediaMatchesHeightFeatureBoundaries`, `TestMediaMatchesSizeFeatures` |
 | `:has()` | Partial | Relative selectors inside `:has(...)`; descendant/child/sibling + simple compounds; no forgiving-selector list / complex chrome edge cases. `has.go`; fixture-41 |
 | `:not()` | Implemented | `appendFunctionalPseudo` (`selector_parser.go:353`); match `matchNone` (`match.go:515`). Argument list is strict (empty items fail). Specificity of the most specific argument (`has.go:343`). Tests `has_test.go` |
 | `:is()` | Implemented | Strict selector-list arguments; nested `:is` allowed; `::` in args rejected. Match any argument. Specificity of the most specific argument. Tests `TestParseIs`, `TestIsPseudo`, `TestIsSpecificity` |
@@ -986,7 +988,7 @@ CSS compatibility checklist.
 The `bin/blinkless` CLI and its flag matrix from earlier revisions are not part
 of this tree: there is no `cmd/` package and no `internal/cli`. The engine is
 consumed through the Go packages (`html`, `css`, `layout`) and the WASM binding
-in `bindings/wasm` (see [library-api.md](library-api.md)). A CLI would need its
+in `bindings/wasm` (see [library-api.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/documentation/library-api.md)). A CLI would need its
 own flag contract; this matrix makes no flag claims.
 
 ---
@@ -994,7 +996,7 @@ own flag contract; this matrix makes no flag claims.
 ## Amendment process
 
 Any change to this matrix is a catalog edit or a plan amendment, recorded
-against [plans/v0.0.1/html-css-json-compatibility-checklist.md](../plans/v0.0.1/html-css-json-compatibility-checklist.md).
+against [plans/v0.0.1/html-css-json-compatibility-checklist.md](https://github.com/chinmay-sawant/blinkless/blob/12057074894d/plans/v0.0.1/html-css-json-compatibility-checklist.md).
 Regenerate section 2 with `python3 scripts/css-catalog-map.py --matrix` after a
 catalog change; `make catalog-check` fails on drift between the catalog and the
 code. The 0.0.1 compatibility work maps its rows to this matrix.
