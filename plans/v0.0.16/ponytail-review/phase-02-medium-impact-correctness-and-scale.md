@@ -33,7 +33,7 @@ Phase 2 covers concurrency hazards under contention, unbounded in-memory queues 
   - **Problem:** `h.pending.Props = append(h.pending.Props, ch.Props...)` grows without bound if `eventLoop` blocks in a slow COM call while `Publish` runs every frame, even though `raise()` (`host_windows.go:266`) discards all `Props` once `h.pending.Structure || len(h.pending.Props) > maxPropEvents` (64).
   - **Fix:** Once `h.pending.Structure` is true or `len(h.pending.Props) > maxPropEvents`, set `h.pending.Structure = true` and `h.pending.Props = nil` instead of appending.
   - **If we skip it:** A stalled screen reader or UIA client causes unbounded memory growth in `h.pending.Props`.
-  - **Result:** Code landed in `internal/uia/host_windows.go`; `GOOS=windows GOARCH=amd64 go vet ./internal/uia/...` exits `0`. Runtime Windows test not run on Linux. **Reconsideration gate:** run `go test -race ./internal/uia` on a Windows runner (`P2-GATE-03`).
+  - **Result:** Code landed in `internal/uia/host_windows.go` and regression test `TestQueueCollapsesPropsPastLimit` added in `internal/uia/host_race_windows_test.go`; `GOOS=windows GOARCH=amd64 go test -c ./internal/uia`, `GOOS=windows GOARCH=arm64 go test -c ./internal/uia`, and `go vet` for both Windows arches exit `0`. Runtime Windows test not run on Linux (no Windows host or `wine`). **Reconsideration gate:** run `go test -race ./internal/uia` on a Windows runner (`P2-GATE-03`).
 
 - [x] `PNT-M04` Bound `wlSession.offers` on long-lived Wayland clipboard ownership (`internal/clipboard/wayland_datacontrol.go:205-227`, scale).
   - **What this is:** `wlSession.serve()` stays connected as long as this process owns the Wayland clipboard.

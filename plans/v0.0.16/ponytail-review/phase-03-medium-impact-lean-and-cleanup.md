@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Priority:** Medium impact (Should fix; largest codebase shrinkage, ~`-5,693` lines)
-> **Status:** Linux items verified (15 / 17 `[x]`, 2 `[-]` deferred or blocked on Windows host)
+> **Status:** Linux items verified (16 / 17 `[x]`, 1 `[-]` blocked on Windows host)
 
 ---
 
@@ -53,12 +53,12 @@ Phase 3 removes dead packages, unreachable subsystems, finished one-off scripts,
 
 ## 3.2 Duplicated subsystems and boilerplate (`~-702` lines)
 
-- [-] `PNT-L06` Merge shared runner logic from `animationpreview` and `transitionpreview` into `cmd/internal/previewwindow` (`cmd/internal/animationpreview/`, `cmd/internal/transitionpreview/`, lean:merge, `-160 lines`).
+- [x] `PNT-L06` Merge shared runner logic from `animationpreview` and `transitionpreview` into `cmd/internal/previewwindow` (`cmd/internal/animationpreview/`, `cmd/internal/transitionpreview/`, lean:merge, `-160 lines`).
   - **What this is:** Two internal preview packages backing `cmd/animation-preview` and `cmd/transition-preview`.
   - **Problem:** `preview.go`, `demo.go`, `dims.go`, `player.go`, `readout.go`, and `preview_helpers_test.go` are near-exact copies (~580 lines combined), differing only in fixture dir, bind/trigger hook, and JSON readout field.
   - **Fix:** Move the shared `demo`/window/test runner into `cmd/internal/previewwindow` parameterized by bind and readout callbacks.
   - **If we skip it:** Every preview-window fix or test helper change must be applied twice.
-  - **Result:** Deferred on closer inspection: `animationpreview` uses `motion.Player` / `BindAnimation` and `transitionpreview` uses `motion.Renderer` / `BindTransition`, with distinct trigger dispatch, target tables, and readouts (leaving ~60-80 truly shared lines rather than 160, which does not justify callback plumbing). **Reconsideration condition:** reconsider if a third motion preview command is added or if `Player` and `Renderer` unify.
+  - **Result:** Added `cmd/internal/previewwindow/motion.go` (`MotionSpec`, `MotionDemo`, `InitMotionPage`, `RunMotion`, `DescribeMotion`, `FindBox`, `FindBoxIndex`), deleted duplicated `{demo,dims,player,readout,targets,preview_helpers_test}.go` from both `cmd/internal/animationpreview` and `cmd/internal/transitionpreview`, and kept full test coverage in both `preview_test.go` files; `go test -race -count=1 ./cmd/...`, `make lint`, and `make build BUILD_P=4` exit `0`.
 
 - [x] `PNT-L07` Deduplicate loopback HTTP security middleware and op counters between `internal/window` and `internal/web` (`internal/window/debug_server_tag.go:370-453`, `debug_snapshot.go:220-272` vs `internal/web/http_*.go`, `debug_ops.go`, lean:merge, `-120 lines`).
   - **What this is:** Loopback bind validation, Host-header allowlisting, security headers, panic recovery, log sanitization, and display-op kind counting.

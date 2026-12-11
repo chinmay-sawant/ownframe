@@ -89,3 +89,20 @@ func TestObjForRefusesAfterClose(t *testing.T) {
 		t.Fatal("tryAddRef resurrected a released object")
 	}
 }
+
+// TestQueueCollapsesPropsPastLimit checks that Host.queue switches to a
+// structure invalidation rather than growing h.pending.Props past maxPropEvents.
+func TestQueueCollapsesPropsPastLimit(t *testing.T) {
+	h := bareHost(t)
+	props := make([]PropertyChange, maxPropEvents+1)
+	for i := range props {
+		props[i] = PropertyChange{ID: "go", Property: PropName}
+	}
+	h.queue(Change{Props: props})
+	h.evMu.Lock()
+	got := h.pending
+	h.evMu.Unlock()
+	if !got.Structure || got.Props != nil {
+		t.Fatalf("pending = %+v, want Structure=true and Props=nil", got)
+	}
+}

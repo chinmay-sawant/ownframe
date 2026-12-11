@@ -40,7 +40,7 @@ Phase 1 covers every confirmed crash, panic, resource leak, security bypass, dat
   - **Problem:** Unlike Linux (`maxWLOut = 16 MiB`, `wlReadLimit = 32 MiB`), Windows places no upper bound on `n`. A huge clipboard payload from another app triggers an unbounded `make([]uint16, int(n/2))` allocation and can OOM the app.
   - **Fix:** Reject `n > maxWinClipBytes` (matching Linux's 32 MiB limit) and unlock before returning `"", false`.
   - **If we skip it:** Reading a very large Windows clipboard entry can OOM the process.
-  - **Result:** Code landed in `internal/clipboard/clipboard_utf.go` (`maxWinClipBytes`, `clipTooBig`) and `internal/clipboard/clipboard_windows_read.go`; `TestClipTooBig` (`internal/clipboard/clipboard_regress_test.go`) and `GOOS=windows GOARCH=amd64 go vet ./internal/clipboard/...` exit `0`. Runtime Windows clipboard test not run on Linux. **Reconsideration gate:** run `go test -race ./internal/clipboard` on a Windows runner (`P1-GATE-03`).
+  - **Result:** Code landed in `internal/clipboard/clipboard_utf.go` (`maxWinClipBytes`, `clipTooBig`) and `internal/clipboard/clipboard_windows_read.go`; `TestClipTooBig` (`internal/clipboard/clipboard_regress_test.go`), `GOOS=windows GOARCH=amd64 go test -c ./internal/clipboard`, and `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/clipboard` exit `0`. Runtime Windows clipboard test not run on Linux (no Windows host or `wine`). **Reconsideration gate:** run `go test -race ./internal/clipboard` on a Windows runner (`P1-GATE-03`).
 
 - [x] `PNT-H05` Return empty text at boundaries in AT-SPI `GetTextBeforeOffset` and `GetTextAfterOffset` (`internal/atspi/serve.go:828-846`, bug).
   - **What this is:** AT-SPI `Text` boundary navigation returning the token before or after a rune offset.
