@@ -45,12 +45,12 @@ func (p *Page) KeyDown(ctx context.Context, key string) error {
 	}
 
 	if activationKey(key) && activationTarget(p, field) {
-		_, err := fireTriggers(p, ctx, boxByID(p, field.ID), true)
+		_, err := fireTriggers(ctx, p, boxByID(p, field.ID), true)
 		if err != nil {
 			return err
 		}
 		if key == "space" {
-			if handled, err := activateKeyboardButton(p, ctx); handled || err != nil {
+			if handled, err := activateKeyboardButton(ctx, p); handled || err != nil {
 				return err
 			}
 		}
@@ -64,10 +64,10 @@ func (p *Page) KeyDown(ctx context.Context, key string) error {
 		}
 		return p.Focus(ctx, "")
 	case gesture.EffectCaret:
-		return caretKey(p, ctx, key)
+		return caretKey(ctx, p, key)
 	case gesture.EffectNewline:
 		p.suppressSubmit = true
-		return editField(p, ctx, nil, func(c Control, caret, anchor int) (Control, int, int, bool) {
+		return editField(ctx, p, nil, func(c Control, caret, anchor int) (Control, int, int, bool) {
 			return gesture.Edit(c, "\n", gesture.OpInsert, caret, anchor)
 		})
 	case gesture.EffectSubmit:
@@ -112,7 +112,7 @@ func (p *Page) Type(ctx context.Context, text string) error {
 		}
 	}
 
-	return editField(p, ctx, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
+	return editField(ctx, p, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
 		return gesture.Edit(c, text, gesture.OpInsert, caret, anchor)
 	})
 }
@@ -128,7 +128,7 @@ func (p *Page) Backspace(ctx context.Context) error {
 		}
 	}
 
-	return editField(p, ctx, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
+	return editField(ctx, p, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
 		return gesture.Edit(c, "", gesture.OpBackspace, caret, anchor)
 	})
 }
@@ -144,7 +144,7 @@ func (p *Page) DeleteWord(ctx context.Context) error {
 		}
 	}
 
-	return editField(p, ctx, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
+	return editField(ctx, p, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
 		return gesture.Edit(c, "", gesture.OpDeleteWord, caret, anchor)
 	})
 }
@@ -189,7 +189,7 @@ func (p *Page) Cut(ctx context.Context) (string, bool, error) {
 		}
 
 		id := formState(p).FocusID
-		if err := beforeEdit(p, ctx, id); err != nil {
+		if err := beforeEdit(ctx, p, id); err != nil {
 			return "", false, err
 		}
 
@@ -201,7 +201,7 @@ func (p *Page) Cut(ctx context.Context) (string, bool, error) {
 		formState(p).ByID[id] = c
 		markPending(p, id)
 		bindWrite(p, c)
-		if err := change(p, ctx, id); err != nil {
+		if err := change(ctx, p, id); err != nil {
 			return text, true, err
 		}
 
@@ -241,7 +241,7 @@ func (p *Page) Paste(ctx context.Context, text string) error {
 	// closure reads text, so the cap has to land before editField runs it.
 	text = gesture.ClampPaste(text)
 
-	return editField(p, ctx, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
+	return editField(ctx, p, fn, func(c Control, caret, anchor int) (Control, int, int, bool) {
 		return gesture.Edit(c, text, gesture.OpPaste, caret, anchor)
 	})
 }
@@ -265,7 +265,7 @@ func (p *Page) SelectAll(ctx context.Context) error {
 		return p.Redraw(ctx)
 	}
 
-	return after(p, ctx, p.handlers.SelectAll == nil, func() error {
+	return after(ctx, p, p.handlers.SelectAll == nil, func() error {
 		return p.handlers.SelectAll(ctx)
 	})
 }
@@ -273,7 +273,7 @@ func (p *Page) SelectAll(ctx context.Context) error {
 // Undo calls the undo handler and draws the page again.
 // It does nothing when no undo handler is registered.
 func (p *Page) Undo(ctx context.Context) error {
-	return after(p, ctx, p.handlers.Undo == nil, func() error {
+	return after(ctx, p, p.handlers.Undo == nil, func() error {
 		return p.handlers.Undo(ctx)
 	})
 }
@@ -281,7 +281,7 @@ func (p *Page) Undo(ctx context.Context) error {
 // Redo calls the redo handler and draws the page again.
 // It does nothing when no redo handler is registered.
 func (p *Page) Redo(ctx context.Context) error {
-	return after(p, ctx, p.handlers.Redo == nil, func() error {
+	return after(ctx, p, p.handlers.Redo == nil, func() error {
 		return p.handlers.Redo(ctx)
 	})
 }
@@ -303,17 +303,17 @@ func (p *Page) Submit(ctx context.Context) error {
 }
 
 func (p *Page) submitNow(ctx context.Context) error {
-	if handled, err := activateKeyboardButton(p, ctx); handled || err != nil {
+	if handled, err := activateKeyboardButton(ctx, p); handled || err != nil {
 		return err
 	}
-	return after(p, ctx, p.handlers.Submit == nil, func() error {
+	return after(ctx, p, p.handlers.Submit == nil, func() error {
 		return p.handlers.Submit(ctx)
 	})
 }
 
 // activateKeyboardButton uses the focused control rather than pointer hit
 // testing, so a child icon or an overlapping element cannot redirect the key.
-func activateKeyboardButton(p *Page, ctx context.Context) (bool, error) {
+func activateKeyboardButton(ctx context.Context, p *Page) (bool, error) {
 	field, ok := control(p, p.FocusID())
 	if !ok || field.Tag != "button" {
 		return false, nil
@@ -331,12 +331,12 @@ func activateKeyboardButton(p *Page, ctx context.Context) (bool, error) {
 		}
 	}
 	if field.Type == "submit" && box.Action == "" {
-		return true, after(p, ctx, p.handlers.Submit == nil, func() error { return p.handlers.Submit(ctx) })
+		return true, after(ctx, p, p.handlers.Submit == nil, func() error { return p.handlers.Submit(ctx) })
 	}
-	return true, clickControl(p, ctx, box)
+	return true, clickControl(ctx, p, box)
 }
 
-func after(p *Page, ctx context.Context, skip bool, fn func() error) error {
+func after(ctx context.Context, p *Page, skip bool, fn func() error) error {
 	if err := useContext(ctx); err != nil {
 		return err
 	}
@@ -505,7 +505,7 @@ func (p *Page) Hover(ctx context.Context, x, y float64) error {
 
 	setHoverPoint(p, x, y)
 
-	return setHover(p, ctx, hoverIDAt(p, x, y))
+	return setHover(ctx, p, hoverIDAt(p, x, y))
 }
 
 // Press sets the pressed element from a point and draws when it changed.
@@ -520,7 +520,7 @@ func (p *Page) Press(ctx context.Context, x, y float64) error {
 	}
 
 	if box, ok := activationBox(p, x, y); ok {
-		if err := pressTriggers(p, ctx, box); err != nil {
+		if err := pressTriggers(ctx, p, box); err != nil {
 			return err
 		}
 	}
@@ -553,7 +553,7 @@ func (p *Page) Release(ctx context.Context) error {
 		return err
 	}
 
-	if err := releaseTriggers(p, ctx); err != nil {
+	if err := releaseTriggers(ctx, p); err != nil {
 		return err
 	}
 
@@ -570,7 +570,7 @@ func (p *Page) Release(ctx context.Context) error {
 	return p.Redraw(ctx)
 }
 
-func setHover(p *Page, ctx context.Context, id string) error {
+func setHover(ctx context.Context, p *Page, id string) error {
 	if gesture.SameHit(p.HoverID(), id) {
 		return nil
 	}
@@ -582,7 +582,7 @@ func setHover(p *Page, ctx context.Context, id string) error {
 	// hover changes neither the id nor the generation.
 	prev := p.HoverID()
 	setHoverID(p, id)
-	handled, err := paintHover(p, ctx, prev, id)
+	handled, err := paintHover(ctx, p, prev, id)
 	if err != nil {
 		setHoverID(p, prev)
 		return err
@@ -596,7 +596,7 @@ func setHover(p *Page, ctx context.Context, id string) error {
 	return p.Redraw(ctx)
 }
 
-func paintHover(p *Page, ctx context.Context, prev, id string) (bool, error) {
+func paintHover(ctx context.Context, p *Page, prev, id string) (bool, error) {
 	if !gesture.CanPaintHover(p.handlers.Hover != nil, p.draw.Display != nil) {
 		return false, nil
 	}
@@ -833,7 +833,7 @@ func (p *Page) IMEReplace(ctx context.Context, start, end int, insert string, ca
 		return nil
 	}
 
-	return editField(p, ctx, nil, func(cur Control, _, _ int) (Control, int, int, bool) {
+	return editField(ctx, p, nil, func(cur Control, _, _ int) (Control, int, int, bool) {
 		cur.Value = value
 
 		return cur, pos, pos, true

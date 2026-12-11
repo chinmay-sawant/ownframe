@@ -4,6 +4,7 @@ package uia
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"runtime"
 	"sync"
@@ -87,7 +88,7 @@ func AttachWindow(hwnd uintptr, prov *Provider) (*Host, error) {
 	cur, _, err := procGetWindowLong.Call(hwnd, uintptr(gwlpWndProcValue))
 	if cur == 0 {
 		h.rootObj.release()
-		return nil, errors.New("uia: read window procedure: " + err.Error())
+		return nil, fmt.Errorf("uia: read window procedure: %w", err)
 	}
 	h.orig.Store(cur)
 	hosts.Lock()
@@ -105,7 +106,7 @@ func AttachWindow(hwnd uintptr, prov *Provider) (*Host, error) {
 		delete(hosts.m, hwnd)
 		hosts.Unlock()
 		h.rootObj.release()
-		return nil, errors.New("uia: subclass window: " + err.Error())
+		return nil, fmt.Errorf("uia: subclass window: %w", err)
 	}
 	h.orig.Store(old)
 	h.wg.Add(1)

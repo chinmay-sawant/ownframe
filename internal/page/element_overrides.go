@@ -34,7 +34,7 @@ func (p *Page) SetElementOverrides(ctx context.Context, id string, overrides []m
 
 		return false, nil
 	}
-	if err := applyLayoutRequest(p, ctx, motion.LayoutRequest{ElementID: id, Overrides: overrides}); err != nil {
+	if err := applyLayoutRequest(ctx, p, motion.LayoutRequest{ElementID: id, Overrides: overrides}); err != nil {
 		return false, err
 	}
 
@@ -67,5 +67,5 @@ func (p *Page) SetElementsOverrides(ctx context.Context, requests []motion.Layou
 		return false, nil
 	}
 
-	return applyLayoutRequests(p, ctx, requests)
+	return applyLayoutRequests(ctx, p, requests)
 }

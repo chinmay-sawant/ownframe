@@ -13,7 +13,7 @@ import (
 func (p *Page) Click(ctx context.Context, x, y float64) error {
 	spot := boxAt(p, x, y)
 	if box, ok := activationSpot(p, spot); ok && !triggerActivated(p, box) {
-		if _, err := fireTriggers(p, ctx, box, true); err != nil {
+		if _, err := fireTriggers(ctx, p, box, true); err != nil {
 			return err
 		}
 	}
@@ -61,7 +61,7 @@ func (s clickSurface) Load(ctx context.Context, html string) error {
 }
 
 func (s clickSurface) ClickControl(ctx context.Context, box Box) error {
-	return clickControl(s.p, ctx, box)
+	return clickControl(ctx, s.p, box)
 }
 
 func (s clickSurface) BlurForm() {
@@ -73,7 +73,7 @@ func (s clickSurface) HasOpenLink() bool {
 }
 
 func (s clickSurface) OpenLinkAt(ctx context.Context, x, y float64) (bool, error) {
-	return openLinkAt(s.p, ctx, x, y)
+	return openLinkAt(ctx, s.p, x, y)
 }
 
 func (s clickSurface) HasClick() bool {
@@ -90,7 +90,7 @@ func (s clickSurface) HandlerClick(ctx context.Context, box Box) error {
 }
 
 func (s clickSurface) ClickPainted(ctx context.Context, box Box) (bool, error) {
-	return clickPainted(s.p, ctx, box)
+	return clickPainted(ctx, s.p, box)
 }
 
 func (s clickSurface) Redraw(ctx context.Context) error {
@@ -131,7 +131,7 @@ var _ click.Surface = clickSurface{}
 // A frame the page would draw differently is not painted. The handler
 // painted the pixels, but the state the sheets match still needs a layout,
 // so the click keeps its redraw.
-func clickPainted(p *Page, ctx context.Context, box Box) (bool, error) {
+func clickPainted(ctx context.Context, p *Page, box Box) (bool, error) {
 	if p.handlers.ClickPaint == nil {
 		return false, nil
 	}

@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-func redraw(p *Page, ctx context.Context, skipSame bool) error {
+func redraw(ctx context.Context, p *Page, skipSame bool) error {
 	return draw.Run(ctx, p.surf, skipSame)
 }
 
@@ -85,7 +85,7 @@ func (s redrawSurface) StyleStaged(
 	source string,
 	state render.State,
 ) (*css.Document, error) {
-	return styleStaged(s.p, ctx, track, source, state)
+	return styleStaged(ctx, s.p, track, source, state)
 }
 
 func (s redrawSurface) DrawStaged(
@@ -95,11 +95,11 @@ func (s redrawSurface) DrawStaged(
 	state render.State,
 	executed string,
 ) error {
-	return drawStaged(s.p, ctx, track, styled, state, executed)
+	return drawStaged(ctx, s.p, track, styled, state, executed)
 }
 
 func (s redrawSurface) AfterRedrawDraw(ctx context.Context) error {
-	return afterRedrawDraw(s.p, ctx)
+	return afterRedrawDraw(ctx, s.p)
 }
 
 var _ draw.RedrawSurface = redrawSurface{}
@@ -176,7 +176,7 @@ func execTemplate(p *Page, track bool) (string, error) {
 // the page relayouts directly: the revision, hash, and length compare with no
 // cache lock, and the relayout takes one. Only a new source (or a dropped
 // cache) pays the Source memcmp and the fresh parse inside StyleDocument.
-func styleStaged(p *Page, ctx context.Context,
+func styleStaged(ctx context.Context, p *Page,
 	track bool,
 	source string,
 	state render.State) (*css.Document, error) {
@@ -285,14 +285,14 @@ func styleNoop(p *Page, state render.State) (doc *css.Document, ok bool) {
 }
 
 // drawStaged builds the list and commits either path.
-func drawStaged(p *Page, ctx context.Context,
+func drawStaged(ctx context.Context, p *Page,
 	track bool,
 	styled *css.Document,
 	state render.State,
 	executed string) error {
 	drawStart := draw.Clock(true)
 	ds := draw.Clock(track)
-	display, err := layoutStaged(p, ctx, styled, state)
+	display, err := layoutStaged(ctx, p, styled, state)
 	draw.Note(track, &p.stats.layoutTime, ds)
 	if err != nil {
 		return err
@@ -432,7 +432,7 @@ func sameKeyframes(a, b []layout.KeyframesRule) bool {
 // concurrently on the same Page; keep Tick, MarkRect, and Redraw on the
 // page loop the way Run and Serve each own their Page.
 func (p *Page) Redraw(ctx context.Context) error {
-	return redraw(p, ctx, false)
+	return redraw(ctx, p, false)
 }
 
 // RedrawIfChanged renders unless the executed source, viewport, focus,
@@ -441,7 +441,7 @@ func (p *Page) Redraw(ctx context.Context) error {
 // way. It is for callers that redraw after every event and would otherwise
 // lay the same frame out again. A skipped call counts no layout or repaint.
 func (p *Page) RedrawIfChanged(ctx context.Context) error {
-	return redraw(p, ctx, true)
+	return redraw(ctx, p, true)
 }
 
 // Stats returns one snapshot of the page counters and the last frame sizes.
@@ -861,14 +861,14 @@ func runAfterRedraw(p *Page) {
 // after the callback returned, so the commit is never re-entered, and the
 // callback runs again in it, so state reapplied to a rebuilt tree lands. One
 // draw is enough: a callback that always asks for a draw cannot loop.
-func afterRedrawDraw(p *Page, ctx context.Context) error {
+func afterRedrawDraw(ctx context.Context, p *Page) error {
 	if !p.afterRedraw.Take() {
 		return nil
 	}
 
 	defer p.afterRedraw.Done()
 
-	return redraw(p, ctx, false)
+	return redraw(ctx, p, false)
 }
 
 // BeginRedrawBatch defers page draws until EndRedrawBatch. The window wraps a
@@ -894,7 +894,7 @@ func (p *Page) EndRedrawBatch(ctx context.Context) error {
 		return nil
 	}
 
-	if err := redraw(p, ctx, !force); err != nil {
+	if err := redraw(ctx, p, !force); err != nil {
 		draw.RestoreBatch(&p.redrawPending, &p.redrawForce, force)
 
 		return err

@@ -730,7 +730,7 @@ func TestStyleTriggerStateNoopReusesDocument(t *testing.T) {
 	if doc != cached {
 		t.Fatal("unused focus move replaced the styled document")
 	}
-	if routed, err := styleStaged(p, ctx, false, p.source, focused); err != nil {
+	if routed, err := styleStaged(ctx, p, false, p.source, focused); err != nil {
 		t.Fatal(err)
 	} else if routed != cached {
 		t.Fatal("styleStaged re-cascaded an unused focus move")
@@ -742,7 +742,7 @@ func TestStyleTriggerStateNoopReusesDocument(t *testing.T) {
 	if _, ok := styleNoop(p, hovered); ok {
 		t.Fatal("used hover move skipped the restyle")
 	}
-	if doc, err := styleStaged(p, ctx, false, p.source, hovered); err != nil {
+	if doc, err := styleStaged(ctx, p, false, p.source, hovered); err != nil {
 		t.Fatal(err)
 	} else if doc == cached {
 		t.Fatal("used hover move reused the styled document")
@@ -971,7 +971,7 @@ body { margin: 0 }
 		t.Fatalf("bound transitions = %d, want the width run", got)
 	}
 	p.TakeDirty()
-	stepLayoutMotion(p, context.Background(), start.Add(200*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(200*time.Millisecond))
 
 	a, b := boxByID(p, "a"), boxByID(p, "b")
 	if a.W <= 40 || a.W >= 120 {
@@ -1003,7 +1003,7 @@ body { margin: 0 }
 		t.Fatalf("damage %v does not cover the moved sibling %v", rects, want)
 	}
 
-	stepLayoutMotion(p, context.Background(), start.Add(600*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(600*time.Millisecond))
 	if got := boxByID(p, "a").W; got != 120 {
 		t.Fatalf("final width = %v, want the destination 120", got)
 	}
@@ -1030,7 +1030,7 @@ body { margin: 0 }
 	redrawClass(t, p, data, "on")
 	start := time.Now()
 
-	stepLayoutMotion(p, context.Background(), start.Add(200*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(200*time.Millisecond))
 	if got := boxByID(p, "a").H; got <= 20 || got >= 80 {
 		t.Fatalf("midpoint height = %v, want between 20 and 80", got)
 	}
@@ -1038,7 +1038,7 @@ body { margin: 0 }
 		t.Fatalf("height relayout error = %q, want none", got)
 	}
 
-	stepLayoutMotion(p, context.Background(), start.Add(600*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(600*time.Millisecond))
 	if got := boxByID(p, "a").H; got != 80 {
 		t.Fatalf("final height = %v, want 80", got)
 	}
@@ -1066,7 +1066,7 @@ body { margin: 0 }
 	if got := p.Motion().TransitionsBound; got != 2 {
 		t.Fatalf("bound transitions = %d, want left and top", got)
 	}
-	stepLayoutMotion(p, context.Background(), start.Add(200*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(200*time.Millisecond))
 	box := boxByID(p, "a")
 	if box.X <= 0 || box.X >= 100 {
 		t.Fatalf("midpoint left = %v, want between 0 and 100", box.X)
@@ -1078,7 +1078,7 @@ body { margin: 0 }
 		t.Fatalf("inset relayout error = %q, want none", got)
 	}
 
-	stepLayoutMotion(p, context.Background(), start.Add(600*time.Millisecond))
+	stepLayoutMotion(context.Background(), p, start.Add(600*time.Millisecond))
 	box = boxByID(p, "a")
 	if box.X != 100 || box.Y != 60 {
 		t.Fatalf("final box = (%v,%v), want (100,60)", box.X, box.Y)

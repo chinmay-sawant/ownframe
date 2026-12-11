@@ -1011,7 +1011,7 @@ func TestHoverRedrawReusesPatchedCascade(t *testing.T) {
 		t.Fatal(err)
 	}
 	relayed := p.cache.Styled()
-	doc, err := styleStaged(p, ctx, false, p.source, renderState(p))
+	doc, err := styleStaged(ctx, p, false, p.source, renderState(p))
 	if err != nil {
 		t.Fatal(err)
 	}

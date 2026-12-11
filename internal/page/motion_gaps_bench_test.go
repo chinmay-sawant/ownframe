@@ -26,7 +26,7 @@ func BenchmarkMotionPropertyGaps(b *testing.B) {
 		b.ResetTimer()
 		for b.Loop() {
 			now = now.Add(16 * time.Millisecond)
-			stepLayoutMotion(p, ctx, now)
+			stepLayoutMotion(ctx, p, now)
 			p.motion.Step(p.draw.Display, now)
 		}
 	}
