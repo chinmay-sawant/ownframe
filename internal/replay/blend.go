@@ -52,19 +52,14 @@ type planEntry struct {
 	plan *chunkPlan
 }
 
-// groupPlanBuilds counts group-tree builds. Tests prove plan reuse by
-// observing no build across identical repaints, not by timing.
-var groupPlanBuilds atomic.Int64
-
-// groupPlanBuildCount reports group-tree builds.
-func groupPlanBuildCount() int64 {
-	return groupPlanBuilds.Load()
-}
-
 type planCache struct {
 	mu      sync.Mutex
 	entries [2]planEntry
 	next    int
+	// groupBuilds and chunkBuilds count group-tree builds and chunk-plan
+	// folds. Tests prove plan reuse by observing no build across identical
+	// repaints, not by timing.
+	groupBuilds, chunkBuilds atomic.Int64
 }
 
 // planFor returns the display's group tree, from a small cache keyed on the
@@ -89,7 +84,7 @@ func (renderer *Renderer) planFor(d *layout.Display) *groupNode {
 	}
 
 	root := buildPlan(d)
-	groupPlanBuilds.Add(1)
+	renderer.plans.groupBuilds.Add(1)
 
 	disposePlan(renderer.plans.entries[renderer.plans.next].root)
 	renderer.plans.entries[renderer.plans.next] = planEntry{d: d, gen: gen, root: root}

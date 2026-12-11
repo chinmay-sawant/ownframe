@@ -13,6 +13,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
 	"github.com/chinmay-sawant/ownframe/internal/page/nav"
 	"github.com/chinmay-sawant/ownframe/internal/page/scroll"
+	"github.com/chinmay-sawant/ownframe/internal/page/source"
 	"github.com/chinmay-sawant/ownframe/internal/render"
 	"html/template"
 	"image"
@@ -83,6 +84,11 @@ type Page struct {
 	// path use markFormDirty to set the flag.
 	lastSyncBody string
 	formDirty    bool
+	// files reads the watched template and theme files; nil means the OS.
+	files source.Reader
+	// syncCalls counts hashes and button rewrites on the sync path, so tests
+	// can prove a clean frame does neither, without timing.
+	syncCalls syncCounts
 	// syncClean reports that the last syncForm call took the fast path:
 	// same template output, nothing dirty, source byte-identical to the
 	// last committed sync. The redraw wrapper then skips the source
@@ -253,6 +259,7 @@ func assemblePage(cfg Config, tpl *template.Template, theme *css.Sheet, themeSrc
 		title:    title,
 		tpl:      tpl,
 		renderFn: cfg.Render,
+		files:    cfg.files,
 		theme:    theme,
 		themeSrc: themeSrc,
 		pageGeom: pageGeom{

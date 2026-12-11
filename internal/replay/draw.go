@@ -59,7 +59,7 @@ func (renderer *Renderer) tilePlanFor(d *layout.Display) *chunkPlan {
 		e := &renderer.plans.entries[i]
 		if e.d == d && e.gen == gen {
 			if e.plan == nil || e.plan.gen != gen {
-				e.plan = buildChunks(d, root)
+				e.plan = renderer.foldChunks(d, root)
 			} else if e.plan.geomGen != displayGeomGen(d) {
 				refreshPlanTiles(d, e.plan)
 			}
@@ -68,7 +68,7 @@ func (renderer *Renderer) tilePlanFor(d *layout.Display) *chunkPlan {
 		}
 	}
 
-	return buildChunks(d, root)
+	return renderer.foldChunks(d, root)
 }
 
 // tileChunkRaster returns the baked image for one run, reusing the signature

@@ -7,7 +7,6 @@ import (
 	"math"
 	"reflect"
 	"slices"
-	"sync/atomic"
 )
 
 // chunkPaint is one step of a display's chunk plan: a direct op, one cached
@@ -47,13 +46,11 @@ type chunkPlan struct {
 	geomGen uint64
 }
 
-// chunkPlanBuilds counts chunk-plan folds. Tests prove reuse by observing no
-// build across identical repaints, not by timing.
-var chunkPlanBuilds atomic.Int64 //nolint:gochecknoglobals // reason: one process-wide counter read by chunkPlanBuildCount so tests can prove plan reuse.
+// foldChunks builds the chunk plan and counts the fold on the renderer.
+func (renderer *Renderer) foldChunks(d *layout.Display, root *groupNode) *chunkPlan {
+	renderer.plans.chunkBuilds.Add(1)
 
-// chunkPlanBuildCount reports chunk-plan folds.
-func chunkPlanBuildCount() int64 {
-	return chunkPlanBuilds.Load()
+	return buildChunks(d, root)
 }
 
 // buildChunks flattens the group tree into a paint plan and folds runs of
@@ -68,7 +65,6 @@ func buildChunks(d *layout.Display, root *groupNode) *chunkPlan {
 	flattenNode(d, root, p, &next)
 	sealChunkSigs(d, p)
 	indexPlanTiles(d, p)
-	chunkPlanBuilds.Add(1)
 
 	return p
 }

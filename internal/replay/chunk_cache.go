@@ -290,7 +290,7 @@ func (renderer *Renderer) chunkPlanFor(d *layout.Display) *chunkPlan {
 	for i := range renderer.plans.entries {
 		if renderer.plans.entries[i].d == d {
 			if renderer.plans.entries[i].plan == nil {
-				renderer.plans.entries[i].plan = buildChunks(d, root)
+				renderer.plans.entries[i].plan = renderer.foldChunks(d, root)
 			}
 
 			return renderer.plans.entries[i].plan

@@ -432,26 +432,21 @@ func markFormDirty(p *Page) {
 	p.dataMu.Unlock()
 }
 
-// its pass counter. Tests read the counter to prove the rewrite is skipped
-// for span-free bodies. Phase 2 and the publish path are the only callers,
-// so the count is exact.
-//
-//nolint:gochecknoglobals // Single process-wide call counter for tests
-var rewriteButtonCalls atomic.Uint64
+// syncCounts counts the work the sync path does, so tests can prove a clean
+// frame does none of it, without timing. hashes counts HashSource calls: the
+// executed body is hashed once per changed frame and never on a clean one,
+// because the single hash is threaded through the scan, the rewrite, the
+// emoji pass, and the source memo. buttonRewrites counts rewriteButtons
+// passes, which a span-free body skips. Phase 2 and the publish path are the
+// only callers, so both counts are exact.
+type syncCounts struct {
+	hashes, buttonRewrites atomic.Uint64
+}
 
-// syncHashCalls counts HashSource calls made by the sync path, so tests can
-// prove the executed body is hashed once per changed frame and never on a
-// clean frame, without timing. The memo caches stay hash-keyed; the single
-// hash is threaded through the scan, the rewrite, the emoji pass, and the
-// source memo instead of hashing the same body up to three times.
-//
-//nolint:gochecknoglobals // Single process-wide call counter for tests
-var syncHashCalls atomic.Uint64
-
-// syncHash hashes source for the sync path and counts the call for tests.
+// syncHash hashes source for the sync path and counts the call on p.
 // HashSource allocates nothing, so the counted path stays alloc-free.
-func syncHash(source string) uint64 {
-	syncHashCalls.Add(1)
+func syncHash(p *Page, source string) uint64 {
+	p.syncCalls.hashes.Add(1)
 
 	return form.HashSource(source)
 }
@@ -586,7 +581,7 @@ func syncForm(p *Page, body string) string {
 	// focused redraw.
 	hash := snap.lastBody.hash
 	if !sameSourceBytes(body, snap.lastBody.source) {
-		hash = syncHash(body)
+		hash = syncHash(p, body)
 	}
 	hasControls, spans, hasButtons := form.ScanCached(body, hash)
 
@@ -604,9 +599,9 @@ func syncForm(p *Page, body string) string {
 	// script skipping), so a false skips the rewrite knowing it is the
 	// identity. A true rewrite moves spans, hence the rescan.
 	if hasButtons {
-		rewriteButtonCalls.Add(1)
+		p.syncCalls.buttonRewrites.Add(1)
 		body = rewriteButtons(body)
-		hash = syncHash(body)
+		hash = syncHash(p, body)
 		_, spans, _ = form.ScanCached(body, hash)
 	}
 
@@ -648,7 +643,7 @@ func syncForm(p *Page, body string) string {
 	// never rehashes its input.
 	if len(spans) > 0 && form.HasFieldSpans(spans) {
 		rewritten := form.RewriteCached(body, hash, spans, byID, merge.st)
-		rewriteHash := syncHash(rewritten)
+		rewriteHash := syncHash(p, rewritten)
 		out, outHash := draw.EmojiPassWithHash(rewritten, rewriteHash)
 		merge.out, merge.outHash = out, outHash
 		merge.built = true
@@ -741,7 +736,7 @@ func refreshBindsLocked(p *Page, merge *formMerge, snap formSnap) bool {
 	if len(merge.spans) > 0 && form.HasFieldSpans(merge.spans) {
 		rewritten := form.RewriteCached(merge.body, merge.hash, merge.spans, merge.byID, merge.st)
 		merge.out = rewritten
-		merge.outHash = syncHash(rewritten)
+		merge.outHash = syncHash(p, rewritten)
 		merge.built = true
 	}
 	out, outHash := draw.EmojiPassWithHash(merge.out, merge.outHash)
