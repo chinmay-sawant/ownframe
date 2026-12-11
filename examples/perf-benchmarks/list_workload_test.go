@@ -25,7 +25,8 @@ func newListWorkload(tb testing.TB, perf, windowed bool) *benchutil.ListWorkload
 	if err := w.Page.Redraw(tb.Context()); err != nil {
 		tb.Fatal(err)
 	}
-	if perf != (w.Page.Probe().Stats().StyleTime > 0) {
+	// A windowed page styles in microseconds, which reads 0 on Windows (clock tick ~0.5 ms).
+	if !windowed && perf != (w.Page.Probe().Stats().StyleTime > 0) {
 		tb.Fatal("instrumentation mode did not reach page timing")
 	}
 	return w

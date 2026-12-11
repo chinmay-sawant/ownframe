@@ -201,7 +201,7 @@ The lifetime multiplier compounds the sequential phases of optimization ($\text{
 
 ### 2. Zero Allocations = Zero GC Pauses
 * In Go, the primary bottleneck in UI rendering engines is not raw instruction throughput, but **Garbage Collection (GC) pauses and runtime mark-assist stutters**.
-* Every benchmark in the hot path now operates at **`0 B/op`** and **`0 allocs/op`**.
+* Every benchmark in the hot path operates at **`0 B/op`** and **`0 allocs/op`**, except click dispatch (5 allocs since 2026-10-31, see section 10).
 * The game loop, scroll row slicing, diffing, and redraw paths generate zero heap garbage, eliminating runtime GC pressure during active user interactions.
 
 ### 3. CPU Physics & Diminishing Returns
@@ -318,3 +318,24 @@ The lifetime multiplier compounds the sequential phases of optimization ($\text{
 | `StructuralAppendRemove` *(50-row feed, `AppendHTML` / `RemoveElement`)* | **`236.8 µs`** | `172.2 KB` | `243` |
 | `StructuralSetInnerHTML` *(replacing feed children with HTML fragment)* | **`209.2 µs`** | `660.6 KB` | `189` |
 
+
+---
+
+## 10. Re-measure and regression review (2026-12-11)
+
+*Linux (WSL2) and Windows, `13th Gen Intel(R) Core(TM) i7-13700HX`, Go `1.26.12`, `GOMAXPROCS=4`, median of 3 runs at `-benchtime=500ms`, Blinkless master at `12057074` (`v0.1.16-allocfix.3.0.20261211122227-12057074894d`), which includes the fixes below (blinkless PR #73). Each baseline was rebuilt at the commit that recorded it and run on the same machine. Most figures match or beat sections 1 to 9; the differences below each have a cause.*
+
+| Benchmark | Recorded | Now | Cause | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| `Frame_Click_Dispatch` | `1,510 ns`, `0 allocs` | **`2.2 µs`**, **`5 allocs`**, `496 B` | `875c2f7c`: a click handler can change template data in place through the `SetData` pointer, so the page marks the form dirty and re-syncs it. The old 0 allocs skipped that. | Justified. Correctness over a stale-page bug. |
+| `ListWorkloads/Resize` allocs | `290` | **`3,200`** | Blinkless `f2f8cd67` copies document strings used as cache keys (`detach`). It stops parsed HTML growing about 126 KB per refresh. Bytes are unchanged and time moved under 3%. | Justified. Same cause for `TextUpdate` (`31,324` to `34,171`) and `FullRebuild1Row` (`40,278` to `44,124`). |
+| `RetainedMutations/ClassToggle1Row`, `AttributeSetRemove1Row` allocs | `148`, `144` | `1,143`, `1,140` on blinkless before PR #73; **`137`, `134`** after it | Blinkless `5f55612` built two heading tables for every box with children. | Not justified. Fixed in blinkless master (PR #73). |
+| `RedrawStages/CSSApply` | `930 ns`, `20 allocs`, `1.8 KB` (blinkless `faeeec65`) | `1,570 ns`, `31 allocs`, `3.1 KB` on blinkless before PR #73; **`877 ns`, `18 allocs`, `1.7 KB`** after it | Blinkless `dc5ba29` (hardening) closes the loader's idle connections on every `css.Apply`. On a client that never dialed, that still made `net/http` set up HTTP/2, about 13 allocations. | Not justified. Fixed in blinkless master (PR #73): the close is skipped when nothing was dialed. |
+| `gpu-bench` legacy painter, 240 elements, uncapped | `66.8 FPS` | **`~49 FPS`** | `30eb029d`: with batching off, runs no longer skip their chunk bake. The earlier legacy number was too fast. The batched painter is unchanged (about `455 FPS`, so `9.2x`). | Justified. |
+| `Frame_Tick_Idle`, `DrawRectScan` | `178 ns`, `191 / 183 ns` | `213 ns`, `182 / 190 ns` | The `v0.0.7` code on the same machine reads `230 ns` and `185 / 182 ns`. | Noise. |
+| Uncapped FPS (`animations`, `gpu-bench`) | `657`, `810` | `471`, `455` | The Dec 1 executables give `474` and `464` on this machine today. | Machine and display (now `165 Hz`). Paced FPS is `165`. |
+| `ListWorkloads/PerfOn/WindowedScroll` on Windows | passes | failed | A windowed page styles in microseconds, but the Windows clock reads in about `0.5 ms` steps, so the `StyleTime > 0` check read 0. | Test bug. Fixed. |
+
+Windows `animations` at the monitor rate: `165 FPS`, `0.61 ms` average frame, `1.10 / 1.68 ms` p95 / p99, `0` long frames.
+
+The CI `performance` job now also benchmarks `RetainedMutations`, `ListPatchVsRebuild`, `ListWorkloads/PerfOff` and the `Frame_` set, and runs `make bench-gate` on the parent and candidate output: allocs and bytes within 2x, and no new allocation on a 0-alloc row. The existing `ns/op` gate (1.5x) is unchanged.
