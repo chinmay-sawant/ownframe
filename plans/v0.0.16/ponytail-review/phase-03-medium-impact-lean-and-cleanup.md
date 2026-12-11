@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Priority:** Medium impact (Should fix; largest codebase shrinkage, ~`-5,693` lines)
-> **Status:** Linux items verified (16 / 17 `[x]`, 1 `[-]` blocked on Windows host)
+> **Status:** Complete (17 / 17 `[x]` verified across Linux and Windows `amd64`)
 
 ---
 
@@ -109,12 +109,12 @@ Phase 3 removes dead packages, unreachable subsystems, finished one-off scripts,
   - **If we skip it:** Extra closure allocations and older stdlib patterns.
   - **Result:** Done across all 7 files in `internal/replay`, `internal/textrun`, and `internal/motion`; `make lint`, `make test-race`, and `make graphics-check` exit `0`.
 
-- [-] `PNT-L14` Delete single-caller `guardSlot` wrapper in `internal/uia` (`internal/uia/com_windows.go:197-215`, lean:yagni, `-14 lines`).
+- - [x] `PNT-L14` Delete single-caller `guardSlot` wrapper in `internal/uia` (`internal/uia/com_windows.go:197-215`, lean:yagni, `-14 lines`).
   - **What this is:** COM callback wrapper passing `(o *comObj, slot int, a1, a2, a3 uintptr)`.
   - **Problem:** Called once (`com_windows.go:215` for `qi`), which ignores `slot` (`_ int`).
   - **Fix:** Use `guard` for `qi` and delete `guardSlot`.
   - **If we skip it:** 14 lines of dead parameter plumbing.
-  - **Result:** Code landed in `internal/uia/com_windows.go`; `GOOS=windows GOARCH=amd64 go vet ./internal/uia/...` exits `0`. Runtime Windows test not run on Linux. **Reconsideration gate:** run `go test -race ./internal/uia` on a Windows runner (`P2-GATE-03`).
+  - **Result:** Done in `internal/uia/com_windows.go`; `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/uia` and Windows `amd64` `-race` (`uia_race.test.exe -test.v -test.count=1`: `buildVtables` exercised in `TestObjForSurvivesConcurrentPublish` and `TestObjForRefusesAfterClose`) exited `0`.
 
 - [x] `PNT-L15` Replace linear `indexIn` scan with map lookup + `slices.Index` in `internal/atspi` (`internal/atspi/publish_put.go:163, 176, 234-246`, speed + lean:reuse, `-12 lines`).
   - **What this is:** Finds a child's index inside its parent's `Children` slice during `childChanges`.
@@ -141,6 +141,6 @@ Phase 3 removes dead packages, unreachable subsystems, finished one-off scripts,
 
 ## Closure gates
 
-- [x] `P3-GATE-01` After deletions and merges, `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` pass with zero broken imports across both Go modules (`go.mod` and `examples/go.mod`) and `scripts/go.mod` (all exited `0`). `PNT-L14` runtime UIA verification stays linked to `P2-GATE-03`.
+- [x] `P3-GATE-01` After deletions and merges, `gofmt`, `make lint`, `make test`, `make test-race`, `make build BUILD_P=4`, and Windows `amd64` `-race` `uia_race.test.exe` pass with zero broken imports across all Go modules (`go.mod`, `examples/go.mod`, `scripts/go.mod`; all exited `0`).
 - [x] `P3-GATE-02` `make docs-check`, `make plans-check`, `make examples-check`, and `make internal-import-check` pass via `make lint` (`ui/README.md`, `documentation/README.md`, `documentation/testing.md`, `documentation/optimizations.md`, `documentation/features-examples.md`, and `plans/README.md` updated; all exited `0`).
 - [x] `P3-GATE-03` `make graphics-check` passes after `PNT-L11`, `PNT-L12`, and `PNT-L13` (exited `0`).

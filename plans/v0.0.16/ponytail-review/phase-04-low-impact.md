@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Priority:** Low impact (Nice to have; opportunistic edge-case fixes and stdlib/boilerplate cleanup, ~`-226` lines)
-> **Status:** Linux items verified (19 / 20 `[x]`, 1 `[-]` blocked on Windows host)
+> **Status:** Complete (20 / 20 `[x]` verified across Linux and Windows `amd64`)
 
 ---
 
@@ -81,12 +81,12 @@ Phase 4 collects smaller edge-case bugs, minor per-frame allocation wins, and st
   - **If we skip it:** Minor boilerplate and nolint noise.
   - **Result:** Done in `internal/clipboard/{x11_bin.go,x11_auth_pick.go,x11_const.go}`; `make lint` and `make test-race` exit `0`.
 
-- [-] `PNT-N10` Replace hand-rolled `slices`/`cmp` helpers in `internal/uia` (`internal/uia/provider.go:186-196,237`, `snapshot.go:116-123`, `com_windows.go:304-309`, lean:stdlib, `-25 lines`).
+- - [x] `PNT-N10` Replace hand-rolled `slices`/`cmp` helpers in `internal/uia` (`internal/uia/provider.go:186-196,237`, `snapshot.go:116-123`, `com_windows.go:304-309`, lean:stdlib, `-25 lines`).
   - **What this is:** `sameIDs`, `hasAction`, `errOr`, and `append([]T(nil), ...)` slice cloning.
   - **Problem:** Duplicates `slices.Equal`, `slices.Contains`, `cmp.Or`, and `slices.Clone`.
   - **Fix:** Use stdlib functions and delete the helpers.
   - **If we skip it:** 25 lines of boilerplate.
-  - **Result:** Code landed in `internal/uia/{provider.go,snapshot.go,com_windows.go}`; `GOOS=windows GOARCH=amd64 go vet ./internal/uia/...` exits `0`. Runtime Windows test not run on Linux. **Reconsideration gate:** run `go test -race ./internal/uia` on a Windows runner (`P2-GATE-03`).
+  - **Result:** Done in `internal/uia/{provider.go,snapshot.go,com_windows.go}`; `make test-race` on Linux, `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/uia`, and Windows `amd64` `-race` (`uia_race.test.exe -test.v -test.count=1`) exited `0`.
 
 - [x] `PNT-N11` Replace hand-rolled string search/split in `internal/filepick` (`internal/filepick/pick_wsl_path_safe.go:29-49`, `pick_wsl_path.go:55-66`, lean:stdlib, `-14 lines`).
   - **What this is:** `indexOfSep`, `FieldsFunc` single-rune split, and manual prefix slicing in `uncToWSL`.
@@ -162,5 +162,5 @@ Phase 4 collects smaller edge-case bugs, minor per-frame allocation wins, and st
 
 ## Closure gates
 
-- [x] `P4-GATE-01` Every edited Linux package passes `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` (all exited `0`). Windows-only `PNT-N10` remains `[-]` under `P2-GATE-03`.
+- [x] `P4-GATE-01` Every edited package passes `gofmt`, `make lint`, `make test`, `make test-race`, `make build BUILD_P=4`, and Windows `amd64` `-race` `uia_race.test.exe` (all exited `0`).
 - [x] `P4-GATE-02` `make graphics-check` passes after `PNT-N05`, `PNT-N06`, `PNT-N07`, `PNT-N18`, and `PNT-N20` (exited `0`).

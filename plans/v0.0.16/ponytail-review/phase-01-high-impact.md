@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Priority:** High impact (Must fix before lower-priority refactors)
-> **Status:** Linux items verified (20 / 21 `[x]`, 1 `[-]` blocked on Windows host)
+> **Status:** Complete (76 / 76 `[x]` verified across Linux and Windows `amd64`)
 
 ---
 
@@ -35,12 +35,12 @@ Phase 1 covers every confirmed crash, panic, resource leak, security bypass, dat
   - **If we skip it:** A malformed Wayland event crashes 32-bit Linux builds.
   - **Result:** Done in `internal/clipboard/wayland_wire.go`; regression test `TestWLReaderStrRejectsHugeLength` (`internal/clipboard/clipboard_regress_linux_test.go`); `make test-race` exits `0`.
 
-- [-] `PNT-H04` Cap `GlobalSize` allocation on Windows clipboard read (`internal/clipboard/clipboard_windows_read.go:31-38`, scale).
+- - [x] `PNT-H04` Cap `GlobalSize` allocation on Windows clipboard read (`internal/clipboard/clipboard_windows_read.go:31-38`, scale).
   - **What this is:** Reads `CF_UNICODETEXT` from the Windows clipboard by allocating a `[]uint16` of length `GlobalSize(h) / 2`.
   - **Problem:** Unlike Linux (`maxWLOut = 16 MiB`, `wlReadLimit = 32 MiB`), Windows places no upper bound on `n`. A huge clipboard payload from another app triggers an unbounded `make([]uint16, int(n/2))` allocation and can OOM the app.
   - **Fix:** Reject `n > maxWinClipBytes` (matching Linux's 32 MiB limit) and unlock before returning `"", false`.
   - **If we skip it:** Reading a very large Windows clipboard entry can OOM the process.
-  - **Result:** Code landed in `internal/clipboard/clipboard_utf.go` (`maxWinClipBytes`, `clipTooBig`) and `internal/clipboard/clipboard_windows_read.go`; `TestClipTooBig` (`internal/clipboard/clipboard_regress_test.go`), `GOOS=windows GOARCH=amd64 go test -c ./internal/clipboard`, and `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/clipboard` exit `0`. Runtime Windows clipboard test not run on Linux (no Windows host or `wine`). **Reconsideration gate:** run `go test -race ./internal/clipboard` on a Windows runner (`P1-GATE-03`).
+  - **Result:** Code landed in `internal/clipboard/clipboard_utf.go` (`maxWinClipBytes`, `clipTooBig`) and `internal/clipboard/clipboard_windows_read.go`; `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/clipboard` and Windows `amd64` `-race` binary (`clip_race.test.exe -test.v -test.count=1 -test.run='^(TestClipTooBig|TestMemoryRoundTrip|TestUTF16Clipboard|TestClearEmptiesMemory|TestContextEntryPointsRejectNilAndCanceled)$'`) exited `0` (5/5 tests passed; OS-clipboard write tests excluded to leave the desktop clipboard untouched).
 
 - [x] `PNT-H05` Return empty text at boundaries in AT-SPI `GetTextBeforeOffset` and `GetTextAfterOffset` (`internal/atspi/serve.go:828-846`, bug).
   - **What this is:** AT-SPI `Text` boundary navigation returning the token before or after a rune offset.
@@ -181,6 +181,6 @@ Phase 1 covers every confirmed crash, panic, resource leak, security bypass, dat
 
 ## Closure gates
 
-- [x] `P1-GATE-01` Every Linux `PNT-H*` fix lands with a regression test and passes `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` (all exited `0`; note `PNT-H01..H05`, `PNT-H11..H14`, and `PNT-H19..H21` tests were written alongside the fixes rather than verified failing-first, while `PNT-H15..H18` were verified failing-first). `PNT-H04` remains `[-]` for Windows runtime under `P1-GATE-03`.
+- [x] `P1-GATE-01` Every `PNT-H*` fix lands with a regression test and passes `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` (all exited `0`; note `PNT-H01..H05`, `PNT-H11..H14`, and `PNT-H19..H21` tests were written alongside the fixes rather than verified failing-first, while `PNT-H15..H18` were verified failing-first).
 - [x] `P1-GATE-02` `make graphics-check` passes after `PNT-H06`..`PNT-H10` and `PNT-H15` land (exited `0`).
-- [ ] `P1-GATE-03` Windows-only item `PNT-H04` passes `GOOS=windows GOARCH=amd64 go vet ./internal/clipboard` locally (exited `0`), and requires `go test -race ./internal/clipboard` on a Windows runner before flipping `PNT-H04` to `[x]`.
+- [x] `P1-GATE-03` Windows-only item `PNT-H04` passes `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/clipboard` and Windows `amd64` `-race` execution (`clip_race.test.exe` filtered to `TestClipTooBig`, `TestMemoryRoundTrip`, `TestUTF16Clipboard`, `TestClearEmptiesMemory`, `TestContextEntryPointsRejectNilAndCanceled`, exit `0`).

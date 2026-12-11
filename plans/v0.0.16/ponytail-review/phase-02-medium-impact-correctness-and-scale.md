@@ -2,7 +2,7 @@
 
 > **Parent:** [README.md](README.md)
 > **Priority:** Medium impact (Should fix after Phase 1)
-> **Status:** Linux items verified (17 / 18 `[x]`, 1 `[-]` blocked on Windows host)
+> **Status:** Complete (18 / 18 `[x]` verified across Linux and Windows `amd64`)
 
 ---
 
@@ -28,12 +28,12 @@ Phase 2 covers concurrency hazards under contention, unbounded in-memory queues 
   - **If we skip it:** A transient disconnect during an incoming D-Bus call can tear down the newly reconnected bus.
   - **Result:** Done in `internal/atspi/live_linux.go` (`send` calls `disconnect(conn, ...)` directly and dead `connSnapshot()` was removed); `go test -race -count=1 ./internal/atspi/...` and `make test-race` exit `0`.
 
-- [-] `PNT-M03` Bound `h.pending.Props` in Windows UIA `Host.queue` (`internal/uia/host_windows.go:224-241`, scale).
+- - [x] `PNT-M03` Bound `h.pending.Props` in Windows UIA `Host.queue` (`internal/uia/host_windows.go:224-241`, scale).
   - **What this is:** Coalesces accessibility `Change` updates for `eventLoop` to raise on UIA.
   - **Problem:** `h.pending.Props = append(h.pending.Props, ch.Props...)` grows without bound if `eventLoop` blocks in a slow COM call while `Publish` runs every frame, even though `raise()` (`host_windows.go:266`) discards all `Props` once `h.pending.Structure || len(h.pending.Props) > maxPropEvents` (64).
   - **Fix:** Once `h.pending.Structure` is true or `len(h.pending.Props) > maxPropEvents`, set `h.pending.Structure = true` and `h.pending.Props = nil` instead of appending.
   - **If we skip it:** A stalled screen reader or UIA client causes unbounded memory growth in `h.pending.Props`.
-  - **Result:** Code landed in `internal/uia/host_windows.go` and regression test `TestQueueCollapsesPropsPastLimit` added in `internal/uia/host_race_windows_test.go`; `GOOS=windows GOARCH=amd64 go test -c ./internal/uia`, `GOOS=windows GOARCH=arm64 go test -c ./internal/uia`, and `go vet` for both Windows arches exit `0`. Runtime Windows test not run on Linux (no Windows host or `wine`). **Reconsideration gate:** run `go test -race ./internal/uia` on a Windows runner (`P2-GATE-03`).
+  - **Result:** Done in `internal/uia/host_windows.go` with regression test `TestQueueCollapsesPropsPastLimit` (`internal/uia/host_race_windows_test.go`); `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/uia` and Windows `amd64` `-race` (`uia_race.test.exe -test.v -test.count=1`) exited `0` (21/21 headless tests passed; `TestLiveEventDelivery` skipped without `OWNFRAME_UIA_LIVE=1`).
 
 - [x] `PNT-M04` Bound `wlSession.offers` on long-lived Wayland clipboard ownership (`internal/clipboard/wayland_datacontrol.go:205-227`, scale).
   - **What this is:** `wlSession.serve()` stays connected as long as this process owns the Wayland clipboard.
@@ -156,6 +156,6 @@ Phase 2 covers concurrency hazards under contention, unbounded in-memory queues 
 
 ## Closure gates
 
-- [x] `P2-GATE-01` All 17 Linux items land with unit/race tests and pass `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` (all exited `0`). Windows-only `PNT-M03` remains `[-]` under `P2-GATE-03`.
+- [x] `P2-GATE-01` All 18 items land with unit/race tests and pass `gofmt`, `make lint`, `make test`, `make test-race`, and `make build BUILD_P=4` (all exited `0`).
 - [x] `P2-GATE-02` `make graphics-check` passes after `PNT-M10`, `PNT-M12`, `PNT-M14`, `PNT-M15`, and `PNT-M16` (exited `0`).
-- [ ] `P2-GATE-03` Windows-only item `PNT-M03` passes `GOOS=windows GOARCH=amd64 go vet ./internal/uia` locally (exited `0`), and requires `go test -race ./internal/uia` on a Windows runner before flipping `PNT-M03` to `[x]`.
+- [x] `P2-GATE-03` Windows-only item `PNT-M03` passes `GOOS=windows GOARCH=amd64|arm64 go vet ./internal/uia` and Windows `amd64` `-race` execution (`uia_race.test.exe -test.v -test.count=1`: 21/21 headless tests passed, `TestLiveEventDelivery` skipped without `OWNFRAME_UIA_LIVE=1`, exit `0`).

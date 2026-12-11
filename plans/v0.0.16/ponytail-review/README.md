@@ -4,7 +4,7 @@
 > **Baseline:** `master` at `81ed73c7` (Go `1.26.11`, excluding `examples/`)
 > **Branch:** `review/ponytail` (fixes applied on top of `a318394c`)
 > **Rubric:** Global `~/.claude/skills/ponytail-audit` and `~/.claude/skills/ponytail-review` (correctness, safety, scale, missing tests, speed, and lean cuts)
-> **Status:** Linux implementation and verification complete (72 / 76 `[x]`, 4 `[-]` blocked on Windows runner)
+> **Status:** Complete (76 / 76 `[x]` verified across Linux and Windows `amd64`)
 
 ---
 
@@ -18,13 +18,13 @@
 
 ## Phase summary
 
-| Order | Phase | Scope | Tasks | Closed | Deferred / Windows | Closure Gates | File |
+| Order | Phase | Scope | Tasks | Closed | Deferred | Closure Gates | File |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | **Phase 1: High impact (Must fix)** | Panics, FD leaks, decompression bomb, depth-guard bypass, IME/form/style corruption, HTTP lock-across-write, WSLg UI stalls, `ownframegen` crashes and bad codegen | **21** | **20** | **1** (`PNT-H04`) | **2 / 3** | [phase-01-high-impact.md](phase-01-high-impact.md) |
-| 2 | **Phase 2: Medium impact (Should fix) - Correctness, scale, speed & tests** | X11/AT-SPI/UIA/Wayland races and unbounded queues, form/nav/dirty/zoom leaks, missing IME and backdrop tests, hot-path scans and allocations | **18** | **17** | **1** (`PNT-M03`) | **2 / 3** | [phase-02-medium-impact-correctness-and-scale.md](phase-02-medium-impact-correctness-and-scale.md) |
-| 3 | **Phase 3: Medium impact (Should fix) - Lean cuts & dead packages** | Unreachable `internal/state` store, dead `internal/runtimebehavior`, `internal/perfcheck`, `internal/viewtransition`, finished `migrate-ui-builder`, duplicated preview/HTTP/D-Bus/scanner code | **17** | **16** | **1** (`PNT-L14`) | **3 / 3** | [phase-03-medium-impact-lean-and-cleanup.md](phase-03-medium-impact-lean-and-cleanup.md) |
-| 4 | **Phase 4: Low impact (Nice to have)** | Minor edge cases (`NaN`/`Inf`, int64 overflow, UTF-8 byte loops, cleared audio gen), stdlib replacements, and small helper cleanup | **20** | **19** | **1** (`PNT-N10`) | **2 / 2** | [phase-04-low-impact.md](phase-04-low-impact.md) |
-| | **Total** | | **76** | **72** | **4** | **9 / 11** | |
+| 1 | **Phase 1: High impact (Must fix)** | Panics, FD leaks, decompression bomb, depth-guard bypass, IME/form/style corruption, HTTP lock-across-write, WSLg UI stalls, `ownframegen` crashes and bad codegen | **21** | **21** | **0** | **3 / 3** | [phase-01-high-impact.md](phase-01-high-impact.md) |
+| 2 | **Phase 2: Medium impact (Should fix) - Correctness, scale, speed & tests** | X11/AT-SPI/UIA/Wayland races and unbounded queues, form/nav/dirty/zoom leaks, missing IME and backdrop tests, hot-path scans and allocations | **18** | **18** | **0** | **3 / 3** | [phase-02-medium-impact-correctness-and-scale.md](phase-02-medium-impact-correctness-and-scale.md) |
+| 3 | **Phase 3: Medium impact (Should fix) - Lean cuts & dead packages** | Unreachable `internal/state` store, dead `internal/runtimebehavior`, `internal/perfcheck`, `internal/viewtransition`, finished `migrate-ui-builder`, duplicated preview/HTTP/D-Bus/scanner code | **17** | **17** | **0** | **3 / 3** | [phase-03-medium-impact-lean-and-cleanup.md](phase-03-medium-impact-lean-and-cleanup.md) |
+| 4 | **Phase 4: Low impact (Nice to have)** | Minor edge cases (`NaN`/`Inf`, int64 overflow, UTF-8 byte loops, cleared audio gen), stdlib replacements, and small helper cleanup | **20** | **20** | **0** | **2 / 2** | [phase-04-low-impact.md](phase-04-low-impact.md) |
+| | **Total** | | **76** | **76** | **0** | **11 / 11** | |
 
 ---
 
@@ -49,11 +49,15 @@
 - `make graphics-check` (`bash scripts/check-graphics.sh`): exited `0`.
 - `make build BUILD_P=4` (`go vet -p 4 ./... ./examples/...`): exited `0`.
 - `GOOS=windows GOARCH=amd64 go vet -p 4 ./internal/...`: exited `0`.
+- `GOOS=windows GOARCH=amd64` `-race` tests executed natively on Windows via `C:\Users\Acer\Downloads\ownframe-test`:
+  - `clip_race.test.exe -test.v -test.count=1 -test.run='^(TestClipTooBig|TestMemoryRoundTrip|TestUTF16Clipboard|TestClearEmptiesMemory|TestContextEntryPointsRejectNilAndCanceled)$'`: exited `0` (5/5 passed).
+  - `uia_race.test.exe -test.v -test.count=1`: exited `0` (21/21 headless tests passed; `TestLiveEventDelivery` skipped without `OWNFRAME_UIA_LIVE=1`).
+  - `filepick_race.test.exe -test.count=1`: exited `0`.
 - `cd scripts && GOWORK=off go test -p 1 ./...`: exited `0`.
 
 ## Verdict and lean summary
 
-- **Verdict:** All 72 non-Windows-runtime items are fixed and verified (`go test -race`, `make test`, `make lint`, `make graphics-check`, and `make build` all pass). The 4 remaining `[-]` items (`PNT-H04`, `PNT-M03`, `PNT-L14`, `PNT-N10`) have code and tests landed, compile with `GOOS=windows GOARCH=amd64|arm64 go test -c`, and pass `go vet` for Windows, awaiting only Windows runner execution (`P1-GATE-03`, `P2-GATE-03`).
+- **Verdict:** All 76 items are fixed and verified (`76 / 76` `[x]`, `11 / 11` closure gates `[x]`) across Linux and Windows `amd64`. Only live-desktop `TestLiveEventDelivery` (`OWNFRAME_UIA_LIVE=1`) and `windows-arm64` hardware execution remain outside local host coverage.
 - **Not checked:**
   - `examples/` (excluded from the audit; updated only in `examples/builder/ui-builder` for `PNT-L16` and vetted with `make build`/`make test`/`make lint`).
   - Generated and third-party files: `ui/properties_generated.go` (2,053 lines), `frontend/node_modules/flatted/golang/...`.

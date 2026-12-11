@@ -46,7 +46,7 @@ This ledger does not award a perfect rating. Dependency pins are checked against
 | Path | Status | Purpose |
 |---|---|---|
 | [plans/README.md](README.md) | **Active** | Authoritative maintenance ledger checked by `make plans-check` |
-| [plans/v0.0.16/ponytail-review/](v0.0.16/ponytail-review/README.md) | **In progress (Windows gates open)** | Phase-wise global ponytail Go code review (excluding `examples/`): 72 / 76 `[x]` verified on Linux, 4 `[-]` awaiting Windows runner |
+| [plans/v0.0.16/ponytail-review/](v0.0.16/ponytail-review/README.md) | **Complete** | Phase-wise global ponytail Go code review (excluding `examples/`): 76 / 76 `[x]` verified across Linux and Windows `amd64` |
 | [plans/v0.0.13/gpu-batched-coverage/](v0.0.13/gpu-batched-coverage/README.md) | **Active** | Phase-wise checklist for the ops the batcher still does not take: text, grid lines, images and paths, groups, fallback shapes, and box-shadow, gradients and clip-path |
 | [plans/v0.0.13/gpu-batched-replay/](v0.0.13/gpu-batched-replay/README.md) | **Active** | Phase-wise checklist, algorithms, and Kage SDF batcher plan for `internal/replay` and `internal/window` |
 | [plans/v0.0.8/excel-example/](v0.0.8/excel-example/README.md) | **Active** | Phase-wise checklist and color schemas for `examples/builder/excel` |
