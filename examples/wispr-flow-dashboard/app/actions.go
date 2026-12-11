@@ -39,7 +39,7 @@ func (a *App) onClick(_ context.Context, box ownframe.Box) error {
 	case "get-app-close":
 		a.view.GetApp = false
 	case "get-app-store":
-		ownframe.Write("https://wisprflow.ai/download")
+		_ = ownframe.Write("https://wisprflow.ai/download")
 		a.view.GetApp = false
 		a.view.Note = "Download link copied"
 	case "streak-prev":
@@ -47,7 +47,7 @@ func (a *App) onClick(_ context.Context, box ownframe.Box) error {
 	case "streak-next":
 		a.shiftStreak(-1)
 	case "share":
-		ownframe.Write(shareText)
+		_ = ownframe.Write(shareText)
 		a.view.Note = "Share link copied"
 	case "download":
 		a.view.Note = "Download link sent to your phone"

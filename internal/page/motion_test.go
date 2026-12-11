@@ -574,7 +574,7 @@ func TestLayoutTierOverridesAreAccepted(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			err = applyLayoutRequest(p, context.Background(), motion.LayoutRequest{
+			err = applyLayoutRequest(context.Background(), p, motion.LayoutRequest{
 				ElementID: "target",
 				Overrides: []motion.LayoutOverride{{Property: test.property, Value: test.value}},
 			})
@@ -813,7 +813,7 @@ func TestPerspectiveRestampMatchesAFreshLayoutAtTheMidpoint(t *testing.T) {
 	p := newPerspectiveCameraPage(t, true)
 	pointsPerPixel := p.Display().PointsPerPixel
 
-	applyRestamp(p, context.Background(), []motion.Request{{
+	applyRestamp(context.Background(), p, []motion.Request{{
 		ElementID:      "stage",
 		Perspective:    750 * pointsPerPixel,
 		HasPerspective: true,
@@ -1302,7 +1302,7 @@ func TestFailingRestampKeepsThePreviousDisplay(t *testing.T) {
 
 	// The engine rejects the unterminated list, so the page must keep drawing
 	// the display it already had.
-	applyRestamp(p, context.Background(), []motion.Request{{
+	applyRestamp(context.Background(), p, []motion.Request{{
 		ElementID: "target",
 		Transform: "rotateY(45deg",
 	}})
@@ -1328,7 +1328,7 @@ func TestRestampNamesAMissingElementWithoutChangingThePage(t *testing.T) {
 	p := newRestampPage(t, true)
 	before := p.Display()
 
-	applyRestamp(p, context.Background(), []motion.Request{{
+	applyRestamp(context.Background(), p, []motion.Request{{
 		ElementID: "missing",
 		Transform: "rotateY(45deg)",
 	}})

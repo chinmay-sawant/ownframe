@@ -304,14 +304,14 @@ func TestFormSyncBodyMemoSkipsCleanHash(t *testing.T) {
 			memo.source, memo.hash, beforeBody, form.HashSource(beforeBody))
 	}
 
-	calls := syncHashCalls.Load()
+	calls := p.syncCalls.hashes.Load()
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatal(err)
 	}
 	// The body hash is reused from the memo; the one remaining call hashes
 	// the freshly built control rewrite output, a different string on every
 	// redraw that the body memo cannot cover.
-	if d := syncHashCalls.Load() - calls; d != 1 {
+	if d := p.syncCalls.hashes.Load() - calls; d != 1 {
 		t.Fatalf("clean focused redraw hashed %d times, want 1 (the rewrite output)", d)
 	}
 	if p.source != beforeSource || p.lastSyncBody != beforeBody {
@@ -370,10 +370,10 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h0 := syncHashCalls.Load()
+	h0 := p.syncCalls.hashes.Load()
 	f0 := form.Telemetry()
 	e0 := draw.EmojiStats()
-	r0 := rewriteButtonCalls.Load()
+	r0 := p.syncCalls.buttonRewrites.Load()
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +381,7 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 	if before == "" {
 		t.Fatal("empty source after redraw")
 	}
-	if d := syncHashCalls.Load() - h0; d != 1 {
+	if d := p.syncCalls.hashes.Load() - h0; d != 1 {
 		t.Fatalf("changed frame hashes = %d, want 1", d)
 	}
 	if f1 := form.Telemetry(); f1.Probes != f0.Probes+1 || f1.Scans != f0.Scans+1 ||
@@ -391,15 +391,15 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 	if e1 := draw.EmojiStats(); e1.Probes != e0.Probes+1 || e1.Hits != e0.Hits {
 		t.Fatalf("changed frame emoji miscounted: %+v -> %+v", e0, e1)
 	}
-	if r1 := rewriteButtonCalls.Load(); r1 != r0 {
+	if r1 := p.syncCalls.buttonRewrites.Load(); r1 != r0 {
 		t.Fatalf("button rewrite ran on input-free body: %d -> %d", r0, r1)
 	}
 
 	markFormDirty(p)
-	h1 := syncHashCalls.Load()
+	h1 := p.syncCalls.hashes.Load()
 	f1 := form.Telemetry()
 	e1 := draw.EmojiStats()
-	r1 := rewriteButtonCalls.Load()
+	r1 := p.syncCalls.buttonRewrites.Load()
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -409,7 +409,7 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 	// A dirty frame on a source with no template actions reuses
 	// nav.Current as the body, so the memoized hash still applies and no
 	// fold runs. The memo is keyed by body bytes, not by the dirty flag.
-	if d := syncHashCalls.Load() - h1; d != 0 {
+	if d := p.syncCalls.hashes.Load() - h1; d != 0 {
 		t.Fatalf("dirty frame hashed an unchanged body %d times, want 0", d)
 	}
 	if f2 := form.Telemetry(); f2 != f1 {
@@ -418,21 +418,21 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 	if e2 := draw.EmojiStats(); e2.Probes != e1.Probes || e2.Hits != e1.Hits+1 {
 		t.Fatalf("dirty redraw emoji not gated: %+v -> %+v", e1, e2)
 	}
-	if r2 := rewriteButtonCalls.Load(); r2 != r1 {
+	if r2 := p.syncCalls.buttonRewrites.Load(); r2 != r1 {
 		t.Fatalf("button rewrite ran on input-free body: %d -> %d", r1, r2)
 	}
 
-	h2 := syncHashCalls.Load()
+	h2 := p.syncCalls.hashes.Load()
 	f2 := form.Telemetry()
 	e2 := draw.EmojiStats()
-	r2 := rewriteButtonCalls.Load()
+	r2 := p.syncCalls.buttonRewrites.Load()
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if p.source != before {
 		t.Fatalf("clean redraw changed output:\n%s", p.source)
 	}
-	if d := syncHashCalls.Load() - h2; d != 0 {
+	if d := p.syncCalls.hashes.Load() - h2; d != 0 {
 		t.Fatalf("clean frame hashes = %d, want 0", d)
 	}
 	if f3 := form.Telemetry(); f3 != f2 {
@@ -441,7 +441,7 @@ func TestFormHashOncePerChangedFrame(t *testing.T) {
 	if e3 := draw.EmojiStats(); e3 != e2 {
 		t.Fatalf("clean redraw ran emoji: %+v -> %+v", e2, e3)
 	}
-	if r3 := rewriteButtonCalls.Load(); r3 != r2 {
+	if r3 := p.syncCalls.buttonRewrites.Load(); r3 != r2 {
 		t.Fatalf("button rewrite ran on clean frame: %d -> %d", r2, r3)
 	}
 }
@@ -1023,7 +1023,7 @@ func TestFormSyncSkipsUnchanged(t *testing.T) {
 		t.Fatalf("repeat redraw changed output:\n%s", p.source)
 	}
 
-	f0, e0, r0 := form.Telemetry(), draw.EmojiStats(), rewriteButtonCalls.Load()
+	f0, e0, r0 := form.Telemetry(), draw.EmojiStats(), p.syncCalls.buttonRewrites.Load()
 	RequestFocus(p, "ghost")
 	if err := p.Redraw(ctx); err != nil {
 		t.Fatal(err)
@@ -1037,7 +1037,7 @@ func TestFormSyncSkipsUnchanged(t *testing.T) {
 	if e1 := draw.EmojiStats(); e1.Probes != e0.Probes || e1.Hits != e0.Hits+1 {
 		t.Fatalf("emoji probe not gated: %+v -> %+v", e0, e1)
 	}
-	if r1 := rewriteButtonCalls.Load(); r1 != r0 {
+	if r1 := p.syncCalls.buttonRewrites.Load(); r1 != r0 {
 		t.Fatalf("button rewrite ran on span-free body: %d -> %d", r0, r1)
 	}
 }

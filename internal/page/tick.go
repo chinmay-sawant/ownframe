@@ -101,7 +101,7 @@ func (p *Page) Tick(ctx context.Context) error {
 		p.mu.Unlock()
 	}
 
-	return runTick(p, ctx, fn, hooks)
+	return runTick(ctx, p, fn, hooks)
 }
 
 // runTick runs the CSS layout pass, steps the paint driver, runs fn, then the
@@ -111,20 +111,20 @@ func (p *Page) Tick(ctx context.Context) error {
 // diff never covers an animation change. A no-op leaves FrameDirty unset so
 // idle park can sleep. The 3D re-projection runs last, so it cannot invalidate
 // the callback's snapshot.
-func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks []tickHook) error {
+func runTick(ctx context.Context, p *Page, fn func(context.Context) error, hooks []tickHook) error {
 	gen := p.Generation()
-	stepMotion(p, ctx)
+	stepMotion(ctx, p)
 	for _, h := range hooks {
 		h.fn(ctx)
 	}
 	if fn == nil {
-		err := caretBlink(p, ctx)
+		err := caretBlink(ctx, p)
 		flagTickDirty(p, gen)
 		if err != nil {
 			return err
 		}
 
-		return restampTick(p, ctx, gen, hooks)
+		return restampTick(ctx, p, gen, hooks)
 	}
 
 	p.tickMutated.Store(false)
@@ -142,12 +142,12 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 		return err
 	}
 
-	blinkErr := caretBlink(p, ctx)
+	blinkErr := caretBlink(ctx, p)
 
 	mutated := p.tickMutated.Load() || p.Generation() != gen || p.dirty.Full || len(p.dirty.Rects) > 0 || p.tickSnap != nil
 	if !mutated {
 		if p.restampRedraw {
-			return restampTick(p, ctx, gen, hooks)
+			return restampTick(ctx, p, gen, hooks)
 		}
 
 		return blinkErr
@@ -166,7 +166,7 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 		return blinkErr
 	}
 
-	return restampTick(p, ctx, gen, hooks)
+	return restampTick(ctx, p, gen, hooks)
 }
 
 // restampTick applies the 3D re-projection requests of the sample stepMotion
@@ -180,8 +180,8 @@ func runTick(p *Page, ctx context.Context, fn func(context.Context) error, hooks
 // the declared page for one frame. A hook must therefore tolerate a second call
 // in the same tick; the spring set does, because a repeated step has no elapsed
 // time to advance.
-func restampTick(p *Page, ctx context.Context, gen uint64, hooks []tickHook) error {
-	restampMotion(p, ctx)
+func restampTick(ctx context.Context, p *Page, gen uint64, hooks []tickHook) error {
+	restampMotion(ctx, p)
 	if p.restampRedraw {
 		// The debt stays set through the redraw: the bind that queued it
 		// already turned retainState on, so the frame key alone would call

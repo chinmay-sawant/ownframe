@@ -27,7 +27,7 @@ var extraNotes = map[string]string{
 // dispatchExtra runs page controls that do not switch pages or tabs.
 func (a *App) dispatchExtra(action string) {
 	if action == "inv-copy" {
-		ownframe.Write(inviteURL)
+		_ = ownframe.Write(inviteURL)
 		a.view.Note = "Invite link copied"
 
 		return

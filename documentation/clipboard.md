@@ -4,7 +4,7 @@ On Wayland, paste first tries a built-in pure-Go client for `ext_data_control_v1
 
 `clipboard.Write` stores the text in memory when `UseMemory(true)` has turned memory-only mode on, and tries the OS clipboard otherwise without touching the memory copy. With memory-only mode off, `clipboard.Read` returns the OS clipboard text, or `""` plus `ErrUnavailable` when that read fails; it never falls back to an older `Write`.
 
-The window still calls `Write` and `Read` for the text chords. `Read` returns `(string, error)`; paste callers skip on error and tests fail on it. No Go module was added. On Wayland, `Write`, `Read`, and `Clear` first use the built-in data-control client. If the compositor lacks the protocol or the socket cannot be reached, they run `wl-copy` and `wl-paste` when those binaries are on PATH. If they are missing and `DISPLAY` is set, Linux uses the X11 `CLIPBOARD` path instead. The package does not start `xclip`, `pbcopy`, or PowerShell.
+The window still calls `Write` and `Read` for the text chords. Both return an error: `Write` reports `ErrUnavailable` when the OS clipboard cannot store the text, and `Read` returns `(string, error)`. The window skips on error for paste and copy so a missing backend never ends the frame loop; tests fail on it. No Go module was added. On Wayland, `Write`, `Read`, and `Clear` first use the built-in data-control client. If the compositor lacks the protocol or the socket cannot be reached, they run `wl-copy` and `wl-paste` when those binaries are on PATH. If they are missing and `DISPLAY` is set, Linux uses the X11 `CLIPBOARD` path instead. The package does not start `xclip`, `pbcopy`, or PowerShell.
 
 | Target | Files | What `Write` and `Read` call |
 |--------|-------|------------------------------|

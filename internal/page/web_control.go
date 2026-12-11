@@ -107,15 +107,15 @@ func (p *Page) ApplyWebText(ctx context.Context, id, value string) error {
 
 	switch {
 	case c.Tag == "select":
-		return applyWebSelect(p, ctx, c, value)
+		return applyWebSelect(ctx, p, c, value)
 	case c.Type == "checkbox", c.Type == "radio":
 		return nil
 	default:
-		return applyWebField(p, ctx, id, value)
+		return applyWebField(ctx, p, id, value)
 	}
 }
 
-func applyWebSelect(p *Page, ctx context.Context, c Control, value string) error {
+func applyWebSelect(ctx context.Context, p *Page, c Control, value string) error {
 	if c.Value == value {
 		return nil
 	}
@@ -124,23 +124,23 @@ func applyWebSelect(p *Page, ctx context.Context, c Control, value string) error
 		return err
 	}
 
-	if err := beforeEdit(p, ctx, c.ID); err != nil {
+	if err := beforeEdit(ctx, p, c.ID); err != nil {
 		return err
 	}
 
 	p.SetFormValue(c.ID, value)
 
-	return finishWebEdit(p, ctx, c.ID)
+	return finishWebEdit(ctx, p, c.ID)
 }
 
-func applyWebField(p *Page, ctx context.Context, id, value string) error {
+func applyWebField(ctx context.Context, p *Page, id, value string) error {
 	if err := p.Focus(ctx, id); err != nil {
 		return err
 	}
 
 	end := form.RuneLen(value)
 
-	return editField(p, ctx, nil, func(c Control, _, _ int) (Control, int, int, bool) {
+	return editField(ctx, p, nil, func(c Control, _, _ int) (Control, int, int, bool) {
 		changed := c.Value != value
 		if changed {
 			c.Value = value
@@ -174,23 +174,23 @@ func (p *Page) ApplyWebChecked(ctx context.Context, id string, checked bool) err
 		return nil
 	}
 
-	if err := beforeEdit(p, ctx, id); err != nil {
+	if err := beforeEdit(ctx, p, id); err != nil {
 		return err
 	}
 
 	p.SetFormChecked(id, checked)
 
-	return finishWebEdit(p, ctx, id)
+	return finishWebEdit(ctx, p, id)
 }
 
 // finishWebEdit writes the control just stored back into its bound field,
 // fires Change, and redraws. A Change error skips the redraw.
-func finishWebEdit(p *Page, ctx context.Context, id string) error {
+func finishWebEdit(ctx context.Context, p *Page, id string) error {
 	if c, ok := control(p, id); ok {
 		bindWrite(p, c)
 	}
 
-	if err := change(p, ctx, id); err != nil {
+	if err := change(ctx, p, id); err != nil {
 		return err
 	}
 

@@ -9,6 +9,7 @@ import (
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
+	"github.com/chinmay-sawant/ownframe/internal/page/source"
 	"github.com/chinmay-sawant/ownframe/internal/render"
 )
 
@@ -69,12 +70,15 @@ type Config struct {
 	DisableKeyZoom bool
 	// DeepLinkSchemes lists URL schemes accepted by DispatchDeepLink.
 	DeepLinkSchemes []string
-	Width           int
-	Height          int
-	MinWidth        int
-	MinHeight       int
-	MaxWidth        int
-	MaxHeight       int
+	// files reads the template and theme files. It is unexported, so only
+	// tests in this package set it; nil reads the operating system.
+	files     source.Reader
+	Width     int
+	Height    int
+	MinWidth  int
+	MinHeight int
+	MaxWidth  int
+	MaxHeight int
 }
 
 // renderState is the input, theme, and image state Redraw and PNG share.

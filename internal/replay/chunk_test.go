@@ -356,9 +356,9 @@ func TestPlanReusesAcrossIdenticalRepaints(t *testing.T) {
 	var r Renderer
 	defer r.Close()
 
-	g0, c0 := groupPlanBuildCount(), chunkPlanBuildCount()
+	g0, c0 := r.plans.groupBuilds.Load(), r.plans.chunkBuilds.Load()
 	p1 := r.tilePlanFor(d)
-	g1, c1 := groupPlanBuildCount(), chunkPlanBuildCount()
+	g1, c1 := r.plans.groupBuilds.Load(), r.plans.chunkBuilds.Load()
 
 	if p1 == nil {
 		t.Fatal("first tile plan is nil")
@@ -369,7 +369,7 @@ func TestPlanReusesAcrossIdenticalRepaints(t *testing.T) {
 	}
 
 	p2 := r.tilePlanFor(d)
-	g2, c2 := groupPlanBuildCount(), chunkPlanBuildCount()
+	g2, c2 := r.plans.groupBuilds.Load(), r.plans.chunkBuilds.Load()
 
 	if p2 != p1 {
 		t.Fatal("identical repaint did not reuse the plan pointer")
@@ -398,9 +398,9 @@ func TestPlanRebuildsOnSpliceGeneration(t *testing.T) {
 	d.Ops = append(d.Ops, layout.DisplayOp{Kind: layout.DisplayOpFillRect, X: 5, Y: 5, W: 10, H: 10})
 	d.Order = append(d.Order, base)
 
-	g0, c0 := groupPlanBuildCount(), chunkPlanBuildCount()
+	g0, c0 := r.plans.groupBuilds.Load(), r.plans.chunkBuilds.Load()
 	p2 := r.tilePlanFor(d)
-	g1, c1 := groupPlanBuildCount(), chunkPlanBuildCount()
+	g1, c1 := r.plans.groupBuilds.Load(), r.plans.chunkBuilds.Load()
 
 	if p2 == p1 {
 		t.Fatal("spliced display reused the stale plan")
@@ -853,12 +853,12 @@ func TestTilePlanRefreshesWhenOpMovesAcrossTileBoundary(t *testing.T) {
 
 	// Move op across the 256 px tile boundary in place (same displayFingerprint).
 	d.Ops[0].X = 300
-	buildsBefore := chunkPlanBuildCount()
+	buildsBefore := r.plans.chunkBuilds.Load()
 	p2 := r.tilePlanFor(d)
 	if p2 != p1 {
 		t.Fatal("in-place move replaced plan pointer instead of refreshing tiles")
 	}
-	if chunkPlanBuildCount() != buildsBefore {
+	if r.plans.chunkBuilds.Load() != buildsBefore {
 		t.Fatal("in-place move rebuilt the whole chunk plan")
 	}
 	seen = make([]int, len(p2.items))

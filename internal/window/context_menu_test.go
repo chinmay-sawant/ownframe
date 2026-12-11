@@ -120,7 +120,7 @@ func (f *menuForScreen) MenuAction(_ context.Context, id string) error {
 
 func TestMenuPasteFromRow(t *testing.T) {
 	clipboard.UseMemory(true)
-	clipboard.Write("hello\n")
+	_ = clipboard.Write("hello\n")
 
 	app := &menuScreen{fakeScreen: &fakeScreen{width: 300, height: 300}, items: []host.MenuItem{
 		{ID: "cut", Label: "Cut", Enabled: false},
@@ -154,7 +154,7 @@ func TestMenuPasteFromRow(t *testing.T) {
 
 func TestClipboardShortcutKeepsMultilineText(t *testing.T) {
 	clipboard.UseMemory(true)
-	clipboard.Write("first\nsecond\n")
+	_ = clipboard.Write("first\nsecond\n")
 	app := &menuScreen{fakeScreen: &fakeScreen{}}
 	s := &shell{app: app, ctx: context.Background()}
 	if err := s.applyChord(chordPaste); err != nil {

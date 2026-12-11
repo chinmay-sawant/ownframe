@@ -47,7 +47,7 @@ var (
 // sourceHTML returns the template source and the FileInfo of the file it
 // came from, when there is one. Setting HTML and File together is an error.
 func sourceHTML(cfg Config) (string, os.FileInfo, error) {
-	return source.Load(srcFiles, source.Text{
+	return source.Load(cfg.reader(), source.Text{
 		File:      cfg.File,
 		Inline:    cfg.HTML,
 		Limit:     MaxSourceSize,
@@ -58,7 +58,7 @@ func sourceHTML(cfg Config) (string, os.FileInfo, error) {
 // sourceTheme returns the theme source and the FileInfo of its file.
 // Setting Theme and ThemeFile together is an error.
 func sourceTheme(cfg Config) (string, os.FileInfo, error) {
-	return source.Load(srcFiles, source.Text{
+	return source.Load(cfg.reader(), source.Text{
 		File:      cfg.ThemeFile,
 		Inline:    cfg.Theme,
 		Limit:     MaxSourceSize,
@@ -138,12 +138,22 @@ func (m *memSource) Stat(p string) (os.FileInfo, error) { return m.mem.Stat(p) }
 
 func (m *memSource) ReadFile(p string) ([]byte, error) { return m.mem.ReadFile(p) }
 
-func installSourceReader(r source.Reader) {
-	if r == nil {
-		srcFiles = source.OS{}
-		return
+// reader returns the injected file reader, or the operating system.
+func (c Config) reader() source.Reader {
+	if c.files == nil {
+		return source.OS{}
 	}
-	srcFiles = r
+
+	return c.files
+}
+
+// reader returns the file reader the page was built with.
+func (p *Page) reader() source.Reader {
+	if p.files == nil {
+		return source.OS{}
+	}
+
+	return p.files
 }
 
 // ExecutedSource returns the last executed template source with live form
@@ -223,10 +233,6 @@ func (p *Page) SelectControls() map[string][]SelectOption {
 
 	return out
 }
-
-// srcFiles reads template and theme files. installSourceReader swaps it
-// in tests. The gochecknoglobals allowlist names this file.
-var srcFiles source.Reader = source.OS{}
 
 // bindTarget returns the settable field name on the struct p.data points at.
 // A missing or unexported field is false.

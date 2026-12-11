@@ -54,9 +54,7 @@ func TestPollReloadMemorySource(t *testing.T) {
 	fake := newMemSource()
 	path := "mem://one.html"
 	fake.write(path, []byte(`<p id="p">one</p>`))
-	installSourceReader(fake)
-	defer installSourceReader(nil)
-	p, err := New(Config{File: path, Width: 320, Height: 200})
+	p, err := New(Config{File: path, Width: 320, Height: 200, files: fake})
 	if err != nil {
 		t.Fatal(err)
 	}

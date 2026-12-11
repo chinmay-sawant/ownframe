@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2"
 	"math"
@@ -165,7 +166,13 @@ func (s *shell) endBatchQuiet(batcher host.RedrawBatcher) {
 	}
 	dead, cancel := context.WithCancel(s.ctx)
 	cancel()
-	defer func() { _ = recover() }()
+	defer func() {
+		if r := recover(); r != nil {
+			diag.Error("window: panic while ending a redraw batch", "panic", fmt.Sprint(r))
+		}
+	}()
+	// The dead context makes the draw record nothing, so an error here only
+	// reports the cancellation this call asked for.
 	_ = batcher.EndRedrawBatch(dead)
 }
 

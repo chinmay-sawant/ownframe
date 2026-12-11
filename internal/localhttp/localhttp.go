@@ -6,12 +6,13 @@ package localhttp
 import (
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"net/http"
 	"strings"
 
 	"github.com/chinmay-sawant/blinkless/layout"
+
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 )
 
 const sanitizeMaxLen = 500
@@ -68,7 +69,7 @@ func PanicRecovery(logPrefix string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				log.Printf("%s: %s", logPrefix, SanitizeLine(fmt.Sprint(rec)))
+				diag.Error(logPrefix+": handler panic", "panic", SanitizeLine(fmt.Sprint(rec)))
 				http.Error(w, "internal server error", http.StatusInternalServerError)
 			}
 		}()

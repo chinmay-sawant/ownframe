@@ -1,11 +1,11 @@
 package web
 
 import (
-	"log"
 	"math"
 	"net/http"
 	"strconv"
 
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -45,7 +45,7 @@ func (s *server) wheel(w http.ResponseWriter, r *http.Request) {
 	}
 	if handled, err := handler.Wheel(r.Context(), x, y+float64(s.scrollY), dx, dy); err != nil {
 		s.mu.Unlock()
-		log.Printf("wheel: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("wheel", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	} else if !handled {

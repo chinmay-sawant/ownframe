@@ -472,7 +472,7 @@ const maxHoverFailureKeys = 256
 // instead of laying the whole page out again. Anything else, and any patch
 // the engine refuses, lays the page out exactly as before, so a page the
 // patch cannot represent draws what a full layout would draw.
-func layoutStaged(p *Page, ctx context.Context,
+func layoutStaged(ctx context.Context, p *Page,
 	styled *css.Document,
 	state render.State) (*Display, error) {
 	hoverChanged := hoverPatchEligible(p, state) && p.last.Hover != state.Hover
@@ -483,7 +483,7 @@ func layoutStaged(p *Page, ctx context.Context,
 	var checkReflow bool
 	var refusedGeoRoots []string
 	if scope.ok && (!scope.reflow || !stableHoverGeometry(p)) {
-		patched, err := listHoverPatched(p, ctx, styled, state, scope.roots)
+		patched, err := listHoverPatched(ctx, p, styled, state, scope.roots)
 		if err == nil {
 			p.stats.hoverPatches++
 			return patched, nil
@@ -498,7 +498,7 @@ func layoutStaged(p *Page, ctx context.Context,
 		if !hoverRiskAny(p) {
 			geoRoots, geoOK := draw.HoverPatchRoots(p.boxes, p.last.Hover, state.Hover)
 			if geoOK && !slices.Equal(geoRoots, scope.roots) {
-				patched, retryErr := listHoverPatched(p, ctx, styled, state, geoRoots)
+				patched, retryErr := listHoverPatched(ctx, p, styled, state, geoRoots)
 				if retryErr == nil {
 					p.stats.hoverPatches++
 					return patched, nil
@@ -901,7 +901,7 @@ func hoverGuardHash(source, theme string) uint64 {
 // returned display carries the whole page. An error leaves the committed
 // display for the full layout the caller falls back to: every fallible check
 // runs before the splice, so a refused patch changes nothing.
-func listHoverPatched(p *Page, ctx context.Context,
+func listHoverPatched(ctx context.Context, p *Page,
 	styled *css.Document,
 	state render.State,
 	roots []string) (*Display, error) {

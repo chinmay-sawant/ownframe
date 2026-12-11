@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"image/png"
-	"log"
 	"net"
 	"net/http"
 	"net/http/pprof"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/bitmap"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
@@ -94,7 +94,7 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	}
 	go func() {
 		if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("window debug serve: %s", localhttp.SanitizeLine(err.Error()))
+			diag.Warn("window debug serve", "err", localhttp.SanitizeLine(err.Error()))
 		}
 	}()
 	shutdown := func() {
@@ -106,7 +106,7 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 		}
 	}
 	stop := context.AfterFunc(ctx, shutdown)
-	log.Printf("window: debug listening on http://%s/debug/state", bound)
+	diag.Info("window: debug listening", "url", "http://"+bound+"/debug/state")
 	return bound, func() {
 		stop()
 		shutdown()
@@ -160,7 +160,7 @@ func serveWindowDebugState(game *shell, w http.ResponseWriter) {
 		SampleAgeMS int64 `json:"sample_age_ms"`
 	}{snap, time.Since(snap.SampledAt).Milliseconds()}
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("window: write debug state: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("window: write debug state", "err", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -184,7 +184,7 @@ func serveWindowDebugDevtools(game *shell, w http.ResponseWriter) {
 		SampleAgeMS int64                `json:"sample_age_ms"`
 	}{snap.Devtools, snap.Window, snap.Rendering, snap.Pacing, snap.Stats,
 		time.Since(snap.SampledAt).Milliseconds()}); err != nil {
-		log.Printf("window: write debug devtools: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("window: write debug devtools", "err", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -213,7 +213,7 @@ func serveWindowDebugFrame(game *shell, w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Sample-Age-Ms", strconv.FormatInt(time.Since(snap.SampledAt).Milliseconds(), 10))
 	if _, err := w.Write(buf.Bytes()); err != nil {
-		log.Printf("window: write debug frame: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("window: write debug frame", "err", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -319,7 +319,7 @@ func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request)
 		PixelPerPoint  float64 `json:"pixel_per_point"`
 	}{out, truncated, len(snap.display.Ops), localhttp.OpCounts(snap.display),
 		len(snap.display.OpOwners), snap.display.PointsPerPixel, snap.display.PixelPerPoint}); err != nil {
-		log.Printf("window: write debug ops: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("window: write debug ops", "err", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -364,6 +364,6 @@ func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
 		Truncated bool      `json:"truncated"`
 		Total     int       `json:"total_ops"`
 	}{out, truncated, len(snap.display.Ops)}); err != nil {
-		log.Printf("window: write debug ops: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("window: write debug ops", "err", localhttp.SanitizeLine(err.Error()))
 	}
 }

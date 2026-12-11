@@ -25,6 +25,10 @@ A panic inside the Ebiten update loop is caught only when it unwinds through `Ru
 
 The [crash example](../examples/crash) sets the folder to `crashes/`, writes a manual report from one button, and panics from another.
 
+## Library log messages
+
+Messages with no caller to return an error to (a recovered panic in a background goroutine, a failed write in the `-web` preview server, a debug listener starting) go through one `*slog.Logger`. `ownframe.SetLogger(l)` sets it, `SetLogger(nil)` restores `slog.Default`, and `slog.Default` writes through the standard `log` package unless the app has set its own default. Call it once before `New` or `Run`. Messages carry fields such as `panic`, `name` and `err`, and the preview server still passes error text through `localhttp.SanitizeLine`.
+
 ## Trust boundary
 
 Crash reports are local diagnostics. They can contain stack traces, panic text,

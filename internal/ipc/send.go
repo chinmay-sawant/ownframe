@@ -2,8 +2,10 @@
 package ipc
 
 import (
-	"log"
+	"fmt"
 	"slices"
+
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 )
 
 // Send calls each Listen callback for channel.
@@ -31,7 +33,7 @@ func call(channel string, fn func(string), payload string) {
 		if r := recover(); r != nil {
 			// One listener's panic never stops the others, but it is not
 			// silent: log the channel and the panic type, never the payload.
-			log.Printf("ownframe: ipc listener on %q panicked: %T", channel, r)
+			diag.Error("ownframe: ipc listener panicked", "channel", channel, "type", fmt.Sprintf("%T", r))
 		}
 	}()
 
@@ -54,7 +56,7 @@ func Listen(channel string, fn func(string)) (cancel func()) {
 	defer mu.Unlock()
 
 	if len(ears[channel]) >= maxListeners {
-		log.Printf("ownframe: ipc channel %q already has %d listeners; this Listen is ignored", channel, maxListeners)
+		diag.Warn("ownframe: ipc channel is full; this Listen is ignored", "channel", channel, "listeners", maxListeners)
 
 		return noop
 	}

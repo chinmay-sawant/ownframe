@@ -264,7 +264,7 @@ func (a *app) copyText(cut bool) string {
 }
 
 func (a *app) copy(cut bool) {
-	ownframe.Write(a.copyText(cut))
+	_ = ownframe.Write(a.copyText(cut))
 }
 
 func (a *app) paste() {

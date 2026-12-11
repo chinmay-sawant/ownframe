@@ -91,7 +91,7 @@ func (a accessibilityActor) Load(ctx context.Context, html string) error {
 }
 
 func (a accessibilityActor) ClickControl(ctx context.Context, box Box) error {
-	return clickControl(a.p, ctx, box)
+	return clickControl(ctx, a.p, box)
 }
 
 func (a accessibilityActor) IMEReplace(ctx context.Context, start, end int, insert string, caret int) error {

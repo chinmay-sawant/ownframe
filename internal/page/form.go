@@ -96,14 +96,14 @@ func InstallPicker(p interface{ SetPicker(PickFunc) }, pick PickFunc) {
 // FocusNext focuses the next control in document order and wraps. Disabled
 // controls and tabindex="-1" are skipped. It draws when the focus moved.
 func (p *Page) FocusNext(ctx context.Context) error {
-	return focusStep(p, ctx, 1)
+	return focusStep(ctx, p, 1)
 }
 
 // FocusPrev focuses the previous control in document order and wraps.
 // Disabled controls and tabindex="-1" are skipped. It draws when the focus
 // moved.
 func (p *Page) FocusPrev(ctx context.Context) error {
-	return focusStep(p, ctx, -1)
+	return focusStep(ctx, p, -1)
 }
 
 // Focus focuses the control id and draws. An empty id blurs. A disabled
@@ -162,7 +162,7 @@ func (p *Page) LastFocusID() string {
 	return fs.LastFocusID
 }
 
-func focusStep(p *Page, ctx context.Context, step int) error {
+func focusStep(ctx context.Context, p *Page, step int) error {
 	if err := useContext(ctx); err != nil {
 		return err
 	}
@@ -218,7 +218,7 @@ func (p *Page) SelectAt(ctx context.Context, x, y float64) error {
 		return p.Focus(ctx, id)
 	}
 
-	return focusCaret(p, ctx, c, offsetAt(p, boxByID(p, id), c, x, y))
+	return focusCaret(ctx, p, c, offsetAt(p, boxByID(p, id), c, x, y))
 }
 
 // Drag extends the focused field's range to the point. It does nothing when
@@ -245,15 +245,15 @@ func (p *Page) Drag(ctx context.Context, x, y float64) error {
 
 // SelectWordAt selects the word under the point and draws.
 func (p *Page) SelectWordAt(ctx context.Context, x, y float64) error {
-	return selectSpan(p, ctx, x, y, form.WordBounds)
+	return selectSpan(ctx, p, x, y, form.WordBounds)
 }
 
 // SelectLineAt selects the line under the point and draws.
 func (p *Page) SelectLineAt(ctx context.Context, x, y float64) error {
-	return selectSpan(p, ctx, x, y, form.LineBounds)
+	return selectSpan(ctx, p, x, y, form.LineBounds)
 }
 
-func selectSpan(p *Page, ctx context.Context, x, y float64, bounds func(string, int) (int, int)) error {
+func selectSpan(ctx context.Context, p *Page, x, y float64, bounds func(string, int) (int, int)) error {
 	if err := useContext(ctx); err != nil {
 		return err
 	}
@@ -280,7 +280,7 @@ func offsetAt(p *Page, box Box, c Control, x, y float64) int {
 }
 
 // focusCaret focuses c and puts the caret and the anchor at off.
-func focusCaret(p *Page, ctx context.Context, c Control, off int) error {
+func focusCaret(ctx context.Context, p *Page, c Control, off int) error {
 	changed := formState(p).FocusCaret(c.ID, off)
 	if !changed {
 		return nil
@@ -335,7 +335,7 @@ func hasSelection(p *Page) bool {
 // move to the ends (or visual line ends in a textarea), and a ctrl+ or alt+
 // prefix jumps by word (or document ends for Ctrl+Home/End in a textarea).
 // A shift+ prefix extends the range from the anchor.
-func caretKey(p *Page, ctx context.Context, key string) error {
+func caretKey(ctx context.Context, p *Page, key string) error {
 	c, ok := typingTarget(p)
 	if !ok {
 		return nil
@@ -386,7 +386,7 @@ func resetCaretBlink(p *Page) {
 // caretBlink toggles the focused field's caret on the blink clock and draws
 // when the phase changes. A range selection paints no caret, so it does
 // nothing. A file input never shows a caret, so it does nothing.
-func caretBlink(p *Page, ctx context.Context) error {
+func caretBlink(ctx context.Context, p *Page) error {
 	c, ok := focusedEditable(p)
 	fs := formState(p)
 	if fs == nil {
@@ -432,26 +432,21 @@ func markFormDirty(p *Page) {
 	p.dataMu.Unlock()
 }
 
-// its pass counter. Tests read the counter to prove the rewrite is skipped
-// for span-free bodies. Phase 2 and the publish path are the only callers,
-// so the count is exact.
-//
-//nolint:gochecknoglobals // Single process-wide call counter for tests
-var rewriteButtonCalls atomic.Uint64
+// syncCounts counts the work the sync path does, so tests can prove a clean
+// frame does none of it, without timing. hashes counts HashSource calls: the
+// executed body is hashed once per changed frame and never on a clean one,
+// because the single hash is threaded through the scan, the rewrite, the
+// emoji pass, and the source memo. buttonRewrites counts rewriteButtons
+// passes, which a span-free body skips. Phase 2 and the publish path are the
+// only callers, so both counts are exact.
+type syncCounts struct {
+	hashes, buttonRewrites atomic.Uint64
+}
 
-// syncHashCalls counts HashSource calls made by the sync path, so tests can
-// prove the executed body is hashed once per changed frame and never on a
-// clean frame, without timing. The memo caches stay hash-keyed; the single
-// hash is threaded through the scan, the rewrite, the emoji pass, and the
-// source memo instead of hashing the same body up to three times.
-//
-//nolint:gochecknoglobals // Single process-wide call counter for tests
-var syncHashCalls atomic.Uint64
-
-// syncHash hashes source for the sync path and counts the call for tests.
+// syncHash hashes source for the sync path and counts the call on p.
 // HashSource allocates nothing, so the counted path stays alloc-free.
-func syncHash(source string) uint64 {
-	syncHashCalls.Add(1)
+func syncHash(p *Page, source string) uint64 {
+	p.syncCalls.hashes.Add(1)
 
 	return form.HashSource(source)
 }
@@ -586,7 +581,7 @@ func syncForm(p *Page, body string) string {
 	// focused redraw.
 	hash := snap.lastBody.hash
 	if !sameSourceBytes(body, snap.lastBody.source) {
-		hash = syncHash(body)
+		hash = syncHash(p, body)
 	}
 	hasControls, spans, hasButtons := form.ScanCached(body, hash)
 
@@ -604,9 +599,9 @@ func syncForm(p *Page, body string) string {
 	// script skipping), so a false skips the rewrite knowing it is the
 	// identity. A true rewrite moves spans, hence the rescan.
 	if hasButtons {
-		rewriteButtonCalls.Add(1)
+		p.syncCalls.buttonRewrites.Add(1)
 		body = rewriteButtons(body)
-		hash = syncHash(body)
+		hash = syncHash(p, body)
 		_, spans, _ = form.ScanCached(body, hash)
 	}
 
@@ -648,7 +643,7 @@ func syncForm(p *Page, body string) string {
 	// never rehashes its input.
 	if len(spans) > 0 && form.HasFieldSpans(spans) {
 		rewritten := form.RewriteCached(body, hash, spans, byID, merge.st)
-		rewriteHash := syncHash(rewritten)
+		rewriteHash := syncHash(p, rewritten)
 		out, outHash := draw.EmojiPassWithHash(rewritten, rewriteHash)
 		merge.out, merge.outHash = out, outHash
 		merge.built = true
@@ -741,7 +736,7 @@ func refreshBindsLocked(p *Page, merge *formMerge, snap formSnap) bool {
 	if len(merge.spans) > 0 && form.HasFieldSpans(merge.spans) {
 		rewritten := form.RewriteCached(merge.body, merge.hash, merge.spans, merge.byID, merge.st)
 		merge.out = rewritten
-		merge.outHash = syncHash(rewritten)
+		merge.outHash = syncHash(p, rewritten)
 		merge.built = true
 	}
 	out, outHash := draw.EmojiPassWithHash(merge.out, merge.outHash)
@@ -788,7 +783,7 @@ func caretOfSnap(snap formSnap, byID map[string]Control) form.Caret {
 	})
 }
 
-func clickControl(p *Page, ctx context.Context, box Box) error {
+func clickControl(ctx context.Context, p *Page, box Box) error {
 	c, ok := control(p, box.ID)
 	if ok && c.Disabled {
 		return nil
@@ -796,11 +791,11 @@ func clickControl(p *Page, ctx context.Context, box Box) error {
 
 	if c.Type == "file" {
 		markFormDirty(p)
-		return clickFileControl(p, ctx, box, c)
+		return clickFileControl(ctx, p, box, c)
 	}
 
 	if !c.Disabled && form.WillChange(c) {
-		if err := beforeEdit(p, ctx, box.ID); err != nil {
+		if err := beforeEdit(ctx, p, box.ID); err != nil {
 			return err
 		}
 	}
@@ -826,7 +821,7 @@ func clickControl(p *Page, ctx context.Context, box Box) error {
 			bindWrite(p, next)
 		}
 
-		if err := change(p, ctx, box.ID); err != nil {
+		if err := change(ctx, p, box.ID); err != nil {
 			return err
 		}
 	}
@@ -838,7 +833,7 @@ func clickControl(p *Page, ctx context.Context, box Box) error {
 		markFormDirty(p)
 	}
 
-	painted, err := clickPainted(p, ctx, box)
+	painted, err := clickPainted(ctx, p, box)
 	if err != nil {
 		return err
 	}
@@ -853,7 +848,7 @@ func clickControl(p *Page, ctx context.Context, box Box) error {
 // clickFile focuses a file control and stores the path the picker returns.
 // Cancel or an empty path keeps the old value, still runs Click, and
 // redraws. Any other picker error redraws the focus and returns wrapped.
-func clickFileControl(p *Page, ctx context.Context, box Box, c Control) error {
+func clickFileControl(ctx context.Context, p *Page, box Box, c Control) error {
 	oldFocus := currentFocus(p)
 	activate(p, box.ID)
 	if currentFocus(p) != oldFocus {
@@ -861,7 +856,7 @@ func clickFileControl(p *Page, ctx context.Context, box Box, c Control) error {
 	}
 
 	if p.picker != nil {
-		if err := applyPicked(p, ctx, box, c); err != nil {
+		if err := applyPicked(ctx, p, box, c); err != nil {
 			return err
 		}
 	}
@@ -876,7 +871,7 @@ func clickFileControl(p *Page, ctx context.Context, box Box, c Control) error {
 	return p.Redraw(ctx)
 }
 
-func applyPicked(p *Page, ctx context.Context, box Box, c Control) error {
+func applyPicked(ctx context.Context, p *Page, box Box, c Control) error {
 	path, err := p.picker(ctx, p.title)
 	if err != nil && !errors.Is(err, filepick.ErrCanceled) {
 		if rerr := p.Redraw(ctx); rerr != nil {
@@ -890,7 +885,7 @@ func applyPicked(p *Page, ctx context.Context, box Box, c Control) error {
 		return nil
 	}
 
-	if err := beforeEdit(p, ctx, box.ID); err != nil {
+	if err := beforeEdit(ctx, p, box.ID); err != nil {
 		return err
 	}
 
@@ -899,7 +894,7 @@ func applyPicked(p *Page, ctx context.Context, box Box, c Control) error {
 	bindWrite(p, c)
 	markPending(p, box.ID)
 
-	return change(p, ctx, box.ID)
+	return change(ctx, p, box.ID)
 }
 
 func blurForm(p *Page) {
@@ -939,7 +934,7 @@ func activate(p *Page, id string) bool {
 	return fs.Activate(id)
 }
 
-func editField(p *Page, ctx context.Context, fn func() error, edit valueEdit) error {
+func editField(ctx context.Context, p *Page, fn func() error, edit valueEdit) error {
 	if err := useContext(ctx); err != nil {
 		return err
 	}
@@ -956,7 +951,7 @@ func editField(p *Page, ctx context.Context, fn func() error, edit valueEdit) er
 		markFormDirty(p)
 	}
 
-	changed, step, err := applyEdit(p, ctx, edit)
+	changed, step, err := applyEdit(ctx, p, edit)
 	if err != nil {
 		return err
 	}
@@ -972,7 +967,7 @@ func editField(p *Page, ctx context.Context, fn func() error, edit valueEdit) er
 
 	if changed {
 		markPending(p, edited)
-		if err := change(p, ctx, edited); err != nil {
+		if err := change(ctx, p, edited); err != nil {
 			return err
 		}
 	}
@@ -984,7 +979,7 @@ func editField(p *Page, ctx context.Context, fn func() error, edit valueEdit) er
 	return p.Redraw(ctx)
 }
 
-func applyEdit(p *Page, ctx context.Context, edit valueEdit) (bool, int, error) {
+func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) {
 	c, ok := typingTarget(p)
 	if !ok {
 		return false, 0, nil
@@ -1004,7 +999,7 @@ func applyEdit(p *Page, ctx context.Context, edit valueEdit) (bool, int, error) 
 
 	// GEN-28: every edit funnels here, so clamp once for all writers.
 	next, caret, anchor = form.ClampEdited(next, caret, anchor)
-	if err := beforeEdit(p, ctx, fs.FocusID); err != nil {
+	if err := beforeEdit(ctx, p, fs.FocusID); err != nil {
 		return false, 0, err
 	}
 
@@ -1070,7 +1065,7 @@ func focusedEditable(p *Page) (Control, bool) {
 
 // beforeEdit calls the BeforeEdit handler for id.
 // A nil handler does nothing.
-func beforeEdit(p *Page, ctx context.Context, id string) error {
+func beforeEdit(ctx context.Context, p *Page, id string) error {
 	if p.handlers.BeforeEdit == nil {
 		return nil
 	}
@@ -1085,7 +1080,7 @@ func beforeEdit(p *Page, ctx context.Context, id string) error {
 
 // change calls the Change handler for id.
 // A nil handler does nothing.
-func change(p *Page, ctx context.Context, id string) error {
+func change(ctx context.Context, p *Page, id string) error {
 	if p.handlers.Change == nil {
 		return nil
 	}

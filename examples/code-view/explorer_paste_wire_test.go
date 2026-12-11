@@ -50,7 +50,7 @@ func TestPasteFileListCreatesCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ownframe.Write("file://" + src + "\nfile:///does/not/exist.txt")
+	_ = ownframe.Write("file://" + src + "\nfile:///does/not/exist.txt")
 	pressCtrlV(t, app)
 
 	raw, err := os.ReadFile(filepath.Join(dir, "note.txt")) //nolint:gosec // path is a t.TempDir fixture
@@ -89,7 +89,7 @@ func TestPasteStagedCopyCreatesFile(t *testing.T) {
 	app.stageExplorerCopy("hello.txt", false)
 
 	// Unrelated clipboard text must not win over the staged copy.
-	ownframe.Write("unrelated text")
+	_ = ownframe.Write("unrelated text")
 	pressCtrlV(t, app)
 
 	raw, err := os.ReadFile(filepath.Join(dir, "hello (copy).txt")) //nolint:gosec // path is a t.TempDir fixture
@@ -121,7 +121,7 @@ func TestPastePlainTextCreatesFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ownframe.Write("just some words")
+	_ = ownframe.Write("just some words")
 	pressCtrlV(t, app)
 
 	raw, err := os.ReadFile(filepath.Join(dir, "paste.txt")) //nolint:gosec // path is a t.TempDir fixture
@@ -189,7 +189,7 @@ func TestPasteSampleWorkspaceGuard(t *testing.T) {
 	app := newTestApp(t)
 	before := len(app.ws.Files)
 
-	ownframe.Write("some text")
+	_ = ownframe.Write("some text")
 	pressCtrlV(t, app)
 
 	if len(app.ws.Files) != before {

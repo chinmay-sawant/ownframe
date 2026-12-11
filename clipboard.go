@@ -14,8 +14,8 @@ var ErrUnavailable = clipboard.ErrUnavailable
 func UseMemory(on bool) { clipboard.UseMemory(on) }
 
 // Write stores text in memory-only mode, and tries the OS clipboard
-// otherwise.
-func Write(text string) { clipboard.Write(text) }
+// otherwise. It returns an error when the OS clipboard cannot store text.
+func Write(text string) error { return clipboard.Write(text) }
 
 // Read returns the memory text in memory-only mode, and the OS clipboard
 // otherwise. An OS failure returns ErrUnavailable and no text.

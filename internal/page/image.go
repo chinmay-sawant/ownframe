@@ -102,7 +102,7 @@ func imageBytes(p *Page, src string) ([]byte, error) {
 // state the engine patches. A page that started without it turns the state on
 // and owes one redraw, the same debt the re-projection pass pays; the request is
 // collected again on the frame that can apply it.
-func stepSVGPaintMotion(p *Page, ctx context.Context) {
+func stepSVGPaintMotion(ctx context.Context, p *Page) {
 	if p.motion == nil || p.animationsOff {
 		return
 	}
@@ -123,7 +123,7 @@ func stepSVGPaintMotion(p *Page, ctx context.Context) {
 
 	applied := 0
 	for i := range requests {
-		if err := applySVGPaint(p, ctx, requests[i]); err != nil {
+		if err := applySVGPaint(ctx, p, requests[i]); err != nil {
 			p.motion.NoteSVGPaint(applied, err)
 
 			return
@@ -137,7 +137,7 @@ func stepSVGPaintMotion(p *Page, ctx context.Context) {
 // applySVGPaint restyles one element and adopts the engine patch. The override
 // strings are parsed by the engine, so the host does not carry a second colour
 // or dash parser.
-func applySVGPaint(p *Page, ctx context.Context, request motion.SVGPaintRequest) error {
+func applySVGPaint(ctx context.Context, p *Page, request motion.SVGPaintRequest) error {
 	if request.ElementID == "" || len(request.Overrides) == 0 {
 		return nil
 	}

@@ -1656,9 +1656,9 @@ func TestLayerBlendSiblingPromotion(t *testing.T) {
 
 	dst := ebiten.NewImage(120, 90)
 	defer dst.Deallocate()
-	plansBefore := groupPlanBuildCount()
+	plansBefore := renderer.plans.groupBuilds.Load()
 	renderer.DrawVisibleUnfixedZBackground(dst, d, 0, 0, 0)
-	if groupPlanBuildCount() == plansBefore {
+	if renderer.plans.groupBuilds.Load() == plansBefore {
 		t.Fatal("DrawVisibleUnfixedZBackground bypassed the group plan on a display with blend groups")
 	}
 	renderer.DrawLayers(dst, d, 0, 0)

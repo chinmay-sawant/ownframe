@@ -59,8 +59,9 @@ func UseMemory(on bool) {
 
 // Write stores text in memory-only mode, and tries the OS clipboard
 // otherwise. OS-mode text never lands in memory, so a later failed
-// Read cannot resurface it as stale text.
-func Write(text string) { _ = WriteContext(context.Background(), text) }
+// Read cannot resurface it as stale text. It returns an error when the OS
+// clipboard cannot store text.
+func Write(text string) error { return WriteContext(context.Background(), text) }
 
 // WriteContext reports when the clipboard backend cannot store text.
 func WriteContext(ctx context.Context, text string) error {

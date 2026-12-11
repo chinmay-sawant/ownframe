@@ -53,7 +53,7 @@ func (p *Page) PollReload(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	applied, first := p.watch.Poll(reload.Hooks{
-		Files:    srcFiles,
+		Files:    p.reader(),
 		Limit:    MaxSourceSize,
 		Oversize: sourceTooLarge,
 		HTML:     func(src string) error { return installWatched(p, src) },

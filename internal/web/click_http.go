@@ -1,13 +1,13 @@
 package web
 
 import (
-	"log"
 	"math"
 	"net/http"
 	"net/url"
 	"strconv"
 
 	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -126,7 +126,7 @@ func (s *server) click(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 	if err != nil {
-		log.Printf("click: %s", localhttp.SanitizeLine(err.Error()))
+		diag.Warn("click", "err", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

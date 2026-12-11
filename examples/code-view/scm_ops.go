@@ -570,7 +570,7 @@ func (a *App) copyCommitMessage(hash string) {
 		text += "\n\n" + commit.Body
 	}
 
-	ownframe.Write(text)
+	_ = ownframe.Write(text)
 	a.showToast("success", "Message copied", commit.Short)
 	a.refresh()
 }
@@ -582,7 +582,7 @@ func (a *App) copyCommitID(hash string) {
 		return
 	}
 
-	ownframe.Write(commit.Hash)
+	_ = ownframe.Write(commit.Hash)
 	a.showToast("success", "Commit ID copied", commit.Short)
 	a.refresh()
 }

@@ -123,7 +123,7 @@ func (p *Page) Back(ctx context.Context) error {
 	if !p.nav.CanBack() {
 		return ErrNoHistory
 	}
-	return drawAt(p, ctx, p.nav.BackIndex())
+	return drawAt(ctx, p, p.nav.BackIndex())
 }
 
 // Forward draws the next template source.
@@ -134,7 +134,7 @@ func (p *Page) Forward(ctx context.Context) error {
 	if !p.nav.CanForward() {
 		return ErrNoHistory
 	}
-	return drawAt(p, ctx, p.nav.ForwardIndex())
+	return drawAt(ctx, p, p.nav.ForwardIndex())
 }
 
 // Route maps a data-action value to HTML for Click to load. html is
@@ -155,7 +155,7 @@ func (p *Page) Route(action, html string) error {
 	return nil
 }
 
-func drawAt(p *Page, ctx context.Context, at int) error {
+func drawAt(ctx context.Context, p *Page, at int) error {
 	if err := useContext(ctx); err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func drawAt(p *Page, ctx context.Context, at int) error {
 	return p.Redraw(ctx)
 }
 
-func openLinkAt(p *Page, ctx context.Context, x, y float64) (bool, error) {
+func openLinkAt(ctx context.Context, p *Page, x, y float64) (bool, error) {
 	target, found := linkTargetAt(p, x, y)
 	if !found {
 		return false, nil

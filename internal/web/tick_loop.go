@@ -2,11 +2,12 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"image"
-	"log"
 	"sync"
 	"time"
 
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
@@ -55,7 +56,7 @@ func (s *server) startTick(ctx context.Context) func() {
 		defer s.setTicking(false)
 		defer func() {
 			if r := recover(); r != nil {
-				log.Printf("web tick panic: %v", r)
+				diag.Error("web tick panic", "panic", fmt.Sprint(r))
 			}
 		}()
 		s.runTick(tickCtx, ticker)
@@ -88,7 +89,7 @@ func (s *server) runTick(ctx context.Context, ticker host.Ticker) {
 		}
 		if err := s.tickOnce(ctx, ticker); err != nil {
 			if ctx.Err() == nil {
-				log.Printf("tick: %s", localhttp.SanitizeLine(err.Error()))
+				diag.Warn("tick", "err", localhttp.SanitizeLine(err.Error()))
 			}
 
 			return

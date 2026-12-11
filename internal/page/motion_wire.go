@@ -247,7 +247,7 @@ func bindTransitions(p *Page, captures []motion.TransitionCapture) {
 // before animations, so an animation on the same field writes second and wins.
 // The pass runs before the user tick callback, so the callback's snapshot
 // already carries the sampled paint and its diff never covers a motion change.
-func stepMotion(p *Page, ctx context.Context) {
+func stepMotion(ctx context.Context, p *Page) {
 	if p.motion == nil || (p.animationsOff && p.transitionsOff) {
 		return
 	}
@@ -259,12 +259,12 @@ func stepMotion(p *Page, ctx context.Context) {
 		// A geometry transition reaches the engine through the same relayout
 		// pass as a layout keyframe, so the pass runs even when the animation
 		// driver is off.
-		stepLayoutMotion(p, ctx, now)
+		stepLayoutMotion(ctx, p, now)
 		damage = p.motion.StepTransitions(p.draw.Display, now)
 	} else {
-		stepLayoutMotion(p, ctx, now)
+		stepLayoutMotion(ctx, p, now)
 		damage = p.motion.Step(p.draw.Display, now)
-		stepSVGPaintMotion(p, ctx)
+		stepSVGPaintMotion(ctx, p)
 	}
 	if damage.Overflow {
 		markFull(p)
@@ -288,7 +288,7 @@ func stepMotion(p *Page, ctx context.Context) {
 // enables the state here and owes one redraw, the same debt the re-projection
 // pass pays; the sample goes back to the head of the queue and runs on the
 // frame that can apply it.
-func stepLayoutMotion(p *Page, ctx context.Context, now time.Time) {
+func stepLayoutMotion(ctx context.Context, p *Page, now time.Time) {
 	requests := p.motion.StepLayout(now)
 	if len(requests) == 0 {
 		return
@@ -308,17 +308,17 @@ func stepLayoutMotion(p *Page, ctx context.Context, now time.Time) {
 		return
 	}
 
-	applyLayout(p, ctx, requests)
+	applyLayout(ctx, p, requests)
 }
 
 // applyLayout hands this frame's layout requests to the engine and adopts the
 // patched display. A failure keeps the display the page already draws and is
 // recorded in the motion stats, so one bad override never leaves a half-laid-out
 // frame on screen.
-func applyLayout(p *Page, ctx context.Context, requests []motion.LayoutRequest) {
+func applyLayout(ctx context.Context, p *Page, requests []motion.LayoutRequest) {
 	applied := 0
 	for i := range requests {
-		if err := applyLayoutRequest(p, ctx, requests[i]); err != nil {
+		if err := applyLayoutRequest(ctx, p, requests[i]); err != nil {
 			p.motion.NoteLayout(applied, err)
 			// The requests this frame did not apply go back to the head of the
 			// queue. A geometry run's final destination is then retried on the
@@ -337,7 +337,7 @@ func applyLayout(p *Page, ctx context.Context, requests []motion.LayoutRequest) 
 // adopts the result. The override values are the sampled CSS values, so the
 // engine resolves percentages and relative units against the same containing
 // block the static page used, and min/max clamping stays the engine's job.
-func applyLayoutRequest(p *Page, ctx context.Context, request motion.LayoutRequest) error {
+func applyLayoutRequest(ctx context.Context, p *Page, request motion.LayoutRequest) error {
 	if request.ElementID == "" || len(request.Overrides) == 0 {
 		return nil
 	}
@@ -380,7 +380,7 @@ func applyLayoutRequest(p *Page, ctx context.Context, request motion.LayoutReque
 // all keep their size. adopted reports whether the page now draws a new display.
 // It is true with a non-nil error when the engine patched some blocks before one
 // failed: the page keeps the patched display so it never draws a stale one.
-func applyLayoutRequests(p *Page, ctx context.Context, requests []motion.LayoutRequest) (adopted bool, err error) {
+func applyLayoutRequests(ctx context.Context, p *Page, requests []motion.LayoutRequest) (adopted bool, err error) {
 	var overrides []layout.Override
 	for i := range requests {
 		if requests[i].ElementID == "" {
@@ -487,7 +487,7 @@ func setMotionView(p *Page) {
 // without it enables the state here and owes one redraw, so the first frame may
 // not move; the next tick restamps. A 2D-only page collects no requests and
 // never reaches the pass.
-func restampMotion(p *Page, ctx context.Context) {
+func restampMotion(ctx context.Context, p *Page) {
 	if p.motion == nil || p.animationsOff {
 		return
 	}
@@ -504,14 +504,14 @@ func restampMotion(p *Page, ctx context.Context) {
 		return
 	}
 
-	applyRestamp(p, ctx, requests)
+	applyRestamp(ctx, p, requests)
 }
 
 // applyRestamp hands this tick's overrides to the engine and adopts the patched
 // display. A failure keeps the display the page already draws and is recorded in
 // the motion stats, so one bad override never leaves a half-projected frame on
 // screen.
-func applyRestamp(p *Page, ctx context.Context, requests []motion.Request) {
+func applyRestamp(ctx context.Context, p *Page, requests []motion.Request) {
 	if p.draw.Display == nil || p.cache == nil {
 		return
 	}
@@ -696,8 +696,8 @@ func activationBox(p *Page, x, y float64) (Box, bool) {
 // pressTriggers fires the activated element's animation-trigger entry actions
 // and remembers the gesture, so the click that follows does not fire them
 // again and the release can fire the exit actions.
-func pressTriggers(p *Page, ctx context.Context, box Box) error {
-	fired, err := fireTriggers(p, ctx, box, true)
+func pressTriggers(ctx context.Context, p *Page, box Box) error {
+	fired, err := fireTriggers(ctx, p, box, true)
 	if err != nil {
 		return err
 	}
@@ -709,13 +709,13 @@ func pressTriggers(p *Page, ctx context.Context, box Box) error {
 }
 
 // releaseTriggers fires the exit actions of the box the press activated.
-func releaseTriggers(p *Page, ctx context.Context) error {
+func releaseTriggers(ctx context.Context, p *Page) error {
 	state := p.triggerPress
 	p.triggerPress = triggerPressState{}
 	if !state.armed {
 		return nil
 	}
-	_, err := fireTriggers(p, ctx, state.box, false)
+	_, err := fireTriggers(ctx, p, state.box, false)
 
 	return err
 }
@@ -730,7 +730,7 @@ func releaseTriggers(p *Page, ctx context.Context) error {
 // comes from, with the trigger scope the stylesheet declared. The page does
 // not expose a programmatic trigger: an app that wants one changes the
 // element's class or attribute, which is CSS.
-func fireTriggers(p *Page, ctx context.Context, box Box, active bool) (bool, error) {
+func fireTriggers(ctx context.Context, p *Page, box Box, active bool) (bool, error) {
 	if err := useContext(ctx); err != nil {
 		return false, err
 	}

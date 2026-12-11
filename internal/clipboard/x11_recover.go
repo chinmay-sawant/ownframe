@@ -4,12 +4,13 @@ package clipboard
 
 import (
 	"fmt"
-	"log"
+
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 )
 
 func recoverX(x *xClient, where string) {
 	if r := recover(); r != nil {
-		log.Printf("ownframe clipboard: %s panic: %s", cleanLog(where), cleanLog(fmt.Sprint(r)))
+		diag.Error("ownframe clipboard: panic", "where", cleanLog(where), "panic", cleanLog(fmt.Sprint(r)))
 		x.fail()
 	}
 }

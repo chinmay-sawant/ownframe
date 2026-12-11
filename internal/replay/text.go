@@ -13,19 +13,12 @@ import (
 	"unicode/utf8"
 )
 
-var asciiGlyphs [128]string //nolint:gochecknoglobals // reason: immutable ASCII lookup keeping glyphAt alloc-free, covered by TestGlyphAt_ASCIIZeroAllocs.
-
-func init() {
-	for i := 0; i < 128; i++ {
-		asciiGlyphs[i] = string(rune(i))
-	}
-}
-
 // glyphAt returns the single-rune substring at byte offset i, and its byte
 // length, avoiding per-rune heap allocation.
 func glyphAt(content string, i int) (string, int) {
 	if b := content[i]; b < utf8.RuneSelf {
-		return asciiGlyphs[b], 1
+		// A one-byte substring shares content's memory, so it allocates nothing.
+		return content[i : i+1], 1
 	}
 	_, size := utf8.DecodeRuneInString(content[i:])
 	return content[i : i+size], size

@@ -166,7 +166,7 @@ func TestLogoutClearsFieldsAndHistory(t *testing.T) {
 	t.Parallel()
 
 	ownframe.UseMemory(true)
-	ownframe.Write("secret")
+	_ = ownframe.Write("secret")
 	ctx := context.Background()
 	app := newApp(t, ctx)
 
