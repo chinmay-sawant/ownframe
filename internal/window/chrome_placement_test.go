@@ -761,10 +761,12 @@ func TestHostWorkareaUsesSelectedMonitor(t *testing.T) {
 }
 
 func TestWSLgHostWorkareaNegativeCacheAndOffMutex(t *testing.T) {
-	t.Setenv("WSL_DISTRO_NAME", "Ubuntu")
+	// detectWSL is Linux-only, so a Windows runner would never reach the
+	// probe. The cache logic under test does not depend on the OS, so force
+	// the WSL answer instead of detecting it.
 	t.Setenv("WAYLAND_DISPLAY", "wayland-0")
 	oldOnce := isWSLOnce
-	isWSLOnce = sync.OnceValue(detectWSL)
+	isWSLOnce = sync.OnceValue(func() bool { return true })
 
 	chromeMu.Lock()
 	prevAreas := manualMax.hostAreas
