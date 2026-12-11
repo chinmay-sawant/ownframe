@@ -45,6 +45,8 @@ github.com/chinmay-sawant/blinkless v0.1.16-allocfix.1 h1:7PrTkA4WkqeU+mHF3H6aBG
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.1/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.2 h1:EEGpw9ld9nVkC1GiNKY13m473GB0GOoubACLwgMyDWU=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.2/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
+github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3 h1:KR9S8KsCq+S8mPBOuW03qWtX+FYaq7DCkG88zeQqvBs=
+github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
 github.com/chinmay-sawant/ownframe v0.0.15 h1:3z9hNVjdiiZhG71jKgEnUst8gVMHzV4sALnxj2oeoAk=
 github.com/chinmay-sawant/ownframe v0.0.15/go.mod h1:4XjZH0QroZGR82YtrUP9wrssqHFH264ER1fwd9wfxdQ=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
