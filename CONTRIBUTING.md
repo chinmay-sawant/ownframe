@@ -6,7 +6,7 @@ Bug reports, feature ideas, docs fixes, examples, and library changes are all we
 
 ## Setup
 
-The repo holds two Go modules joined by `go.work`: the library at the root and `examples/`. Use the Go version in `go.mod` (1.26.11 or newer).
+The repo holds two Go modules joined by `go.work`: the library at the root and `examples/`. Use the Go version in `go.mod` (1.26.12 or newer).
 
 Because git history carries historical website `.wasm` and Android `.apk` blobs, prefer a partial or shallow clone when checking out the repository:
 

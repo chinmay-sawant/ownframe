@@ -1,3 +1,3 @@
 module github.com/chinmay-sawant/ownframe/assets
 
-go 1.26.11
+go 1.26.12
