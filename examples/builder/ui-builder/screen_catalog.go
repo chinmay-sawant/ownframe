@@ -261,10 +261,6 @@ func catalogEntries() []catalogEntry {
 					a.notice = fmt.Sprintf("Catalog combobox open=%v.", open)
 					return a.refreshBlur(ctx)
 				},
-				OnQuery: func(ctx context.Context, query string) error {
-					a.catalogComboboxQuery = query
-					return a.refresh(ctx)
-				},
 				OnSelect: func(ctx context.Context, value string) error {
 					a.catalogComboboxValue = value
 					a.catalogComboboxOpen = false
@@ -282,10 +278,6 @@ func catalogEntries() []catalogEntry {
 				Query:  query,
 				Active: a.catalogCommandActive,
 				Groups: filtered,
-				OnQuery: func(ctx context.Context, next string) error {
-					a.catalogCommandQuery = next
-					return a.refresh(ctx)
-				},
 				OnSelect: func(ctx context.Context, value string) error {
 					a.catalogCommandActive = value
 					a.notice = "Catalog command picked " + value + "."
@@ -626,11 +618,6 @@ func catalogEntries() []catalogEntry {
 					}
 					a.notice = "Catalog search dismissed."
 					return a.refreshBlur(ctx)
-				},
-				OnQuery: func(ctx context.Context, query string) error {
-					a.catalogSearchQuery = query
-					a.catalogSearchOpen = true
-					return a.refresh(ctx)
 				},
 				OnSelect: func(ctx context.Context, value string) error {
 					a.catalogSearchValue = value

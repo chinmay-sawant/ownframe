@@ -53,7 +53,7 @@ func TestAudio(t *testing.T) {
 
 	p.SetAudio([]byte{}, "audio/mpeg")
 	got, contentType, cleared, ok := p.Audio()
-	if ok || got != nil || contentType != "" || cleared != next+1 {
+	if ok || got != nil || contentType != "" || cleared != 0 {
 		t.Fatalf("empty clear = %q %q gen=%d ok=%v", got, contentType, cleared, ok)
 	}
 

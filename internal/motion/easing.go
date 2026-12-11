@@ -1,6 +1,7 @@
 package motion
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -53,7 +54,7 @@ func cachedEase(value string) easingFn {
 // again, so sampling allocates nothing.
 func compileEase(value string) easingFn {
 	sample := parseEase(value)
-	return func(t float64) float64 { return sample(clamp(t)) }
+	return func(t float64) float64 { return sample(clamp01(t)) }
 }
 
 func identityEase(t float64) float64 { return t }
@@ -95,9 +96,9 @@ func parseEase(value string) easingFn {
 		if err == nil && n > 0 {
 			pos := "end"
 			if len(v) > 1 {
-				pos = strings.TrimSpace(v[1])
+				pos = strings.ToLower(strings.TrimSpace(v[1]))
 			}
-			return func(t float64) float64 { return clamp(steps(t, n, pos)) }
+			return func(t float64) float64 { return clamp01(steps(t, n, pos)) }
 		}
 	case "linear":
 		return parseLinearStops(body)
@@ -120,22 +121,12 @@ func commaNumbers(s string) []float64 {
 	values := make([]float64, len(parts))
 	for i, part := range parts {
 		value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
-		if err != nil {
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 			return nil
 		}
 		values[i] = value
 	}
 	return values
-}
-
-func clamp(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	if v > 1 {
-		return 1
-	}
-	return v
 }
 
 // halfDivisor splits a bisection range into two halves.
@@ -196,13 +187,13 @@ func parseLinearStops(body string) easingFn {
 			return identityEase
 		}
 		value, err := strconv.ParseFloat(fields[0], 64)
-		if err != nil {
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 			return identityEase
 		}
 		values[i] = value
 		if len(fields) == maxLinearFields {
 			position, err := strconv.ParseFloat(strings.TrimSuffix(fields[1], "%"), 64)
-			if err != nil {
+			if err != nil || math.IsNaN(position) || math.IsInf(position, 0) {
 				return identityEase
 			}
 			positions[i], set[i] = position/percentDivisor, true
@@ -211,11 +202,12 @@ func parseLinearStops(body string) easingFn {
 	if len(parts) < minLinearStops {
 		return identityEase
 	}
-	set[0] = true
+	if !set[0] {
+		positions[0], set[0] = 0, true
+	}
 	if !set[len(parts)-1] {
 		positions[len(parts)-1], set[len(parts)-1] = 1, true
 	}
-	positions[0] = 0
 	for i := 1; i < len(parts); i++ {
 		if set[i] {
 			continue

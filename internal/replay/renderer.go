@@ -58,51 +58,7 @@ func (renderer *Renderer) SetBatching(on bool) {
 // Close releases retained GPU images and forgets cached plans and fonts.
 // It is idempotent. A subsequent draw can reuse the renderer with empty caches.
 func (renderer *Renderer) Close() {
-	renderer.batch.release()
-
-	renderer.rasters.mu.Lock()
-	for _, img := range renderer.rasters.entries {
-		img.Deallocate()
-	}
-	clear(renderer.rasters.entries)
-	renderer.rasters.order.reset()
-	renderer.rasters.pixels = 0
-	renderer.rasters.mu.Unlock()
-
-	renderer.corners.close()
-
-	renderer.textRuns.flush()
-	renderer.gradText.flush()
-
-	renderer.images.mu.Lock()
-	for _, img := range renderer.images.entries {
-		img.Deallocate()
-	}
-	clear(renderer.images.entries)
-	clear(renderer.images.sizes)
-	renderer.images.order.reset()
-	renderer.images.total = 0
-	renderer.images.keyRing = [imageKeyRingSize]imageKeyEntry{}
-	renderer.images.keyNext = 0
-	renderer.images.mu.Unlock()
-
-	renderer.chunks.mu.Lock()
-	for _, entry := range renderer.chunks.entries {
-		entry.img.Deallocate()
-	}
-	clear(renderer.chunks.entries)
-	renderer.chunks.order.reset()
-	renderer.chunks.pixels = 0
-	renderer.chunks.mu.Unlock()
-
-	renderer.plans.mu.Lock()
-	for i := range renderer.plans.entries {
-		disposePlan(renderer.plans.entries[i].root)
-		renderer.plans.entries[i] = planEntry{}
-	}
-	renderer.plans.next = 0
-	renderer.plans.mu.Unlock()
-
+	renderer.releasePixelCaches()
 	renderer.layers.close()
 
 	renderer.fonts.mu.Lock()
@@ -132,6 +88,17 @@ const (
 // than the pages it holds. Call on the owning Ebiten loop, like Close. It is
 // idempotent: a renderer that already idles releases nothing further.
 func (renderer *Renderer) SetIdle() {
+	renderer.releasePixelCaches()
+	renderer.layers.releaseIdle()
+	renderer.backdrop.releaseScratch()
+
+	// FreeOSMemory scavenges the pages the cleared maps and order slices
+	// freed, which is the Go runtime's MADV_DONTNEED path: without it the
+	// allocator keeps the pages mapped and resident set size does not move.
+	debug.FreeOSMemory()
+}
+
+func (renderer *Renderer) releasePixelCaches() {
 	renderer.batch.release()
 	renderer.rasters.releaseIdle()
 	renderer.corners.releaseIdle()
@@ -140,13 +107,7 @@ func (renderer *Renderer) SetIdle() {
 	renderer.images.releaseIdle()
 	renderer.chunks.releaseIdle()
 	renderer.plans.releaseIdle()
-	renderer.layers.releaseIdle()
-	renderer.backdrop.releaseScratch()
-
-	// FreeOSMemory scavenges the pages the cleared maps and order slices
-	// freed, which is the Go runtime's MADV_DONTNEED path: without it the
-	// allocator keeps the pages mapped and resident set size does not move.
-	debug.FreeOSMemory()
+	renderer.zoom = nil
 }
 
 // Wake pre-sizes the pixel-cache containers after a park so the first

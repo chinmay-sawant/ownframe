@@ -1,7 +1,8 @@
 package textrun
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/chinmay-sawant/blinkless/layout"
@@ -52,12 +53,12 @@ func collect(d *layout.Display, box layout.Box) []line {
 	// sorting after every insert, without the repeated work.
 	for i := range lines {
 		runs := lines[i].runs
-		sort.SliceStable(runs, func(a, b int) bool {
-			return runs[a].op.X < runs[b].op.X
+		slices.SortStableFunc(runs, func(a, b run) int {
+			return cmp.Compare(a.op.X, b.op.X)
 		})
 	}
-	sort.SliceStable(lines, func(i, j int) bool {
-		return lines[i].baseline < lines[j].baseline
+	slices.SortStableFunc(lines, func(a, b line) int {
+		return cmp.Compare(a.baseline, b.baseline)
 	})
 
 	return lines
@@ -99,12 +100,4 @@ func lineText(ln line) string {
 
 func drawn(op *layout.DisplayOp) string {
 	return layout.DisplayTransformText(op.Text, op.TextTransformValue())
-}
-
-func abs(v float64) float64 {
-	if v < 0 {
-		return -v
-	}
-
-	return v
 }

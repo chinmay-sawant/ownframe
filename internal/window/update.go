@@ -130,6 +130,7 @@ func (s *shell) Update() error {
 			// it against the state that batch changed.
 			if batched {
 				batched = false
+				s.hover.batched = false
 				s.endBatchQuiet(batcher)
 			}
 			return err

@@ -91,22 +91,13 @@ func (i *Interactions) slider(id string) (SliderOptions, bool) {
 	return SliderOptions{}, false
 }
 
-func (i *Interactions) box(id string) (ownframe.Box, bool) {
-	for _, box := range i.view.Page.Boxes() {
-		if box.ID == id {
-			return box, true
-		}
-	}
-	return ownframe.Box{}, false
-}
-
 func (i *Interactions) press(ctx context.Context, box ownframe.Box, x, y float64) (bool, error) {
 	options, ok := i.slider(box.ID)
 	if ok {
 		if options.Disabled {
 			return true, nil
 		}
-		rail, exists := i.box(options.ID + "-rail")
+		rail, exists := i.view.Page.BoxByID(options.ID + "-rail")
 		if !exists || rail.W <= 0 {
 			return true, fmt.Errorf("chadcn: slider rail is unavailable")
 		}
@@ -142,7 +133,7 @@ func (i *Interactions) setSlider(ctx context.Context, options SliderOptions, val
 func (i *Interactions) dragStart(ctx context.Context, box ownframe.Box) (bool, error) {
 	options, ok := i.slider(box.ID)
 	if ok && !options.Disabled {
-		rail, exists := i.box(options.ID + "-rail")
+		rail, exists := i.view.Page.BoxByID(options.ID + "-rail")
 		if !exists || rail.W <= 0 {
 			return false, nil
 		}

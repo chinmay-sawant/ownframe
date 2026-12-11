@@ -96,8 +96,9 @@ func (c Channel) config(cfg motion.SpringConfig) motion.SpringConfig {
 	)
 	if cfg.RestDelta == 0 || cfg.RestSpeed == 0 {
 		delta, speed := unitDelta, unitSpeed
-		if c == SpringX || c == SpringY || c == SpringRotate || c == SpringWidth || c == SpringHeight ||
-			c == SpringSkewX || c == SpringSkewY {
+		_, isLayout := c.layoutDim()
+		if c == SpringX || c == SpringY || c == SpringRotate ||
+			c == SpringSkewX || c == SpringSkewY || isLayout {
 			delta, speed = pixelDelta, pixelSpeed
 		}
 		if cfg.RestDelta == 0 {

@@ -1,6 +1,8 @@
 package uia
 
 import (
+	"slices"
+
 	"github.com/chinmay-sawant/ownframe/internal/host"
 )
 
@@ -113,15 +115,6 @@ func controlFor(role host.AccessibilityRole) (ControlType, string) {
 	}
 }
 
-func hasAction(n host.AccessibilityNode, kind host.AccessibilityActionKind) bool {
-	for _, a := range n.Actions {
-		if a == kind {
-			return true
-		}
-	}
-	return false
-}
-
 func mapElement(n host.AccessibilityNode, focused host.AccessibilityNodeID) *Element {
 	ct, localized := controlFor(n.Role)
 	e := &Element{
@@ -138,9 +131,9 @@ func mapElement(n host.AccessibilityNode, focused host.AccessibilityNodeID) *Ele
 		Focusable:     n.Focusable && !n.Disabled,
 		Focused:       n.Focused || (focused != "" && n.ID == focused),
 		Password:      n.Password,
-		canFocus:      hasAction(n, host.AccessibilityFocus),
-		canActivate:   hasAction(n, host.AccessibilityActivate),
-		canSet:        hasAction(n, host.AccessibilitySetValue) && !n.Password,
+		canFocus:      slices.Contains(n.Actions, host.AccessibilityFocus),
+		canActivate:   slices.Contains(n.Actions, host.AccessibilityActivate),
+		canSet:        slices.Contains(n.Actions, host.AccessibilitySetValue) && !n.Password,
 	}
 	if !n.Password {
 		// The tree builder blanks password values already. Not copying

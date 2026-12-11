@@ -264,6 +264,7 @@ var manualMax = struct {
 	probe            workareaProbe
 	hostAreas        []hostWorkarea
 	hostAreasAt      time.Time
+	hostAreasProbing bool
 }{}
 
 // workareaGapMax bounds how far a learned workarea may fall short of its

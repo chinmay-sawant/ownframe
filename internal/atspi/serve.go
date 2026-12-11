@@ -2,9 +2,10 @@ package atspi
 
 import (
 	"context"
+	"maps"
 	"math"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"unicode"
@@ -339,11 +340,7 @@ func (v *serverView) handleProperties(msg *dbusMsg) callResult {
 			return errResult("org.freedesktop.DBus.Error.InvalidArgs", err.Error())
 		}
 		props := v.properties(obj, iface)
-		names := make([]string, 0, len(props))
-		for name := range props {
-			names = append(names, name)
-		}
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(props))
 		var e dbusEncoder
 		e.array("{sv}", func(e *dbusEncoder) {
 			for _, name := range names {
@@ -833,6 +830,8 @@ func (v *serverView) handleText(msg *dbusMsg) callResult {
 			}
 			if pos >= 0 {
 				chunk, start, end = textChunk(text, pos, granularity)
+			} else {
+				chunk, start, end = "", 0, 0
 			}
 		case "GetTextAfterOffset":
 			pos := end
@@ -842,6 +841,8 @@ func (v *serverView) handleText(msg *dbusMsg) callResult {
 			}
 			if pos < n {
 				chunk, start, end = textChunk(text, pos, granularity)
+			} else {
+				chunk, start, end = "", n, n
 			}
 		}
 		var e dbusEncoder

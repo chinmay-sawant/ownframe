@@ -3,7 +3,6 @@ package atspi
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"io"
 )
@@ -306,117 +305,22 @@ func discardFrame(r io.Reader, fieldsLen, bodyLen uint32) error {
 	return err
 }
 
-func encodeStringBody(s string) []byte {
-	var b bytes.Buffer
-	var lenBuf [4]byte
-	binary.LittleEndian.PutUint32(lenBuf[:], uint32(len(s))) //nolint:gosec // reason: D-Bus strings are bounded by maxBodyLen, fits uint32.
-	b.Write(lenBuf[:])
-	b.WriteString(s)
-	b.WriteByte(0)
-	return b.Bytes()
-}
-
-func encodeUint32Body(val uint32) []byte {
-	var b [4]byte
-	binary.LittleEndian.PutUint32(b[:], val)
-	return b[:]
-}
-
 func encodeRequestNameBody(name string, flags uint32) []byte {
-	var b bytes.Buffer
-	var lenBuf [4]byte
-	binary.LittleEndian.PutUint32(lenBuf[:], uint32(len(name))) //nolint:gosec // reason: bus names are short dotted names, far below MaxUint32.
-	b.Write(lenBuf[:])
-	b.WriteString(name)
-	b.WriteByte(0)
+	var e dbusEncoder
+	e.stringVal(name)
+	e.uint32Val(flags)
 
-	pad(&b, dbusAlign4)
-	binary.LittleEndian.PutUint32(lenBuf[:], flags)
-	b.Write(lenBuf[:])
-	return b.Bytes()
-}
-
-func decodeRequestNameBody(body []byte) (string, uint32, error) {
-	if len(body) < dbusUint32Len {
-		return "", 0, errors.New("short body")
-	}
-	uLen := binary.LittleEndian.Uint32(body[0:4])
-	if uLen > maxBodyLen || uint64(uLen)+5 > uint64(len(body)) {
-		return "", 0, errors.New("short string body")
-	}
-	strLen := int(uLen)
-	name := string(body[4 : 4+strLen])
-	offset := dbusUint32Len + strLen + 1
-	rem := offset % dbusAlign4
-	if rem != 0 {
-		offset += dbusAlign4 - rem
-	}
-	if len(body) < offset+4 {
-		return name, 0, nil
-	}
-	flags := binary.LittleEndian.Uint32(body[offset : offset+4])
-	return name, flags, nil
+	return e.bytes()
 }
 
 func decodeStringBody(body []byte) (string, error) {
-	if len(body) < dbusUint32Len {
-		return "", errors.New("short string body")
-	}
-	uLen := binary.LittleEndian.Uint32(body[0:4])
-	if uLen > maxBodyLen || uLen > uint32(len(body)-dbusUint32Len) { //nolint:gosec // reason: len(body) is at least dbusUint32Len here so the difference is non-negative and fits uint32.
-		return "", errors.New("short string body data")
-	}
-	strLen := int(uLen)
-	return string(body[4 : 4+strLen]), nil
+	d := dbusDecoder{body: body}
+
+	return d.stringVal()
 }
 
 func decodeUint32Body(body []byte) (uint32, error) {
-	if len(body) < dbusUint32Len {
-		return 0, errors.New("short uint32 body")
-	}
-	return binary.LittleEndian.Uint32(body[0:4]), nil
-}
+	d := dbusDecoder{body: body}
 
-func encodeEmbedBody(name, rootPath string) []byte {
-	var b bytes.Buffer
-	var lenBuf [4]byte
-	binary.LittleEndian.PutUint32(lenBuf[:], uint32(len(name))) //nolint:gosec // reason: bus names are short dotted names, far below MaxUint32.
-	b.Write(lenBuf[:])
-	b.WriteString(name)
-	b.WriteByte(0)
-
-	pad(&b, dbusAlign4)
-	binary.LittleEndian.PutUint32(lenBuf[:], uint32(len(rootPath))) //nolint:gosec // reason: object paths are short slash-separated names, far below MaxUint32.
-	b.Write(lenBuf[:])
-	b.WriteString(rootPath)
-	b.WriteByte(0)
-	return b.Bytes()
-}
-
-func decodeEmbedBody(body []byte) (string, string, error) {
-	if len(body) < dbusUint32Len {
-		return "", "", errors.New("short embed body")
-	}
-	uNameLen := binary.LittleEndian.Uint32(body[0:4])
-	if uNameLen > maxBodyLen || uint64(uNameLen)+5 > uint64(len(body)) {
-		return "", "", errors.New("short embed name data")
-	}
-	nameLen := int(uNameLen)
-	name := string(body[4 : 4+nameLen])
-	offset := dbusUint32Len + nameLen + 1
-	rem := offset % dbusAlign4
-	if rem != 0 {
-		offset += dbusAlign4 - rem
-	}
-	if len(body) < offset+4 {
-		return name, "", errors.New("short embed path len")
-	}
-	uPathLen := binary.LittleEndian.Uint32(body[offset : offset+4])
-	offset += 4
-	if uPathLen > maxBodyLen || uPathLen > uint32(len(body)-offset) { //nolint:gosec // reason: offset is bounds-checked above so the difference is non-negative and fits uint32.
-		return name, "", errors.New("short embed path data")
-	}
-	pathLen := int(uPathLen)
-	rootPath := string(body[offset : offset+pathLen])
-	return name, rootPath, nil
+	return d.uint32Val()
 }

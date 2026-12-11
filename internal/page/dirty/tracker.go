@@ -55,3 +55,8 @@ func (d *Tracker) Note(id string, r image.Rectangle) {
 
 	d.last[id] = r
 }
+
+// Reset forgets the remembered rect per id, for a replaced document.
+func (d *Tracker) Reset() {
+	clear(d.last)
+}

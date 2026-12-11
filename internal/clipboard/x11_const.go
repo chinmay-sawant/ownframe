@@ -3,10 +3,6 @@
 package clipboard
 
 const (
-	xShift8  = 8
-	xShift16 = 16
-	xShift24 = 24
-
 	xProtoMajor = 11
 
 	xEvSize    = 32

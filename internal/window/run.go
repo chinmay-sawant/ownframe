@@ -349,16 +349,10 @@ func PresentInterval(maxFPS int) time.Duration {
 	return time.Second / time.Duration(maxFPS)
 }
 
-// LoopInterval paces loop iterations to the present cap (no VSync sleep
-// beyond the cap, no busy-spin).
-func LoopInterval(maxFPS int) time.Duration {
-	return PresentInterval(maxFPS)
-}
-
 // loopWait reports how long to sleep before the next loop iteration to hold
 // the present cap. It is pure (no sleeping) so tests need no window.
 func loopWait(maxFPS int, lastLoop, now time.Time) time.Duration {
-	interval := LoopInterval(maxFPS)
+	interval := PresentInterval(maxFPS)
 	if interval <= 0 || lastLoop.IsZero() {
 		return 0
 	}
@@ -373,7 +367,7 @@ func loopWait(maxFPS int, lastLoop, now time.Time) time.Duration {
 // frame-rate drift. After a stall (or the first frame), it re-anchors to now
 // so the loop never bursts catch-up frames.
 func nextLoopBase(maxFPS int, lastLoop, now time.Time) time.Time {
-	interval := LoopInterval(maxFPS)
+	interval := PresentInterval(maxFPS)
 	if interval <= 0 || lastLoop.IsZero() {
 		return now
 	}

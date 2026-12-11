@@ -47,13 +47,41 @@ func maskPosition(value string) (maskAxisPos, maskAxisPos, error) {
 	parts := strings.Fields(strings.TrimSpace(value))
 	switch len(parts) {
 	case 1:
-		return parseMaskPosPair(parts[0], "50%")
+		switch strings.ToLower(parts[0]) {
+		case "top", "bottom":
+			return parseMaskPosPair("50%", parts[0])
+		default:
+			return parseMaskPosPair(parts[0], "50%")
+		}
 	case maskPosPairTokens:
-		return parseMaskPosPair(parts[0], parts[1])
+		t0, t1 := parts[0], parts[1]
+		if (isVerticalPosKeyword(t0) && (isHorizontalPosKeyword(t1) || strings.EqualFold(t1, "center"))) ||
+			(strings.EqualFold(t0, "center") && isHorizontalPosKeyword(t1)) {
+			t0, t1 = t1, t0
+		}
+		return parseMaskPosPair(t0, t1)
 	case maskPosMinMultiTokens, maskPosMaxMultiTokens:
 		return parseMaskPosMulti(parts)
 	default:
 		return maskAxisPos{}, maskAxisPos{}, fmt.Errorf("expected one to four position tokens")
+	}
+}
+
+func isVerticalPosKeyword(tok string) bool {
+	switch strings.ToLower(tok) {
+	case "top", "bottom":
+		return true
+	default:
+		return false
+	}
+}
+
+func isHorizontalPosKeyword(tok string) bool {
+	switch strings.ToLower(tok) {
+	case "left", "right":
+		return true
+	default:
+		return false
 	}
 }
 
@@ -149,13 +177,16 @@ func isPosEdgeKeyword(tok string) bool {
 func cssLength(value string) (float64, bool, error) {
 	if strings.HasSuffix(value, "%") {
 		n, err := strconv.ParseFloat(strings.TrimSuffix(value, "%"), 64)
+		if err == nil && (math.IsNaN(n) || math.IsInf(n, 0)) {
+			err = fmt.Errorf("invalid percentage %q", value)
+		}
 		return n / percentDivisor, true, err
 	}
 	return cssNumber(value)
 }
 
 func cssPosition(value string) (float64, bool, error) {
-	switch value {
+	switch strings.ToLower(value) {
 	case "left", "top":
 		return 0, true, nil
 	case "center":

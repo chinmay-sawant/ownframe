@@ -2,30 +2,20 @@
 
 package clipboard
 
-import "math"
+import (
+	"encoding/binary"
+	"math"
+)
 
 func pad4(n int) int { return (n + xMask) &^ xMask }
 
-func put16(b []byte, v uint16) {
-	b[0] = byte(v) //nolint:gosec // reason: LE low byte.
-	b[1] = byte(v >> xShift8)
-}
+func put16(b []byte, v uint16) { binary.LittleEndian.PutUint16(b, v) }
 
-func put32(b []byte, v uint32) {
-	b[0] = byte(v)             //nolint:gosec // reason: LE low byte.
-	b[1] = byte(v >> xShift8)  //nolint:gosec // reason: LE 2nd byte.
-	b[2] = byte(v >> xShift16) //nolint:gosec // reason: LE 3rd byte.
-	b[3] = byte(v >> xShift24)
-}
+func put32(b []byte, v uint32) { binary.LittleEndian.PutUint32(b, v) }
 
-func get16(b []byte) uint16 {
-	return uint16(b[0]) | uint16(b[1])<<xShift8
-}
+func get16(b []byte) uint16 { return binary.LittleEndian.Uint16(b) }
 
-func get32(b []byte) uint32 {
-	return uint32(b[0]) | uint32(b[1])<<xShift8 |
-		uint32(b[2])<<xShift16 | uint32(b[3])<<xShift24
-}
+func get32(b []byte) uint32 { return binary.LittleEndian.Uint32(b) }
 
 func setupReq(name, data []byte) []byte {
 	if len(name) > math.MaxUint16 {

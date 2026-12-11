@@ -1,3 +1,8 @@
+// Package render reads a placement from layout.DisplayList. blinkless returns
+// that list and no page bitmap. Fallback pages and Page.PNG fill pixels with
+// bitmap.Paint, and the window fills them with internal/replay. DisplayList
+// keeps the operations. This package never imports replay; replay imports
+// render. It does not build a PDF.
 package render
 
 import (
@@ -38,7 +43,11 @@ func DisplayListState(ctx context.Context, source string, width, height int, sta
 		return nil, fmt.Errorf("render: css: %w", err)
 	}
 
-	display, err := layout.DisplayListOptions(ctx, styled, layout.Options{Images: state.Images})
+	display, err := layout.DisplayListOptions(ctx, styled, layout.Options{
+		Images:      state.Images,
+		RetainState: state.RetainState,
+		CullWindow:  state.CullWindow,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("render: display: %w", err)
 	}

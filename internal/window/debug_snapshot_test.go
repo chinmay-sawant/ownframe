@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 func TestDebugDisabledPublishesNothing(t *testing.T) {
@@ -124,7 +125,7 @@ func TestDebugOpCountsMapNames(t *testing.T) {
 			{Kind: layout.DisplayOpPath},
 		},
 	}
-	counts := debugOpCountsMap(display)
+	counts := localhttp.OpCounts(display)
 	for _, name := range []string{"fill", "stroke", "line", "text", "bullet", "image", "grid", "path"} {
 		if counts[name] != 1 {
 			t.Fatalf("%s = %d, want 1 in %v", name, counts[name], counts)
@@ -136,11 +137,11 @@ func TestDebugOpCountsMapNames(t *testing.T) {
 }
 
 func TestSanitizeDebugLine(t *testing.T) {
-	if got := sanitizeDebugLine("a\nb\rc"); got != "a_b_c" {
+	if got := localhttp.SanitizeLine("a\nb\rc"); got != "a_b_c" {
 		t.Fatalf("sanitize = %q, want underscores", got)
 	}
 	long := strings.Repeat("x", 600)
-	if got := sanitizeDebugLine(long); len(got) != 500 {
+	if got := localhttp.SanitizeLine(long); len(got) != 500 {
 		t.Fatalf("sanitize length = %d, want 500", len(got))
 	}
 }

@@ -480,24 +480,28 @@ func (g *paceGame) Layout(outsideWidth, outsideHeight int) (int, int) {
 // catch a tap that starts and ends inside one tick, when the held set is
 // already empty again.
 type inputWatch struct {
-	keys   []ebiten.Key
-	next   []ebiten.Key
-	chars  []rune
-	runes  []rune
-	tap    []ebiten.Key
-	cursor image.Point
-	touch  int
-	ready  bool
-	mouse  [3]bool
+	keys    []ebiten.Key
+	next    []ebiten.Key
+	chars   []rune
+	runes   []rune
+	tap     []ebiten.Key
+	touches []ebiten.TouchID
+	cursor  image.Point
+	touch   int
+	ready   bool
+	mouse   [3]bool
 }
 
 func (w *inputWatch) changed() bool {
 	x, y := ebiten.CursorPosition()
 	keys := inpututil.AppendPressedKeys(w.next[:0])
 	chars := ebiten.AppendInputChars(w.runes[:0])
-	tap := len(inpututil.AppendJustPressedKeys(w.tap[:0])) > 0 ||
-		len(inpututil.AppendJustReleasedKeys(w.tap[:0])) > 0
-	touch := len(ebiten.AppendTouchIDs(nil))
+	w.tap = inpututil.AppendJustPressedKeys(w.tap[:0])
+	pressedTap := len(w.tap) > 0
+	w.tap = inpututil.AppendJustReleasedKeys(w.tap[:0])
+	tap := pressedTap || len(w.tap) > 0
+	w.touches = ebiten.AppendTouchIDs(w.touches[:0])
+	touch := len(w.touches)
 	mouse := [3]bool{
 		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft),
 		ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight),
@@ -638,16 +642,10 @@ func (g *paceGame) sleep() time.Duration {
 	return g.policy.Wait(time.Now())
 }
 
-// resetTimer re-arms t, draining a value that fired before the stop. Only the
-// timer goroutine touches t.
+// resetTimer re-arms t. Go 1.23+ guarantees Stop/Reset leave no stale tick.
+// Only the timer goroutine touches t.
 func resetTimer(t *time.Timer, d time.Duration) {
-	if !t.Stop() {
-		select {
-		case <-t.C:
-		default:
-		}
-	}
-
+	t.Stop()
 	if d > 0 {
 		t.Reset(d)
 	}

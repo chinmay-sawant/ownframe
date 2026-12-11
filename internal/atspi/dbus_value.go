@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"maps"
 	"math"
-	"sort"
+	"slices"
 )
 
 // dbusEncoder appends D-Bus values to a message body. Every method
@@ -264,11 +265,7 @@ func encodeEmptyRelationSet() []byte {
 
 func encodeStringMap(vals map[string]string) []byte {
 	var e dbusEncoder
-	keys := make([]string, 0, len(vals))
-	for k := range vals {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(vals))
 	e.array("{ss}", func(e *dbusEncoder) {
 		for _, k := range keys {
 			e.align(dbusAlign8)

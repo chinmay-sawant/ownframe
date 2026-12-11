@@ -1,5 +1,7 @@
 package element
 
+import "slices"
+
 // GetOrCreate reuses an instance when the key is stable.
 func (r *Registry) GetOrCreate(key string, kind Kind) *Node {
 	if r == nil {
@@ -31,6 +33,9 @@ func (r *Registry) Dispose(key string) bool {
 	}
 	n.Dispose()
 	delete(r.nodes, key)
+	if i := slices.Index(r.order, key); i >= 0 {
+		r.order = slices.Delete(r.order, i, i+1)
+	}
 	return true
 }
 

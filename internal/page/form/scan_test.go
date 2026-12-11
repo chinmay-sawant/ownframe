@@ -107,3 +107,16 @@ func TestGenericTabindexTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestHasControlsMixedCase(t *testing.T) {
+	t.Parallel()
+
+	for _, src := range []string{`<Input id="u">`, `<Button id="b">x</Button>`, `<div tabIndex="0" id="d">`} {
+		if !HasControls(src) {
+			t.Fatalf("HasControls(%q) = false", src)
+		}
+		if len(Scan(src)) == 0 {
+			t.Fatalf("Scan(%q) empty", src)
+		}
+	}
+}

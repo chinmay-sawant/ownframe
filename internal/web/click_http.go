@@ -9,6 +9,7 @@ import (
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // click places the caret before the click handler runs, so a handler
@@ -125,7 +126,7 @@ func (s *server) click(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Unlock()
 	if err != nil {
-		log.Printf("click: %s", sanitizeLine(err.Error()))
+		log.Printf("click: %s", localhttp.SanitizeLine(err.Error()))
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}

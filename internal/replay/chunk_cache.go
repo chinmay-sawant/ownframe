@@ -1,11 +1,12 @@
 package replay
 
 import (
+	"cmp"
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"math"
-	"sort"
+	"slices"
 	"sync"
 	"sync/atomic"
 )
@@ -270,8 +271,8 @@ func chunkBoxes(d *layout.Display) []chunkBox {
 		}
 	}
 
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].box.Dx()*out[i].box.Dy() < out[j].box.Dx()*out[j].box.Dy()
+	slices.SortFunc(out, func(a, b chunkBox) int {
+		return cmp.Compare(a.box.Dx()*a.box.Dy(), b.box.Dx()*b.box.Dy())
 	})
 
 	return out

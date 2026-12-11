@@ -41,20 +41,16 @@ func Do(ctx context.Context, method, rawURL string, header map[string]string, bo
 
 	resp, err := clientFor(ctx).Do(req)
 	if err != nil {
-		if errors.Is(err, ErrCredentialsInURL) {
-			return Response{}, ErrCredentialsInURL
-		}
-		if errors.Is(err, ErrScheme) {
-			return Response{}, ErrScheme
-		}
-		if errors.Is(err, ErrTooManyRedirects) {
-			return Response{}, ErrTooManyRedirects
-		}
-		if errors.Is(err, ErrPrivateAddress) {
-			return Response{}, ErrPrivateAddress
-		}
-		if errors.Is(err, ErrDowngrade) {
-			return Response{}, ErrDowngrade
+		for _, target := range []error{
+			ErrCredentialsInURL,
+			ErrScheme,
+			ErrTooManyRedirects,
+			ErrPrivateAddress,
+			ErrDowngrade,
+		} {
+			if errors.Is(err, target) {
+				return Response{}, target
+			}
 		}
 		if headersTooLarge(err) {
 			return Response{}, ErrHeadersTooLarge

@@ -1,5 +1,7 @@
 package atspi
 
+import "slices"
+
 // Publisher maps snapshots onto a Bus. It does not log accessible text.
 type Publisher struct {
 	bus       Bus
@@ -70,7 +72,5 @@ func (p *Publisher) Close() error {
 
 // Mapped returns the last mapped objects. The slice is a copy.
 func (p *Publisher) Mapped() []Object {
-	out := make([]Object, len(p.app.Objects))
-	copy(out, p.app.Objects)
-	return out
+	return slices.Clone(p.app.Objects)
 }

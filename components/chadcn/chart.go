@@ -12,7 +12,9 @@ const (
 	chartPercent           = 100
 	chartDigitGroup        = 3
 	chartRoundingTolerance = 0.05
-	chartPaletteSize       = 4
+	// chartMaxGroupedInt is the largest magnitude chartNumber converts to int64.
+	chartMaxGroupedInt = 1e15
+	chartPaletteSize   = 4
 )
 
 // ChartSeries is one measured series in a Chart. Each value lines up with the
@@ -244,6 +246,9 @@ func chartNumber(value float64) string {
 		return "0"
 	}
 	rounded := math.Round(value)
+	if math.Abs(rounded) > chartMaxGroupedInt {
+		return strconv.FormatFloat(value, 'g', -1, 64)
+	}
 	if math.Abs(value-rounded) < chartRoundingTolerance {
 		return chartGroupDigits(strconv.FormatInt(int64(rounded), 10))
 	}

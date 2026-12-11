@@ -764,6 +764,7 @@ func invalidateSourceState(p *Page, dropCache bool) {
 	invalidateAccessibilityDocument(p)
 	if dropCache {
 		invalidateCache(p)
+		p.dirty.Reset()
 	}
 }
 

@@ -49,7 +49,6 @@ func (s *server) hover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if x >= 0 && y >= 0 {
 		y += float64(s.scrollY)
 	}
@@ -60,6 +59,7 @@ func (s *server) hover(w http.ResponseWriter, r *http.Request) {
 		previousID = hoverer.HoverID()
 	}
 	if err := s.app.Hover(r.Context(), x, y); err != nil {
+		s.mu.Unlock()
 		http.Error(w, "hover failed", http.StatusInternalServerError)
 		return
 	}
@@ -67,6 +67,7 @@ func (s *server) hover(w http.ResponseWriter, r *http.Request) {
 		s.frameGen++
 		s.publishIfChangedLocked()
 	}
+	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -1,6 +1,7 @@
 package textrun
 
 import (
+	"math"
 	"unicode/utf8"
 
 	"github.com/chinmay-sawant/blinkless/layout"
@@ -210,9 +211,9 @@ func findVLine(vlines []vline, offset int) int {
 
 func nearestVLine(vlines []vline, yPt float64) int {
 	best := 0
-	dist := abs(vlineCenter(vlines[0]) - yPt)
+	dist := math.Abs(vlineCenter(vlines[0]) - yPt)
 	for i := 1; i < len(vlines); i++ {
-		if d := abs(vlineCenter(vlines[i]) - yPt); d < dist {
+		if d := math.Abs(vlineCenter(vlines[i]) - yPt); d < dist {
 			best, dist = i, d
 		}
 	}

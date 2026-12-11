@@ -624,7 +624,7 @@ it without the batch. `BenchmarkClickRedraw` measures one `SetData` plus
 
 Ownframe:
 
-- `internal/host/batch.go` defines `RedrawBatcher` and `Batch`.
+- `internal/host/screen.go` defines `RedrawBatcher` and `Batch`.
 - `internal/page/page_after_redraw.go` defers and flushes the draw.
 - `internal/page/page_draw.go` records the pending draw.
 - `internal/page/page_render_key.go` stores the batch fields with the render

@@ -6,6 +6,7 @@ import (
 	"github.com/chinmay-sawant/blinkless/layout"
 
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 // debugState is the JSON body of GET /debug/state.
@@ -43,11 +44,11 @@ func (s *server) debugReplyLocked() reply {
 		Boxes:      s.app.Boxes(),
 	}
 	if front.Display != nil {
-		state.Ops = debugOpCounts(front.Display)
+		state.Ops = localhttp.OpCounts(front.Display)
 	}
 	if insp, ok := s.app.(host.Inspector); ok {
 		stats := insp.Stats()
-		stats.LastReloadError = sanitizeReload(stats.LastReloadError)
+		stats.LastReloadError = localhttp.SanitizeLine(stats.LastReloadError)
 		state.Stats = &stats
 	}
 	if s.perf {

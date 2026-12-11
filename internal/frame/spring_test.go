@@ -518,3 +518,13 @@ func TestSpringSetJumpPlacesWithoutMotion(t *testing.T) {
 		t.Fatalf("tracked = %d, want release at rest", s.Tracked())
 	}
 }
+
+func TestMarginAndPaddingChannelsUsePixelRestBand(t *testing.T) {
+	t.Parallel()
+	for ch := SpringMarginTop; ch <= SpringPaddingLeft; ch++ {
+		cfg := ch.config(motion.SpringConfig{})
+		if cfg.RestDelta != 0.05 || cfg.RestSpeed != 0.5 {
+			t.Fatalf("channel %d config = %+v, want pixel band (RestDelta=0.05, RestSpeed=0.5)", ch, cfg)
+		}
+	}
+}

@@ -29,7 +29,7 @@ func (s *shell) imeInit() {
 
 func (s *shell) imeHandled() bool { return s.ime.handled }
 
-func (s *shell) imeUpdate() error {
+func (s *shell) imeSyncFocus() error {
 	id := ""
 	if f, ok := s.app.(host.Focuser); ok {
 		id = f.FocusID()
@@ -40,6 +40,13 @@ func (s *shell) imeUpdate() error {
 			return err
 		}
 		s.ime.field = id
+	}
+	return nil
+}
+
+func (s *shell) imeUpdate() error {
+	if err := s.imeSyncFocus(); err != nil {
+		return err
 	}
 	s.imeResize()
 	handled, err := s.ime.composer.Update()

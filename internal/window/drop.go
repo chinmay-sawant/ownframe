@@ -15,17 +15,17 @@ func (s *shell) dropPass(fsys fs.FS) error {
 		return nil
 	}
 
+	screen, ok := s.app.(host.Dropper)
+	if !ok {
+		return nil
+	}
+
 	files, err := dropFiles(fsys)
 	if err != nil {
 		return err
 	}
 
 	if len(files) == 0 {
-		return nil
-	}
-
-	screen, ok := s.app.(host.Dropper)
-	if !ok {
 		return nil
 	}
 

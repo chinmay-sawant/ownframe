@@ -191,7 +191,7 @@ func TestCollectTickPatchesCombinesTextRunsForOneElement(t *testing.T) {
 	rects := []image.Rectangle{image.Rect(0, 15, 100, 25)}
 	cache := map[string][2]string{}
 	source := `<p id="status">pending submission</p>`
-	sourceText := sourceTextByID(source, containerIDs(source))
+	_, _, _, sourceText := indexPatchSource(source)
 
 	got := collectTickPatches(display, boxes, rects, cache, nil, nil, nil, map[string]bool{}, sourceText)
 	if len(got) != 1 || got[0].ID != "status" || got[0].Text == nil ||
@@ -266,7 +266,7 @@ func TestCollectTickPatchesSkipsNestedSourceContainer(t *testing.T) {
 		{ID: "t-4-stat-0", X: 10, Y: 20, W: 100, H: 30, ParentIndex: -1, OperationIDs: []uint64{9}},
 	}
 	rects := []image.Rectangle{image.Rect(0, 0, 400, 60)}
-	containers := containerIDs(source)
+	_, _, containers, _ := indexPatchSource(source)
 	if !containers["row-4"] {
 		t.Fatal("row-4 not detected as container")
 	}
@@ -317,7 +317,7 @@ func TestCollectTickPatchesStyleWidthAgainstContainer(t *testing.T) {
 	}
 	rects := []image.Rectangle{image.Rect(0, 0, 460, 60)}
 
-	containers := containerIDs(`<div id="track"><div id="fill" style="width:0%"></div></div>`)
+	_, _, containers, _ := indexPatchSource(`<div id="track"><div id="fill" style="width:0%"></div></div>`)
 	got := collectTickPatches(display, boxes, rects, map[string][2]string{}, map[string]bool{"fill": true}, nil, nil, containers, nil)
 	if len(got) != 1 || got[0].ID != "fill" || got[0].Style == nil || *got[0].Style != "width:32.0%" {
 		t.Fatalf("patches = %+v, want one width:32.0%% style patch for fill", got)
@@ -352,7 +352,7 @@ func TestCollectTickPatchesAnimatedInlineGeometry(t *testing.T) {
 	t.Parallel()
 
 	source := `<div id="scene"><div id="cloud" style="left:10px;top:20px;width:30px;height:12px"></div></div>`
-	geometryIDs := inlineGeometryIDs(source)
+	_, geometryIDs, containers, _ := indexPatchSource(source)
 	if !geometryIDs["cloud"] || geometryIDs["scene"] {
 		t.Fatalf("inline geometry IDs = %+v, want only cloud", geometryIDs)
 	}
@@ -366,7 +366,6 @@ func TestCollectTickPatchesAnimatedInlineGeometry(t *testing.T) {
 	}
 	rects := []image.Rectangle{image.Rect(0, 0, 600, 400)}
 	cache := map[string][2]string{}
-	containers := containerIDs(source)
 
 	got := collectTickPatches(display, boxes, rects, cache, nil, geometryIDs, nil, containers, nil)
 	if len(got) != 1 || got[0].ID != "cloud" || got[0].Geometry == nil {
@@ -385,5 +384,21 @@ func TestCollectTickPatchesAnimatedInlineGeometry(t *testing.T) {
 	got = collectTickPatches(display, boxes, rects, cache, nil, geometryIDs, nil, containers, nil)
 	if len(got) != 1 || got[0].Geometry == nil || got[0].Geometry.Left != "24px" {
 		t.Fatalf("changed geometry patches = %+v, want left:24px", got)
+	}
+}
+
+func TestInlineWidthIDsRequiresWidthProperty(t *testing.T) {
+	t.Parallel()
+
+	source := `<div id="card" style="border-width: 1px">` +
+		`<span id="badge" style="min-width: 10px; max-width: 20px; outline-width: 2px; stroke-width: 3px">ok</span>` +
+		`<div id="bar" style="WIDTH: 50%"></div>` +
+		`</div>`
+	widthIDs, _, _, _ := indexPatchSource(source)
+	if widthIDs["card"] || widthIDs["badge"] {
+		t.Fatalf("non-width properties matched as inline width: %+v", widthIDs)
+	}
+	if !widthIDs["bar"] {
+		t.Fatalf("explicit width property missed: %+v", widthIDs)
 	}
 }

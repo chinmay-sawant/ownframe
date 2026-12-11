@@ -10,6 +10,7 @@ import (
 	"io"
 
 	"github.com/chinmay-sawant/blinkless/layout"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 	"net/http"
 	"testing"
 	"time"
@@ -17,28 +18,28 @@ import (
 
 func TestCheckDebugBindAddr(t *testing.T) {
 	for _, addr := range []string{"127.0.0.1:8128", "localhost:8128", "[::1]:8128", "127.0.0.1:0"} {
-		if err := checkDebugBindAddr(addr); err != nil {
+		if err := localhttp.ValidateBindAddr(addr, true); err != nil {
 			t.Fatalf("%s: %v, want nil", addr, err)
 		}
 	}
 	for _, addr := range []string{"", "127.0.0.1", ":8128", "0.0.0.0:8128", "[::]:8128", "192.168.1.10:8128", "example.com:8128"} {
-		if err := checkDebugBindAddr(addr); err == nil {
+		if err := localhttp.ValidateBindAddr(addr, true); err == nil {
 			t.Fatalf("%s: nil error, want a rejection", addr)
 		}
 	}
 }
 
 func TestDebugAllowedHost(t *testing.T) {
-	if !debugAllowedHost("127.0.0.1:8128", "") {
+	if !localhttp.AllowedHost("127.0.0.1:8128", "") {
 		t.Fatal("loopback host rejected")
 	}
-	if !debugAllowedHost("localhost:8128", "") {
+	if !localhttp.AllowedHost("localhost:8128", "") {
 		t.Fatal("localhost rejected")
 	}
-	if debugAllowedHost("example.com:8128", "127.0.0.1") {
+	if localhttp.AllowedHost("example.com:8128", "127.0.0.1") {
 		t.Fatal("foreign host passed")
 	}
-	if !debugAllowedHost("example.com:8128", "example.com") {
+	if !localhttp.AllowedHost("example.com:8128", "example.com") {
 		t.Fatal("configured host rejected")
 	}
 }

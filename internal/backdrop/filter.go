@@ -93,10 +93,10 @@ func parseLength(value string) (float64, bool) {
 	if value == "0" {
 		return 0, true
 	}
-	if !strings.HasSuffix(value, "px") {
+	if len(value) < 2 || !strings.EqualFold(value[len(value)-2:], "px") {
 		return 0, false
 	}
-	return parseNumber(strings.TrimSpace(strings.TrimSuffix(value, "px")))
+	return parseNumber(strings.TrimSpace(value[:len(value)-2]))
 }
 
 func parseAmount(value string) (float64, bool) {

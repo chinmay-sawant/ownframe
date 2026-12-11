@@ -29,7 +29,7 @@ func readOS(context.Context) (string, bool) {
 	}
 
 	n, _, _ := gSize.Call(h)
-	if n < 2 {
+	if n < 2 || clipTooBig(n) {
 		gUnlock.Call(h)
 
 		return "", false

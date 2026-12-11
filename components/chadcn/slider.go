@@ -87,11 +87,14 @@ func Slider(options SliderOptions) *ui.Element {
 // min falls back to a 100-unit range, and a non-positive step becomes 1.
 func sliderRange(options SliderOptions) (float64, float64, float64) {
 	minimum, maximum := options.Min, options.Max
-	if maximum <= minimum {
+	if !finite(minimum) || !finite(maximum) || maximum <= minimum {
+		if !finite(minimum) {
+			minimum = 0
+		}
 		maximum = minimum + defaultSliderMax
 	}
 	step := options.Step
-	if step <= 0 {
+	if !finite(step) || step <= 0 {
 		step = defaultSliderStep
 	}
 	return minimum, maximum, step

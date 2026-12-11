@@ -229,7 +229,13 @@ func (h *Host) queue(ch Change) {
 	}
 	h.pending.Document = h.pending.Document || ch.Document
 	h.pending.Structure = h.pending.Structure || ch.Structure
-	h.pending.Props = append(h.pending.Props, ch.Props...)
+	if len(h.pending.Props)+len(ch.Props) > maxPropEvents {
+		// Too many to raise one by one: collapse to a structure change.
+		h.pending.Structure = true
+		h.pending.Props = nil
+	} else {
+		h.pending.Props = append(h.pending.Props, ch.Props...)
+	}
 	if ch.Focus != "" {
 		h.pending.Focus = ch.Focus
 	}

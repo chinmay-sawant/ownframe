@@ -56,6 +56,9 @@ func (x *xClient) claim(text string) error {
 }
 
 func (x *xClient) pull() (string, bool) {
+	x.pullMu.Lock()
+	defer x.pullMu.Unlock()
+
 	ch := make(chan uint32, 1)
 
 	x.mu.Lock()

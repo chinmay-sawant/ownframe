@@ -31,7 +31,6 @@ type SearchOptions struct {
 	Items        []SearchItem
 	Value        string
 	OnOpenChange func(ctx context.Context, open bool) error
-	OnQuery      func(ctx context.Context, query string) error
 	OnSelect     func(ctx context.Context, value string) error
 }
 
@@ -39,7 +38,7 @@ type SearchOptions struct {
 // filters its prefilled rows as the host's Query changes. Live typing arrives
 // through the host's change handler and Page.Form().FormValue(ID+"-input"),
 // so pass the resulting query back as Query. When no prefilled row matches,
-// the host can run a background fetch from its change handler or OnQuery and
+// the host can run a background fetch from its change handler and
 // append the remote rows to Items.
 func Search(options SearchOptions) *ui.Element {
 	placeholder := options.Placeholder

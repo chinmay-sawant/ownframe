@@ -1245,15 +1245,7 @@ func matchHostWorkarea(target monitorRect, screens []hostWorkarea) (workarea, bo
 	return workarea{}, false
 }
 
-func wslgHostWorkareaLocked(target monitorRect) (workarea, bool) {
-	if !isWSLg() {
-		return workarea{}, false
-	}
-	if time.Since(manualMax.hostAreasAt) < hostWorkareaCacheTime {
-		if area, ok := matchHostWorkarea(target, manualMax.hostAreas); ok {
-			return area, true
-		}
-	}
+func probeWSLgHostWorkareas() ([]hostWorkarea, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), manualMaxLearnTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", windowsWorkareaScript)
@@ -1262,12 +1254,40 @@ func wslgHostWorkareaLocked(target monitorRect) (workarea, bool) {
 	}
 	out, err := cmd.Output()
 	if err != nil {
-		return workarea{}, false
+		return nil, false
 	}
 	var screens []hostWorkarea
 	if json.Unmarshal([]byte(strings.TrimPrefix(strings.TrimSpace(string(out)), "\ufeff")), &screens) != nil {
+		return nil, false
+	}
+	return screens, true
+}
+
+func wslgHostWorkareaLocked(target monitorRect) (workarea, bool) {
+	return wslgHostWorkareaWithProbe(target, probeWSLgHostWorkareas)
+}
+
+func wslgHostWorkareaWithProbe(target monitorRect, probe func() ([]hostWorkarea, bool)) (workarea, bool) {
+	if !isWSLg() {
 		return workarea{}, false
 	}
-	manualMax.hostAreas, manualMax.hostAreasAt = screens, time.Now()
-	return matchHostWorkarea(target, screens)
+	if !manualMax.hostAreasAt.IsZero() && time.Since(manualMax.hostAreasAt) < hostWorkareaCacheTime {
+		return matchHostWorkarea(target, manualMax.hostAreas)
+	}
+	if !manualMax.hostAreasProbing {
+		manualMax.hostAreasProbing = true
+		safego.Go("WSLg workarea", func() {
+			screens, ok := probe()
+			chromeMu.Lock()
+			manualMax.hostAreasProbing = false
+			if ok {
+				manualMax.hostAreas = screens
+			} else {
+				manualMax.hostAreas = nil
+			}
+			manualMax.hostAreasAt = time.Now()
+			chromeMu.Unlock()
+		})
+	}
+	return matchHostWorkarea(target, manualMax.hostAreas)
 }

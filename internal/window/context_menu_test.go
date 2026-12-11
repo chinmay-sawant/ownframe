@@ -615,6 +615,29 @@ func TestDropPassSkipsPlainScreen(t *testing.T) {
 	}
 }
 
+type spyDropFS struct {
+	readDirs int
+}
+
+func (f *spyDropFS) Open(string) (fs.File, error) { return nil, fs.ErrNotExist }
+func (f *spyDropFS) ReadDir(string) ([]fs.DirEntry, error) {
+	f.readDirs++
+	return nil, errors.New("should not scan dropped files")
+}
+
+func TestDropPassSkipsFileScanOnPlainScreen(t *testing.T) {
+	t.Parallel()
+
+	s := &shell{app: &fakeScreen{}, ctx: context.Background()}
+	fsys := &spyDropFS{}
+	if err := s.dropPass(fsys); err != nil {
+		t.Fatalf("dropPass: %v", err)
+	}
+	if fsys.readDirs != 0 {
+		t.Fatalf("readDirs = %d, want 0", fsys.readDirs)
+	}
+}
+
 func TestDropPassEmptyFSCallsNothing(t *testing.T) {
 	t.Parallel()
 

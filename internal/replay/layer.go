@@ -437,9 +437,9 @@ func layerOwners(d *layout.Display, buf ...[]int) []int {
 	return owners
 }
 
-// layerOwnedOps returns the element's owned operation indices in paint order.
-// It mirrors the viewtransition capture helper: the nearest owner from
-// OpOwners, with the OperationIDs fallback for a display that predates it.
+// layerOwnedOps returns the element's owned operation indices in paint order,
+// using the nearest owner from OpOwners with the OperationIDs fallback for a
+// display that predates it.
 func layerOwnedOps(d *layout.Display, root int, optionalOwners ...[]int) []int {
 	var owners []int
 	if len(optionalOwners) > 0 && len(optionalOwners[0]) >= len(d.Ops) {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/chinmay-sawant/ownframe/internal/debugtag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 const shutdownTimeout = 2 * time.Second
@@ -85,7 +86,7 @@ func ServeWithOptionsContext(ctx context.Context, app host.Screen, addr string, 
 	// cut mid-connection. The service binds loopback only and serves small
 	// JSON/PNG bodies; slow-loris protection comes from the read timeouts.
 	hs := &http.Server{
-		Handler:           panicRecovery(securityHeaders(requireLocalHost(bindHostName(addr), mux))),
+		Handler:           localhttp.PanicRecovery("web handler panic", localhttp.SecurityHeaders(localhttp.RequireLocalHost(localhttp.BindHostName(addr), mux))),
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,

@@ -203,24 +203,12 @@ func transitionMask(property string) Mask {
 	return mask
 }
 
-// clampTransitionProgress keeps a sampled or computed progress inside the
-// value range the CSS transitions model uses.
-func clampTransitionProgress(value float64) float64 {
-	switch {
-	case value < 0:
-		return 0
-	case value > 1:
-		return 1
-	}
-	return value
-}
-
 // reverseFactor applies the CSS reversing shortening factor formula. progress
 // is the old run's timing-function output at the style change, and previous is
 // the old run's own reversing shortening factor. The absolute value and clamp
 // absorb a timing function whose handles overshoot the value range.
 func reverseFactor(progress, previous float64) float64 {
-	return math.Abs(clampTransitionProgress(progress*previous + (1 - previous)))
+	return math.Abs(clamp01(progress*previous + (1 - previous)))
 }
 
 // samePaintSet reports that every captured operation carries the same masked

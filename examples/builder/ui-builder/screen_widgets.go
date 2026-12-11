@@ -245,11 +245,6 @@ func (a *builderApp) searchCard() *ui.Element {
 					a.notice = "Search dismissed."
 					return a.refreshBlur(ctx)
 				},
-				OnQuery: func(ctx context.Context, query string) error {
-					a.widgets.search = query
-					a.widgets.searchOpen = true
-					return a.refresh(ctx)
-				},
 				OnSelect: func(ctx context.Context, value string) error {
 					a.widgets.searchValue = value
 					a.widgets.searchOpen = false

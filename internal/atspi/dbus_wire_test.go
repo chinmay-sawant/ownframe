@@ -132,7 +132,7 @@ func TestDecodeStringBody(t *testing.T) {
 	}
 
 	// Valid string body
-	encoded := encodeStringBody("hello world")
+	encoded := encodeStringValue("hello world")
 	decoded, err := decodeStringBody(encoded)
 	if err != nil {
 		t.Fatalf("decodeStringBody failed: %v", err)
@@ -232,7 +232,7 @@ func TestMessageRoundtrip(t *testing.T) {
 		dest:        "org.freedesktop.DBus",
 		sender:      ":1.0",
 		sig:         "s",
-		body:        encodeStringBody("payload"),
+		body:        encodeStringValue("payload"),
 	}
 
 	wire := encodeMessage(orig)

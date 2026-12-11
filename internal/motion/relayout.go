@@ -1,10 +1,12 @@
 package motion
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"github.com/chinmay-sawant/blinkless/layout"
-	"sort"
+	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -165,7 +167,7 @@ func (r *Runtime) syncLayoutQueue() {
 		missing = append(missing, entry.key.id)
 	}
 
-	sort.Strings(missing)
+	slices.Sort(missing)
 	for i := 0; i < len(missing); i++ {
 		if i > 0 && missing[i] == missing[i-1] {
 			continue
@@ -442,7 +444,7 @@ func LayoutKeyframes(rules []layout.KeyframesRule, name string) ([]Keyframe, err
 		}
 		frames[i] = frame
 	}
-	sort.SliceStable(frames, func(i, j int) bool { return frames[i].Offset < frames[j].Offset })
+	slices.SortStableFunc(frames, func(a, b Keyframe) int { return cmp.Compare(a.Offset, b.Offset) })
 
 	return frames, nil
 }
@@ -879,7 +881,7 @@ func splitLayoutNumber(token string) (float64, string, bool) {
 	}
 	prefix := strings.TrimSpace(lower[:len(lower)-len(unit)])
 	number, err := strconv.ParseFloat(prefix, 64)
-	if err != nil {
+	if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
 		return 0, "", false
 	}
 

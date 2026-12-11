@@ -276,6 +276,22 @@ func TestServeTextOffsetsAlign(t *testing.T) {
 	if s != "two" || start != 4 || end != 7 {
 		t.Fatalf("before = %q %d %d", s, start, end)
 	}
+
+	var first dbusEncoder
+	first.int32Val(0)
+	first.uint32Val(1)
+	s, start, end = decodeSII(callView(view, namePath, atspiText, "GetTextBeforeOffset", first.bytes()))
+	if s != "" || start != 0 || end != 0 {
+		t.Fatalf("before offset 0 = %q %d %d, want empty", s, start, end)
+	}
+
+	var last dbusEncoder
+	last.int32Val(10)
+	last.uint32Val(1)
+	s, start, end = decodeSII(callView(view, namePath, atspiText, "GetTextAfterOffset", last.bytes()))
+	if s != "" || start != 13 || end != 13 {
+		t.Fatalf("after last word = %q %d %d, want empty at 13", s, start, end)
+	}
 }
 
 func TestServePointOutsideAndLayer(t *testing.T) {

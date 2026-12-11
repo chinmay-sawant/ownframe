@@ -30,7 +30,6 @@ type ComboboxOptions struct {
 	Placeholder  string
 	Items        []ComboboxItem
 	OnOpenChange func(ctx context.Context, open bool) error
-	OnQuery      func(ctx context.Context, query string) error
 	OnSelect     func(ctx context.Context, value string) error
 }
 
@@ -45,9 +44,7 @@ type ComboboxOptions struct {
 // the same. The open field is type search and the closed field is type text,
 // so that rebuild can replace the query with the value and the other way
 // around. The host still reads the live value from the page form and passes
-// it back as Query. OnQuery stays available for hosts that dispatch their own
-// input callbacks. The element builder has no change hook, so the component
-// does not call OnQuery.
+// it back as Query.
 func Combobox(options ComboboxOptions) *ui.Element {
 	panelID := partID(options.ID, "-panel")
 	placeholder := options.Placeholder

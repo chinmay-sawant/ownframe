@@ -9,6 +9,11 @@ const utf16HiShift = 8
 
 const utf16Unit = 2
 
+// maxWinClipBytes caps a clipboard read, matching the Linux 32 MiB limit.
+const maxWinClipBytes = 32 << 20
+
+func clipTooBig(n uintptr) bool { return n > maxWinClipBytes }
+
 // utf16Clipboard is CF_UNICODETEXT: UTF-16LE and a trailing zero word.
 func utf16Clipboard(s string) []byte {
 	u := utf16.Encode([]rune(s))

@@ -64,10 +64,6 @@ func Write(title, reason string) (string, error) {
 
 // Dir returns the folder Write uses. It is always absolute.
 func Dir() string {
-	return location()
-}
-
-func location() string {
 	dir, _ := locate()
 
 	return dir

@@ -5,7 +5,10 @@ import (
 	"errors"
 
 	"github.com/chinmay-sawant/blinkless/css"
+	"github.com/chinmay-sawant/ownframe/internal/host"
 )
+
+var errNoStyledDoc = errors.New("render: no styled document")
 
 // SetAttribute edits an attribute of an element in the cached tree and reports
 // whether the element exists. An empty name changes nothing and reports
@@ -136,11 +139,14 @@ func (c *Cache) AppendHTML(parentID, fragment string) (bool, error) {
 // until the caller commits it with SetStyled, so a caller that refuses the
 // result keeps the page it had.
 func (c *Cache) RelayoutFor(ctx context.Context, width, height int, state State) (*css.Document, error) {
+	if ctx == nil {
+		return nil, host.ErrNilContext
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if c.styled == nil {
-		return nil, errors.New("render: no styled document")
+		return nil, errNoStyledDoc
 	}
 
 	styled, err := css.Relayout(ctx, c.styled, width, height, state.Focus, state.Hover, state.Active)

@@ -19,6 +19,7 @@ import (
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/bitmap"
+	"github.com/chinmay-sawant/ownframe/internal/localhttp"
 )
 
 const (
@@ -51,7 +52,7 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	if addr == "" {
 		return "", nil, errors.New("window: debug address must include a non-empty host and port")
 	}
-	if err := checkDebugBindAddr(addr); err != nil {
+	if err := localhttp.ValidateBindAddr(addr, true); err != nil {
 		return "", nil, err
 	}
 	mux := http.NewServeMux()
@@ -81,7 +82,7 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	}
 	bound := ln.Addr().String()
 	game.debugEnabled = true
-	handler := debugPanicRecovery(debugSecurityHeaders(debugRequireLocalHost(debugBindHostName(bound), mux)))
+	handler := localhttp.PanicRecovery("window debug handler panic", localhttp.SecurityHeaders(localhttp.RequireLocalHost(localhttp.BindHostName(bound), mux)))
 	hs := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: debugReadHeaderTimeout,
@@ -93,7 +94,7 @@ func startDebugServer(ctx context.Context, game *shell, addr string) (string, fu
 	}
 	go func() {
 		if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("window debug serve: %s", sanitizeDebugLine(err.Error()))
+			log.Printf("window debug serve: %s", localhttp.SanitizeLine(err.Error()))
 		}
 	}()
 	shutdown := func() {
@@ -159,7 +160,7 @@ func serveWindowDebugState(game *shell, w http.ResponseWriter) {
 		SampleAgeMS int64 `json:"sample_age_ms"`
 	}{snap, time.Since(snap.SampledAt).Milliseconds()}
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("window: write debug state: %s", sanitizeDebugLine(err.Error()))
+		log.Printf("window: write debug state: %s", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -183,7 +184,7 @@ func serveWindowDebugDevtools(game *shell, w http.ResponseWriter) {
 		SampleAgeMS int64                `json:"sample_age_ms"`
 	}{snap.Devtools, snap.Window, snap.Rendering, snap.Pacing, snap.Stats,
 		time.Since(snap.SampledAt).Milliseconds()}); err != nil {
-		log.Printf("window: write debug devtools: %s", sanitizeDebugLine(err.Error()))
+		log.Printf("window: write debug devtools: %s", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -212,7 +213,7 @@ func serveWindowDebugFrame(game *shell, w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Sample-Age-Ms", strconv.FormatInt(time.Since(snap.SampledAt).Milliseconds(), 10))
 	if _, err := w.Write(buf.Bytes()); err != nil {
-		log.Printf("window: write debug frame: %s", sanitizeDebugLine(err.Error()))
+		log.Printf("window: write debug frame: %s", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -252,7 +253,7 @@ func newDebugOp(display *layout.Display, i int, op *layout.DisplayOp) debugOp {
 	if isText {
 		y = op.Y + op.InkDescent - op.H
 	}
-	out := debugOp{Index: i, Kind: debugOpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
+	out := debugOp{Index: i, Kind: localhttp.OpKindName(op.Kind), X: op.X * debugPtToPx, Y: y * debugPtToPx, W: op.W * debugPtToPx, H: op.H * debugPtToPx, Fixed: op.Fixed}
 	if isText {
 		out.Text = op.Text
 		hasFont := op.Font != nil
@@ -316,9 +317,9 @@ func serveWindowDebugOpsAll(game *shell, w http.ResponseWriter, r *http.Request)
 		OwnersLen      int     `json:"op_owners_len"`
 		PointsPerPixel float64 `json:"points_per_pixel"`
 		PixelPerPoint  float64 `json:"pixel_per_point"`
-	}{out, truncated, len(snap.display.Ops), debugOpCountsMap(snap.display),
+	}{out, truncated, len(snap.display.Ops), localhttp.OpCounts(snap.display),
 		len(snap.display.OpOwners), snap.display.PointsPerPixel, snap.display.PixelPerPoint}); err != nil {
-		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
+		log.Printf("window: write debug ops: %s", localhttp.SanitizeLine(err.Error()))
 	}
 }
 
@@ -363,91 +364,6 @@ func serveWindowDebugOps(game *shell, w http.ResponseWriter, r *http.Request) {
 		Truncated bool      `json:"truncated"`
 		Total     int       `json:"total_ops"`
 	}{out, truncated, len(snap.display.Ops)}); err != nil {
-		log.Printf("window: write debug ops: %s", sanitizeDebugLine(err.Error()))
+		log.Printf("window: write debug ops: %s", localhttp.SanitizeLine(err.Error()))
 	}
-}
-
-// checkDebugBindAddr keeps the wildcard rejection and the loopback rule:
-// only localhost and loopback IPs bind. There is no remote opt-in.
-func checkDebugBindAddr(addr string) error {
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return err
-	}
-	if host == "" || port == "" {
-		return errors.New("window: debug address must include a non-empty host and port")
-	}
-	trimmed := strings.Trim(host, "[]")
-	if ip := net.ParseIP(trimmed); ip != nil && ip.IsUnspecified() {
-		return errors.New("window: debug address must not use an unspecified or wildcard IP")
-	}
-	if host == "0.0.0.0" || host == "::" || host == "[::]" {
-		return errors.New("window: debug address must not use an unspecified or wildcard IP")
-	}
-	if strings.ToLower(host) == "localhost" {
-		return nil
-	}
-	if ip := net.ParseIP(trimmed); ip == nil || !ip.IsLoopback() {
-		return errors.New("window: debug address must be loopback (127.0.0.1, ::1, or localhost)")
-	}
-	return nil
-}
-
-// debugBindHostName returns the listen host for the Host allowlist.
-func debugBindHostName(addr string) string {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		return ""
-	}
-	return host
-}
-
-// debugAllowedHost passes loopback request hosts and the configured name.
-func debugAllowedHost(host, configuredName string) bool {
-	name := host
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		name = h
-	}
-	name = strings.ToLower(strings.TrimSpace(name))
-	name = strings.Trim(name, "[]")
-	switch name {
-	case "localhost", "127.0.0.1", "::1":
-		return true
-	}
-	return configuredName != "" && name == strings.ToLower(configuredName)
-}
-
-// debugRequireLocalHost rejects DNS-rebinding Hosts before the mux runs.
-func debugRequireLocalHost(configuredName string, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !debugAllowedHost(r.Host, configuredName) {
-			http.Error(w, "forbidden", http.StatusForbidden)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
-
-// debugSecurityHeaders sets the same framing and sniffing guards as web.
-func debugSecurityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		next.ServeHTTP(w, r)
-	})
-}
-
-// debugPanicRecovery converts a handler panic into a 500 without ending Serve.
-func debugPanicRecovery(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if rec := recover(); rec != nil {
-				log.Printf("window debug handler panic: %s", sanitizeDebugLine(fmt.Sprint(rec)))
-				http.Error(w, "internal server error", http.StatusInternalServerError)
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
 }

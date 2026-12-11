@@ -418,11 +418,8 @@ func TestLoopRunsHotterThanPresents(t *testing.T) {
 		if got := LoopFPS(fps); got != fps+FPSHeadroom {
 			t.Fatalf("loop(%d) = %d, want %d", fps, got, fps+FPSHeadroom)
 		}
-		if pi, li := PresentInterval(fps), LoopInterval(fps); pi != li {
-			t.Fatalf("fps %d: present %v must equal loop %v (loop paced to cap)", fps, pi, li)
-		}
 	}
-	if LoopFPS(0) != 0 || PresentInterval(0) != 0 || LoopInterval(0) != 0 {
+	if LoopFPS(0) != 0 || PresentInterval(0) != 0 {
 		t.Fatal("uncapped must have zero intervals")
 	}
 }
@@ -436,7 +433,7 @@ func TestCapHoldsUnderSustainedLoad(t *testing.T) {
 	// Simulate 2s of sustained load paced to the cap: 120 loop iterations
 	// at 16.6ms, each presenting once.
 	for i := 0; i < 120; i++ {
-		at = at.Add(LoopInterval(maxFPS))
+		at = at.Add(PresentInterval(maxFPS))
 		lastLoop = at
 		presents++
 	}
@@ -457,10 +454,10 @@ func TestLoopWaitEnforcesIntervalWithoutBusySpin(t *testing.T) {
 	if got := loopWait(maxFPS, time.Time{}, base); got != 0 {
 		t.Fatalf("first frame wait = %v, want 0", got)
 	}
-	if got := loopWait(maxFPS, base, base); got != LoopInterval(maxFPS) {
-		t.Fatalf("immediate wait = %v, want %v", got, LoopInterval(maxFPS))
+	if got := loopWait(maxFPS, base, base); got != PresentInterval(maxFPS) {
+		t.Fatalf("immediate wait = %v, want %v", got, PresentInterval(maxFPS))
 	}
-	if got := loopWait(maxFPS, base, base.Add(2*LoopInterval(maxFPS))); got != 0 {
+	if got := loopWait(maxFPS, base, base.Add(2*PresentInterval(maxFPS))); got != 0 {
 		t.Fatalf("late wait = %v, want 0", got)
 	}
 	if got := loopWait(0, base, base); got != 0 {
@@ -475,8 +472,8 @@ func TestCoalescingNeverStarvesImmediateRequests(t *testing.T) {
 	// pins the contract: every loop iteration presents, and the hotter app
 	// rate is carried by TPS headroom, not skipped presents.
 	const maxFPS = 60
-	if LoopInterval(maxFPS) != PresentInterval(maxFPS) {
-		t.Fatal("loop must be paced to the present cap")
+	if got := PresentInterval(maxFPS); got <= 0 {
+		t.Fatal("present interval must be positive")
 	}
 }
 

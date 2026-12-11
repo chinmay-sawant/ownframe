@@ -12,7 +12,7 @@ Use one state per row: implemented `[x]` with evidence, open `[ ]` awaiting work
 ## Implemented responsibilities
 
 - [x] `COHESION` retire the character cap and consolidate related code and tests. Evidence: `AGENTS.md`, `CONTRIBUTING.md`, and the page/window/replay consolidations in `c59f1a51`; responsibility review replaces size bookkeeping.
-- [x] `STATE-OWNER` put subscription cancellation, binding generations, and metadata synchronization in `internal/state.Binding`. Evidence: binding and page integration race tests; `b32ea940`. Page paint invalidates encoded PNGs, and each page owns its changed-property lock.
+- [s] `STATE-OWNER` put subscription cancellation, binding generations, and metadata synchronization in `internal/state.Binding`. Replacement: `changedProps` in `internal/page/patch.go` (`PNT-L01`); `internal/state` was removed because `ownframe` exposes no store binding API. Page paint still invalidates encoded PNGs, and each page owns its changed-property lock.
 - [x] `PACING-OWNER` keep scheduling policy in `internal/window/pacing` and Ebiten modes, timers, and synchronization in its host adapter. Evidence: policy tests and `TestWindowIdleDeadline`, which checks the actual idle mode, timer wake, and resulting pixel.
 - [x] `GPU-FIXTURES` move replay fixture ownership into the library and run alpha pixel assertions inside the GPU game loop. Evidence: `internal/replay/testdata`, `gpu_alpha_pixels_test.go`, and the graphics gate; no library test reads downstream example fixtures.
 - [x] `GRAPHICS` require five isolated graphics sessions, including the scrollbar and actual window deadline. Evidence: `scripts/check-graphics.sh` rejects absent or skipped tests; `TestWindowRepaintPixels` also checks a surface cleared between clean frames.
@@ -46,6 +46,7 @@ This ledger does not award a perfect rating. Dependency pins are checked against
 | Path | Status | Purpose |
 |---|---|---|
 | [plans/README.md](README.md) | **Active** | Authoritative maintenance ledger checked by `make plans-check` |
+| [plans/v0.0.16/ponytail-review/](v0.0.16/ponytail-review/README.md) | **Complete** | Phase-wise global ponytail Go code review (excluding `examples/`): 76 / 76 `[x]` verified across Linux and Windows `amd64` |
 | [plans/v0.0.13/gpu-batched-coverage/](v0.0.13/gpu-batched-coverage/README.md) | **Active** | Phase-wise checklist for the ops the batcher still does not take: text, grid lines, images and paths, groups, fallback shapes, and box-shadow, gradients and clip-path |
 | [plans/v0.0.13/gpu-batched-replay/](v0.0.13/gpu-batched-replay/README.md) | **Active** | Phase-wise checklist, algorithms, and Kage SDF batcher plan for `internal/replay` and `internal/window` |
 | [plans/v0.0.8/excel-example/](v0.0.8/excel-example/README.md) | **Active** | Phase-wise checklist and color schemas for `examples/builder/excel` |

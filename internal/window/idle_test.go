@@ -442,7 +442,7 @@ func TestNextLoopBaseAbsorbsOvershootAndResyncsOnStall(t *testing.T) {
 	t.Parallel()
 
 	t0 := time.Unix(1000, 0)
-	interval := LoopInterval(60)
+	interval := PresentInterval(60)
 
 	// First frame anchors to now.
 	base := nextLoopBase(60, time.Time{}, t0)
@@ -506,7 +506,7 @@ func TestDisposeSurfacesIsIdempotentOnBareShell(t *testing.T) {
 // MaxFPS cap of 30 delays OS event pumping by at most ~33 ms.
 func TestLoopWaitNeverExceedsOnePresentInterval(t *testing.T) {
 	for _, fps := range []int{10, 24, 30, 60} {
-		interval := LoopInterval(fps)
+		interval := PresentInterval(fps)
 		now := time.Now()
 		for _, ago := range []time.Duration{0, interval / 4, interval / 2, interval, 10 * interval} {
 			if wait := loopWait(fps, now.Add(-ago), now); wait < 0 || wait > interval {
@@ -514,7 +514,7 @@ func TestLoopWaitNeverExceedsOnePresentInterval(t *testing.T) {
 			}
 		}
 	}
-	if got := LoopInterval(30); got > 34*time.Millisecond {
+	if got := PresentInterval(30); got > 34*time.Millisecond {
 		t.Fatalf("30 FPS interval %v exceeds the 34 ms input budget", got)
 	}
 }

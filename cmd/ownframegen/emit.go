@@ -185,6 +185,20 @@ func scanNodeImports(nodes []Node, flags *importFlags) {
 	}
 }
 
+// uniqueName returns name, or name with a numeric suffix when seen already
+// holds it.
+func uniqueName(seen map[string]string, name string) string {
+	if _, ok := seen[name]; !ok {
+		return name
+	}
+	for i := 2; ; i++ {
+		candidate := name + strconv.Itoa(i)
+		if _, ok := seen[candidate]; !ok {
+			return candidate
+		}
+	}
+}
+
 func emitConstants(buf *bytes.Buffer, views []*ParsedView) {
 	seenIDConst := make(map[string]string)
 	var idConsts []struct{ name, val string }
@@ -193,24 +207,34 @@ func emitConstants(buf *bytes.Buffer, views []*ParsedView) {
 
 	for _, v := range views {
 		for _, id := range v.IDs {
-			cName := "ID" + toPascalCase(id)
+			pascal := toPascalCase(id)
+			if pascal == "" {
+				continue
+			}
+			cName := "ID" + pascal
 			if existing, ok := seenIDConst[cName]; ok {
 				if existing == id {
 					continue
 				}
 				cName = v.TypeName + cName
 			}
+			cName = uniqueName(seenIDConst, cName)
 			seenIDConst[cName] = id
 			idConsts = append(idConsts, struct{ name, val string }{cName, id})
 		}
 		for _, act := range v.Actions {
-			cName := "Action" + toPascalCase(act)
+			pascal := toPascalCase(act)
+			if pascal == "" {
+				continue
+			}
+			cName := "Action" + pascal
 			if existing, ok := seenActionConst[cName]; ok {
 				if existing == act {
 					continue
 				}
 				cName = v.TypeName + cName
 			}
+			cName = uniqueName(seenActionConst, cName)
 			seenActionConst[cName] = act
 			actionConsts = append(actionConsts, struct{ name, val string }{cName, act})
 		}
@@ -451,8 +475,14 @@ func emitPatchBuilder(buf *bytes.Buffer, view *ParsedView) {
 	buf.WriteString("\treturn page.PatchElements(ctx, p.patches)\n")
 	buf.WriteString("}\n\n")
 
+	seenPrefix := make(map[string]string)
 	for _, id := range view.IDs {
 		prefix := toPascalCase(id)
+		if prefix == "" {
+			continue
+		}
+		prefix = uniqueName(seenPrefix, prefix)
+		seenPrefix[prefix] = id
 		fmt.Fprintf(buf, "// %sText replaces the text content of #%s.\n", prefix, id)
 		fmt.Fprintf(buf, "func (p *%s) %sText(text string) *%s {\n", patchType, prefix, patchType)
 		fmt.Fprintf(buf, "\treturn p.addEdit(%q, ownframe.ElementEdit{Text: &text})\n", id)

@@ -21,7 +21,6 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Drag and drop](drag-drop.md)
 - [Clipboard](clipboard.md)
 - [Desktop shell integrations](desktop-shell-integrations.md)
-- [Runtime behavior](runtime-behavior.md)
 
 ### Styling, components, and motion
 - [Change the page theme](theming.md)

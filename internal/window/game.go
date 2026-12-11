@@ -325,6 +325,11 @@ func (s *shell) disposeSurfaces() {
 	s.disposeFixedCache()
 	s.dropScaleBuf()
 	s.disposeImage()
+	if s.zoomLayer != nil {
+		s.zoomLayer.Deallocate()
+		s.zoomLayer = nil
+	}
+	s.zoomDst = nil
 	if s.bitmapView.img != nil {
 		s.bitmapView.img.Deallocate()
 	}
