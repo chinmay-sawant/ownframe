@@ -64,8 +64,7 @@ that.
 
 ## How much CSS
 
-The paired Blinkless catalog measured on 2026-10-20 has 785 rows: 555
-implemented, 3 partial, 219 unsupported, and 8 intentionally ignored. A theme
+The paired Blinkless catalog in [compatibility-matrix.md](compatibility-matrix.md) has 785 rows: 777 implemented, 0 partial, 0 unsupported, and 8 intentionally ignored. A theme
 can set any property implemented by the Blinkless revision used by this
 checkout. The catalog is not a browser-coverage claim. Some CSS animation and
 transition values also need runtime input from the caller; see

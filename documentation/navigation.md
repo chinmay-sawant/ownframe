@@ -20,7 +20,7 @@ _ = page.HTML()
 page.Route("inbox", `<h1 id="in">Inbox</h1>`)
 ```
 
-`page.Click` hit-tests the last picture and draws the page again; an error returns before the redraw. A box without an id falls back to the innermost id-bearing element under the point, so a click on a child icon reaches its control. A hit box with a non-empty action and a registered route calls `Load` with that HTML and does not call the click handler. An action with no route falls through to the click handler. A form control activates and never follows a route. The layout box has no `href` field, so an `<a href>` does not navigate. Put the route name in `data-action`.
+`page.Click` hit-tests the last picture and draws the page again; an error returns before the redraw. A box without an id falls back to the innermost id-bearing element under the point, so a click on a child icon reaches its control. A hit box with a non-empty action and a registered route calls `Load` with that HTML and does not call the click handler. An action with no route falls through to the click handler. An enabled `<button>` with a non-empty `data-action` and a registered route follows that route (`Load`); non-button and disabled form controls activate without following a route. The layout box has no `href` field, so an `<a href>` does not navigate. Put the route name in `data-action`.
 
 `SetData` still applies to whichever template is current. `Load` does not change the data. `Load`, `Back`, and `Forward` reset form state, because the current document changed ([forms.md](forms.md)). The theme is untouched, and the window keeps the scroll offset, pulled back inside a page that got shorter.
 

@@ -6,9 +6,11 @@ not upload anything. Telegram and eyes are the exhibits, not store products.
 
 ## Remaining gaps
 
-**TalkBack.** There is no TalkBack node. `Page.Access().AccessibilityTree` is a Go
-snapshot for host code. The window still calls the inner screen. That is not
-an Android accessibility service.
+**TalkBack.** A preview TalkBack bridge (`androidaccess`, `internal/a11ybridge`,
+`internal/window/a11y_android.go`, and `dev.ownframe.android.AccessibilityBridge`
+in `examples/android-host`) serves `AccessibilityNodeProvider` virtual views,
+without a Play Store accessibility audit or broad action/pattern coverage.
+`Page.Access().AccessibilityTree` remains the underlying Go snapshot.
 
 **Process death.** Pause and resume keep in-process page state. If Android
 kills the process, the page is gone. Apps that need restore must persist

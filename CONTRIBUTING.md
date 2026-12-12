@@ -68,7 +68,7 @@ Keep local path replacements out of both module manifests. The workspace supplie
 
 ## Features and demos
 
-A new feature, or a new demo of one (something like `examples/controls` or `examples/bind`), carries three things:
+A new feature, or a new demo of one (something like `examples/forms` or `examples/bind`), carries three things:
 
 1. A runnable example under `examples/` that exercises the feature. Make it detailed enough that a reader can see the feature work without reading the library. Most examples accept `-web`; keep that path working when the feature allows it.
 2. A guide under `documentation/`. Add a page for a new feature, or extend the existing page.

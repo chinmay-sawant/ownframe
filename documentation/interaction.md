@@ -6,23 +6,23 @@ The window owns the focus keys, the pointer gestures, the context menu, the curs
 
 Tab and Shift+Tab move focus in document order when the screen implements `host.Focuser` and a control takes the focus. The window calls `FocusNext` or `FocusPrev`, then reads `FocusID`. An empty id means no control moved, so the key reaches the page handler as before. When a control moves, the window consumes the press and its release, so `Handlers.KeyDown` does not see `"tab"`.
 
-The page sets the same `:focus-visible` host state a click sets, so the focus ring draws at each stop. Escape closes the context menu first. With the menu closed it calls `Focus(ctx, "")` and clears the ring. An Escape press that closed the menu is consumed; its release still reaches the handler, as does both edges when no menu was open. `internal/window/focus_keys.go` holds the window side.
+The page sets the same `:focus-visible` host state a click sets, so the focus ring draws at each stop. Escape closes the context menu first. With the menu closed it calls `Focus(ctx, "")` and clears the ring. An Escape press that closed the menu is consumed; its release still reaches the handler, as does both edges when no menu was open. `internal/window/keys.go` holds the window side.
 
-Buttons with an id join the focus order. Disabled buttons are skipped and ignore clicks. Focusing an offscreen button requests a scroll to reveal it. `FocusID` reports button focus. `page.Edit().FocusedField` reports fields only. The application's `KeyDown` handler can activate a focused button on Enter or Space by passing its box center to `Page.Click`. Enabled buttons keep their `data-action` routes.
+Buttons with an id join the focus order. Disabled buttons are skipped and ignore clicks. Focusing an offscreen button requests a scroll to reveal it. `FocusID` reports button focus. `page.Edit().FocusedField` reports fields only. `Page.Edit().KeyDown` (for Space) and `Page.Edit().Submit` (for Enter) activate a focused button automatically; enabled buttons keep their `data-action` routes.
 
 ## Caret and selection
 
 A mouse press in a field calls `page.Testing().SelectAt(ctx, x, y)`, which focuses the field under the point and puts the caret at the glyph. The window calls the inner screen. It runs before the click handler, so a handler that focuses or selects a field keeps it. A move with the button down calls `Drag(ctx, x, y)`, so one press, move, release selects a span. Dragging past the top or bottom edge scrolls one wheel step per frame, clamped to the content.
 
-Two rapid presses at one spot call `SelectWordAt`; a third calls `SelectLineAt`. The gap is 400 ms and the spot may move 4 px. `internal/window/drag_select.go` and `internal/window/click_watch.go` hold the window side. The page holds the caret and the range ([editing.md](editing.md)).
+Two rapid presses at one spot call `SelectWordAt`; a third calls `SelectLineAt`. The gap is 400 ms and the spot may move 4 px. `internal/window/pointer.go` holds the window side (`pressAt`, `dragAt`, `releaseAt`, and `clickWatch`). The page holds the caret and the range ([editing.md](editing.md)).
 
-A press held within 8 px for 450 ms calls the inner screen's `LongPress`. A text field under the point selects its word, the same selection a double click makes, and claims the press. Any other box reaches `Handlers.LongPress`, which receives the innermost box under the point the way `page.Click` finds it. A claim keeps the gesture: each move until release calls `Drag`, and the lift is not a tap, so a phone can hold a word and then extend the selection. A press that moves past the slop before the delay never fires. `internal/window/long_press.go` holds the delay and the slop, and `internal/window/hold.go` checks the timer once per frame.
+A press held within 8 px for 450 ms calls the inner screen's `LongPress`. A text field under the point selects its word, the same selection a double click makes, and claims the press. Any other box reaches `Handlers.LongPress`, which receives the innermost box under the point the way `page.Click` finds it. A claim keeps the gesture: each move until release calls `Drag`, and the lift is not a tap, so a phone can hold a word and then extend the selection. A press that moves past the slop before the delay never fires. `internal/window/pointer.go` holds the delay, slop, and per-frame check (`longPressWatch`, `holdCheck`).
 
 ## Context menu
 
 A right click asks the page for rows with `ContextMenu() []host.MenuItem`. The shell draws those rows at the cursor. A screen that implements `PresentMenu` and returns true paints the rows in its own template, and the window skips its chrome. The built-in row ids are `cut`, `copy`, `paste`, `select-all`, `undo`, and `redo`. On the shell menu, an action calls the matching method on the inner screen. A page that paints the rows itself runs the action from its own click handler, including those built-in ids. Tests use `page` for `Copy`, `Cut`, `Paste`, `SelectAll`, `Undo`, and `Redo`. Paste reads the clipboard the way the Ctrl+V chord does. A disabled row draws grey and does nothing.
 
-A left click on a row runs the action and closes the menu. A left click elsewhere, or Escape, closes it, and a new right click reopens it at the new point. The shell menu is chrome. `internal/window/menu_draw.go` paints it after the page, so that chrome stays out of `page.Probe().PNG`, the display list, and a `Redraw`. Rows a page presents are part of the page picture. The page is asked for its rows when the menu opens.
+A left click on a row runs the action and closes the menu. A left click elsewhere, or Escape, closes it, and a new right click reopens it at the new point. The shell menu is chrome. `drawMenu` in `internal/window/context_menu.go` paints it after the page, so that chrome stays out of `page.Probe().PNG`, the display list, and a `Redraw`. Rows a page presents are part of the page picture. The page is asked for its rows when the menu opens.
 
 ## Hover
 
@@ -30,7 +30,7 @@ After the first frame, the window sends the element under the pointer with `Hove
 
 ## Cursor shape
 
-When the screen implements `host.CursorShape`, the window reads `CursorShape()` after each hover and sets the Ebiten cursor only when the shape changed. Text fields and textareas map to the I-beam, links and controls to the hand, and everything else to the default arrow. wasm and mobile keep their own cursor and ignore the call. The last shape stays on the shell for tests.
+When the screen implements `host.CursorShape`, the window reads `CursorShape()` after each hover and sets the Ebiten cursor only when the shape changed. Text fields, textareas, and selectable page text map to the I-beam, links and controls to the hand, and everything else to the default arrow. wasm and mobile keep their own cursor and ignore the call. The last shape stays on the shell for tests.
 
 ## Touch
 
@@ -50,11 +50,11 @@ A captured drag suppresses page scrolling and long press. A stationary press sti
 
 ## Fullscreen
 
-F11 toggles `ebiten.SetFullscreen` on desktop and the window consumes the key. wasm and mobile keep their own fullscreen, the call is a no-op there, and F11 reaches the page. `internal/window/fullscreen.go` holds the window side.
+F11 toggles `ebiten.SetFullscreen` on desktop and the window consumes the key. wasm and mobile keep their own fullscreen, the call is a no-op there, and F11 reaches the page. `internal/window/chrome.go` holds the window side.
 
 ## Limits
 
-- Up and Down in a textarea, and selection beyond the visible scroll of a field, are out of scope. The value model is a single line.
+- In a `textarea`, Up and Down move across hard newlines and soft-wrapped visual lines; selection beyond the visible scroll of a field remains out of scope.
 - IME uses Ebiten's experimental `exp/textinput` on Android, iOS, and desktop builds. A phone shows its soft keyboard. Desktop preedit is drawn as a temporary underlined run; it leaves the stored value alone until commit. Commits use `page.Edit().Type` or `page.Testing().IMEReplace`, and the window skips its own typing on ticks the IME consumed. The window calls the inner screen. The Android and iOS adapter still displays preedit through the field edit path. On Windows, Ebiten's IMM32 backend reads the composition string and places the candidate window from the session's caret bounds (`CFS_EXCLUDE`), which the window sets from the glyph caret (`IMEAnchor`) when a session starts. Ebiten does not move those bounds mid-session, so the window restarts an idle session when the caret moves more than 4 px, but never while a composition is live, because a restart commits the half-typed preedit. The candidate window therefore stays where the composition began. Headless tests cover preedit forwarding, cancel, commit, stale-focus rejection, and the restart rule (`internal/window/ime_desktop_test.go`, `internal/page/ime_composition_test.go`). Native desktop composition still needs a live session with each supported OS input method. wasm uses browser key input.
-- The page exposes a semantic accessibility tree and actions for supported controls. The window has no native screen-reader bridge, and the tree does not filter content hidden only by CSS. See [accessibility.md](accessibility.md).
+- The page exposes a semantic accessibility tree and actions for supported controls. Preview native bridges exist for Linux AT-SPI, Windows UIA (`amd64` and `arm64`), and Android TalkBack (macOS VoiceOver remains unshipped), and the tree does not filter content hidden only by CSS. See [accessibility.md](accessibility.md) and [accessibility-native.md](accessibility-native.md).
 - The context menu is not a native OS menu. The shell draws a rectangle with the badge face, unless the page presents the rows in its own template.

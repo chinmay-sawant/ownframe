@@ -24,9 +24,10 @@ See `examples/teams/channelbench` for the synthetic post benchmark, `examples/te
 Start with `examples/list`. `list.Window` clamps start, count, and spacer
 heights for a fixed-height list. ownframe has no virtual DOM: pass that
 window of rows in the template plus spacers, then call
-`Page.Scroll().SetWindowing(true)` and `Page.SetScrollWindow`. Sticky and fixed
-chrome use `SetScrollWindow` / `SetViewportPinZ` because blinkless does
-not pin CSS sticky.
+`Page.Scroll().SetWindowing(true)` and `Page.SetScrollWindow`. Ordinary
+viewport-pinned headers can use CSS `position: sticky`
+([screen.md](screen.md#viewport-sticky-and-height-queries)); windowed pages and
+nested overlays still use `SetScrollWindow` and `SetViewportPinZ`.
 
 The Teams 50 / 200 / 500 numbers above are the warning: do not send the whole
 list through the template. 500 unwindowed posts took about 7.3 s.

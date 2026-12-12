@@ -10,7 +10,7 @@ The homepage can switch Hello World and Builder basics to a builder-pattern prog
 
 The template is `examples/frontend/hello/template.html`. The Say hello button sends `greet`. The handler sets the message to "Hello from Go!".
 
-[Hello World preview](frontend/public/demos/hello/index.html)
+[Hello World preview](../frontend/public/demos/hello/index.html)
 
 The builder-pattern program is `examples/frontend/hello-builder`. From the repo root, run `go run ./examples/frontend/hello-builder`.
 
@@ -18,13 +18,13 @@ The builder-pattern program is `examples/frontend/hello-builder`. From the repo 
 
 The template is `examples/frontend/budget/template.html`. Clicks switch among Split, Settle up, and Activity, toggle friends, add a friend, split the bill, choose who paid, and save the split.
 
-[Split with friends preview](frontend/public/demos/expense-tracker/index.html)
+[Split with friends preview](../frontend/public/demos/expense-tracker/index.html)
 
 ## Builder basics
 
 The template is `examples/frontend/builder/template.html`. The button counts clicks. The Bold toggle and the Notifications switch flip host state. Each click renders the card again.
 
-[Builder basics preview](frontend/public/demos/builder/index.html)
+[Builder basics preview](../frontend/public/demos/builder/index.html)
 
 The builder-pattern program is `examples/frontend/builder-mount`. From the repo root, run `go run ./examples/frontend/builder-mount`.
 
@@ -32,6 +32,6 @@ The builder-pattern program is `examples/frontend/builder-mount`. From the repo 
 
 The gallery source is `examples/builder/ui-builder`. The gallery is the component set running in one window. From the repo root, run `go run ./examples/builder/ui-builder`.
 
-[UI builder preview](frontend/public/demos/ui-builder/index.html)
+[UI builder preview](../frontend/public/demos/ui-builder/index.html)
 
 Call patterns are in [Builder patterns](builder.md). Constructors are in [Supported components](components.md).

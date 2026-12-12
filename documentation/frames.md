@@ -7,7 +7,7 @@ callback. The callback can move a bar, wave a level meter, or call `Redraw`, so
 a page can animate without parsing the HTML again. The desktop window, the phone
 build, and the WebAssembly canvas call it at Ebiten's default tick rate, about
 sixty times a second. A desktop window that has drawn five clean frames in a
-row and has seen no input for 250 ms stops presenting every frame: it waits in
+row and has seen no input for 50 ms stops presenting every frame: it waits in
 the event loop and wakes on input, or at the next deadline the page declared.
 `Page.WantFrameAt(t)` and `Page.WantFrameIn(d)` set that deadline, and
 the window consumes and clears it through its inner screen. A page with no request falls back to
@@ -20,9 +20,10 @@ A page that damages every frame is never paced.
 builds keep the plain sixty tick loop. The Frame tab's PACING section shows
 whether the window is idle, the next deadline in milliseconds, and how many
 presents were skipped. Each frame runs
-devtools sync, keys, resize, the passthrough update, pointer, drop, tick, a
-reload poll, sync, the page scroll request, a devtools refresh, and wheel, in
-that order. An error from the
+`ctx`, `a11y`, `close`, `devSync`, `ime`, `keys`, `resize`, `pass`, `pointer`,
+`touch`, `hold`, `drop`, `tick`, `optin`, `reload`, `sync`, `scrollReq`,
+`smoothScroll`, `devRefresh`, `wheel`, `scrollWin`, and `bitmap` in that order
+(`internal/window/update.go`). An error from the
 callback stops the window, and `Run` returns it. `Serve` runs a 60 Hz tick
 loop, calls `Tick`, and redraws only when the page reports damage or changes
 generation.

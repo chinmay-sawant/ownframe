@@ -1,8 +1,8 @@
 # Editing
 
-`Handlers` carries one function for each editing action: `Type`, `Backspace`, `DeleteWord`, `Submit`, `Copy`, `Cut`, `Paste`, `SelectAll`, `Undo`, and `Redo`. The same names are calls on `page`, so a button or a key handler can run the action. The window maps Ctrl/Cmd C, X, V, A, Z, Shift+Z, and Y onto the inner screen. [keys.md](keys.md) has the full list. The edited control is a focused text-like input, including `file`, or a textarea. [forms.md](forms.md) covers focus, the control types, and the stored values.
+`Handlers` carries one function for each editing action: `Type`, `Backspace`, `DeleteWord`, `Submit`, `Copy`, `Cut`, `Paste`, `SelectAll`, `Undo`, and `Redo`. The same names are calls on `page.Edit()`, so a button or a key handler can run the action. The window maps Ctrl/Cmd C, X, V, A, Z, Shift+Z, and Y onto the inner screen. [keys.md](keys.md) has the full list. The edited control is a focused text-like input, including `file`, or a textarea. [forms.md](forms.md) covers focus, the control types, and the stored values.
 
-The example buttons call `page`:
+The example buttons call `page.Edit()`:
 
 ```go
 page.Handle(ownframe.Handlers{
@@ -42,8 +42,8 @@ through the accessibility snapshot ([accessibility.md](accessibility.md)).
 
 ## SelectAll
 
-`page.Edit().SelectAll` selects the whole range `[0, len)` of the focused control and draws. `FormSelected` reports it, and the selection clears on the next edit, click, or blur. A focused control does not call the handler. With no focused control the handler runs and the page draws; a nil handler is a no-op. A range that a drag, a double-click, or a triple-click selected reports `FormSelected` when it covers the whole value too.
+`page.Edit().SelectAll` selects the whole range `[0, len)` of the focused control and draws. `page.Form().FormSelected` reports it, and the selection clears on the next edit, click, or blur. A focused control does not call the handler. With no focused control the handler runs and the page draws; a nil handler is a no-op. A range that a drag, a double-click, or a triple-click selected reports `FormSelected` when it covers the whole value too.
 
 ## Undo and Redo
 
-`page.Edit().Undo` and `page.Edit().Redo` call `Handlers.Undo` and `Handlers.Redo`, then draw. A nil handler is a no-op. The library keeps no undo history, so the app owns the stack. The usual shape snapshots the fields in `BeforeEdit` and restores them with `SetFormValue`: [examples/login](../examples/login) does that, and [examples/editing](../examples/editing) and [examples/clipboard](../examples/clipboard) wire their buttons to the methods.
+`page.Edit().Undo` and `page.Edit().Redo` call `Handlers.Undo` and `Handlers.Redo`, then draw. A nil handler is a no-op. The library keeps no undo history, so the app owns the stack. The usual shape snapshots the fields in `BeforeEdit` and restores them with `page.Form().SetFormValue`: [examples/login](../examples/login) does that, and [examples/input-lab](../examples/input-lab) wires its edit and clipboard buttons to the methods.

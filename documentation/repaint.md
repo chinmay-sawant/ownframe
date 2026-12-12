@@ -164,7 +164,7 @@ raster is pixel-identical to drawing the path there. A gated GPU test
 compares the two for fills, borders, transparent colors, and two positions,
 and a second compares a `DrawRect` sub-image clip against the direct draw.
 
-The cache holds at most 256 rasters and 4 megapixels; past either bound the
+The cache holds at most 512 rasters and 2 megapixels; past either bound the
 oldest entry is disposed. A shape larger than 512 px a side, or an unknown
 stroke mask bit, falls through to the direct path. The cache is
 process-wide and keyed per shape, like the decoded-image cache.
@@ -173,7 +173,7 @@ Text runs take the same route: a run bakes once into a white mask and blits
 with the op color, so one raster serves every color of the same run while its
 face, content, size, fake-bold flag, letter spacing, and sub-pixel origin
 match, and a damaged rect over static text stops reshaping it. The run cache
-is bounded at 512 entries and 4 megapixels with least-recently-used eviction,
+is bounded at 4,096 entries and 16 megapixels with least-recently-used eviction,
 and an oversized run draws directly.
 
 ## Element paint chunks
@@ -232,16 +232,16 @@ callback keeps the frame clock running.
 
 ## What still repaints in full
 
-- A fallback page with no display list. `imageout.RenderLayout` paints the
-  whole canvas, and a partial bitmap path needs a new engine call; the
-  decision is recorded in
+- A fallback page with no display list. `bitmap.Paint` (and `bitmap.Viewport`
+  when `FallbackDisplay` is available) paints the page, and a partial bitmap path
+  needs a new engine call; the decision is recorded in
   [the plan](../plans/v0.0.2/incremental-repaint.md). The badge stays
   visible.
 - A ticker that does not implement `FrameDirty` (not a `Page`). A page
   tick that patches ops is marked dirty by the inner screen's `Tick` and stays on the
   tile path. A no-op tick blits the buffer. `page.Probe().UseFrameDirty` is an alias.
   The window calls the inner screen.
-- A stretched page, which waits on a relayout after a window or dock drag. A zoom change relayouts the page and does not stretch it. `internal/window/replay_scale.go` replays the
+- A stretched page, which waits on a relayout after a window or dock drag. A zoom change relayouts the page and does not stretch it. `drawReplayScaled` in `internal/window/replay.go` replays the
   whole list into a canvas-sized buffer each frame and scales it to the
   window.
 - `page.Probe().PNG()` paints the retained display on the first request after a redraw and caches the encoded picture. It does not use window tiles. Paint damage, including tick-only edits, invalidates the encoded picture; see [screen.md](screen.md#png-and-the-web-page).

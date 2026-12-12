@@ -7,18 +7,18 @@ the Go example.
 ## 1.0 native Android
 
 Android `BindMobile` is a 1.0 native host: one compiled Go process inside an
-Ebiten Activity, no Chromium, no WebView. That is not OS widgets and not
-TalkBack.
+Ebiten Activity, no Chromium, no WebView. It is not OS widgets, and Android
+TalkBack accessibility is in preview via `androidaccess` and `AccessibilityBridge`.
 
 - `ownframe.BindMobile` registers the page. Call it from the `mobile/`
   package that `ebitenmobile bind` compiles.
 - `examples/android-host` owns insets, Back, lifecycle (`onResume` /
-  `onPause`), and `TouchCancellation`.
+  `onPause`), `AccessibilityBridge`, and `TouchCancellation`.
 - Unset `GOWORK` for the bind. Gomobile copies packages into a temporary
   module.
 - `scripts/android-release.sh` binds, assembles, and signs an arm64 APK.
 - The APK index is [examples/android-host/APPS.md](../examples/android-host/APPS.md):
-  login, platform, dino, lg-remote, telegram, eyes.
+  login, platform, dino, lg-remote, telegram, eyes, depth-alert, and digital-wellbeing.
 
 1.0 limits on this host:
 
@@ -26,7 +26,7 @@ TalkBack.
 - There is no file picker dialog. Telegram camera and gallery are app Java,
   not `internal/filepick`.
 - Idle park is off (`internal/window/idle_supported_other.go`).
-- There is no TalkBack node. Process death does not restore page state.
+- TalkBack support is a preview bridge (`androidaccess` and `AccessibilityBridge`) without a Play Store audit. Process death does not restore page state.
 - IME is `exp/textinput`.
 - The APK is a large `.so` inside the package.
 
@@ -91,7 +91,7 @@ then update and redraw the page on its game-loop tick. Handle the keyboard
 before screen navigation; `AndroidHost` hides the IME after
 `onImeBackPressed` runs.
 
-`TouchCancellation` handles Android `ACTION_CANCEL`, which Ebitengine v2.10.4
+`TouchCancellation` handles Android `ACTION_CANCEL`, which Ebitengine `v2.10.4`+
 does not pass through as a pointer release. Call `touches.cancel()` before
 suspending the game. Call `touches.close()` and `host.close()` when the Activity
 is destroyed.

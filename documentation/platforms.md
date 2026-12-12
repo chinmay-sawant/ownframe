@@ -76,7 +76,7 @@ package. [examples/login/mobile](../examples/login/mobile) is the pattern:
 [examples/android-host](../examples/android-host) is the shared Activity
 helper: insets, Back, lifecycle, and `TouchCancellation`. Release APKs are
 listed in [examples/android-host/APPS.md](../examples/android-host/APPS.md)
-(login, platform, dino, lg-remote, telegram, eyes). Build with
+(login, platform, dino, lg-remote, telegram, eyes, depth-alert, digital-wellbeing). Build with
 `scripts/android-release.sh`. Unset `GOWORK` for the bind: gomobile copies
 packages into a temporary module. Setup steps are in
 [android-app-creation.md](android-app-creation.md).

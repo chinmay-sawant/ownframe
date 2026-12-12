@@ -18,7 +18,7 @@ make graphics-check
 
 `make plans-check` checks the distinct states and evidence fields in [the current ledger](../plans/README.md). Its rejection tests cover ambiguous states, duplicate identifiers, missing evidence, and disabled Python assertions. The checks use explicit validation, so `PYTHONOPTIMIZE=1` cannot bypass them. It cannot establish whether prose evidence is true; reviewers must inspect the referenced result. Superseded production-readiness checklists are not proof of completion.
 
-`make examples-check` requires every example root to have a maintenance classification in [maintenance.json](../examples/maintenance.json). The maintained teaching set is login, bind, forms, list, desktop-cat, and telegram. Other examples remain in the compatibility suite. Classification is a scope decision, not a claim that Android or desktop behavior was validated on every platform.
+`make examples-check` requires every example root to have a maintenance classification in [maintenance.json](../examples/maintenance.json). The maintained teaching set is `bind`, `desktop-cat`, `frontend`, `forms`, `list`, `login`, and `telegram`. Other examples remain in the compatibility suite. Classification is a scope decision, not a claim that Android or desktop behavior was validated on every platform.
 
 `make lint` prints one result per gate and includes complete diagnostics for any failed gate. Use `make lint VERBOSE=1` to see successful tool output, including each excluded third-party illustration. Every gate still runs after a failure. `make tools-check` tests the output runner and the Go consolidation tool. The output regression tests cover success suppression, failure diagnostics, missing tools, and verbose output.
 
@@ -60,7 +60,7 @@ To run the same pixel checks against your current Linux desktop session, use `GR
 
 `internal/window/pacing` owns idle transitions, declared frame deadlines, keep-alive scheduling, and diagnostic counters. Its tests use supplied times and the same interface as the window adapter. They run without a display or Ebiten dependency. Deadline replacement, cancellation, exactly-once wake consumption, timer sleep, and snapshot reads have explicit checks.
 
-`idle_game.go`, `idle_frame.go`, and `idle_timer.go` retain the Ebiten mode changes, timer goroutine, and locking. The policy tests prove scheduling decisions. `TestWindowIdleDeadline` checks that these decisions reach the running host and update its pixels. It rejects extra frames during the declared quiet interval, but does not measure energy use or promise precise wake latency. Native keyboard input remains outside this check.
+`internal/window/idle.go`, `pace_timer_other.go`, and `pace_timer_windows.go` retain the Ebiten mode changes, timer goroutine, and locking. The policy tests prove scheduling decisions. `TestWindowIdleDeadline` checks that these decisions reach the running host and update its pixels. It rejects extra frames during the declared quiet interval, but does not measure energy use or promise precise wake latency. Native keyboard input remains outside this check.
 
 ## Page changed-property metadata
 

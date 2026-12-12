@@ -591,15 +591,15 @@ go test ./examples/css-preview -run '^$' \
   -benchtime=1x -count=5
 ```
 
-Run the element patch harness and its parity gate:
+Run the click-cost benchmark harness (`BenchmarkCostClickWindowed` and
+`BenchmarkCostClickFullCatalog`):
 
 ```sh
 cd examples
-go test -p 2 -run 'TestPatch' -v ./css-preview/
-go test -p 2 -run XXX -bench BenchmarkPatchCost -benchtime 30x -count 5 ./css-preview/
+go test -p 2 -run '^$' -bench 'BenchmarkCostClick' -benchtime 30x -count 5 ./css-preview/
 ```
 
-The report of that harness is
+The historical patch-cost report is
 [PATCH_COST.md](../examples/css-preview/PATCH_COST.md). The run and profile
 notes for the example are in
 [PROFILING.md](../examples/css-preview/PROFILING.md).
@@ -625,52 +625,26 @@ it without the batch. `BenchmarkClickRedraw` measures one `SetData` plus
 Ownframe:
 
 - `internal/host/screen.go` defines `RedrawBatcher` and `Batch`.
-- `internal/page/page_after_redraw.go` defers and flushes the draw.
-- `internal/page/page_draw.go` records the pending draw.
-- `internal/page/page_render_key.go` stores the batch fields with the render
-  state.
-- `internal/window/drag_select.go`, `tap_at.go`,
-  `devtools_pick_content.go`, and `internal/web/click_http.go` wrap the
-  pointer sequence.
-- `examples/css-preview/walk_trace.go`, `walk_step.go`, `walk_reset.go`, and
-  `scripts/css-preview-click-test.py` drive and measure the walk.
-- `examples/css-preview/catalog_metrics.go` and
-  `catalog_metrics_range.go` measure the full-page row geometry and pick the
-  visible row range.
-- `examples/css-preview/catalog_window.go` installs the scroll window and
-  updates the spacer rows.
-- `examples/css-preview/catalog_window_test.go` checks that the window keeps
-  the full grid and metadata geometry.
-- `examples/css-preview/window_bench_test.go`,
-  `window_bench_setup_test.go`, `window_bench_click_test.go`, and
-  `window_bench_pass_test.go` run the windowed 43-click benchmark.
-- `examples/css-preview/catalog_target_cache.go` and `model.go` cache the
-  immutable target list and its lookup maps.
-- `examples/css-preview/testdata/css-preview/styles.css` holds the flat card
-  header and row styles.
+- `internal/page/render.go` (`SetAfterRedraw`, `Redraw`) and `internal/page/draw/after.go` defer and flush the draw.
+- `internal/page/draw/redraw.go` and `internal/page/draw/template.go` record the pending draw and template sizing.
+- `internal/page/page.go`, `internal/page/render.go`, and `internal/page/draw/key.go` store the batch and render key state.
+- `internal/window/pointer.go` (`pressAt`, `tapAt`), `internal/window/devtools_ops.go`, and `internal/web/click_http.go` wrap the pointer sequence.
+- `examples/css-preview/walk_trace.go`, `walk_step.go`, `walk_reset.go`, and `scripts/css-preview-click-test.py` drive and measure the walk.
+- `examples/css-preview/catalog_metrics.go` and `catalog_metrics_range.go` measure the full-page row geometry and pick the visible row range.
+- `examples/css-preview/catalog_window.go` installs the scroll window and updates the spacer rows.
+- `examples/css-preview/catalog_window_test.go` checks that the window keeps the full grid and metadata geometry.
+- `examples/css-preview/window_bench_test.go`, `window_bench_setup_test.go`, `window_bench_click_test.go`, and `window_bench_pass_test.go` run the windowed 43-click benchmark.
+- `examples/css-preview/catalog_target_cache.go` and `model.go` cache the immutable target list and its lookup maps.
+- `examples/css-preview/testdata/css-preview/styles.css` holds the flat card header and row styles.
 - `internal/emoji/emoji_ascii.go` skips the replacement copy on ASCII pages.
-- `internal/page/form_spans.go` skips the control rewrite when only buttons
-  are present.
-- `internal/page/page_boxindex.go` reuses the box index map.
-- `internal/page/page_draw.go` sizes the template builder from the
-  previous source.
-- `examples/css-preview/batch_click_test.go` covers the batched press through
-  a real animation start.
-- `internal/page/page_patch_element.go` patches one element of the retained
-  display.
-- `internal/render/cache_edit.go` edits the cached tree and re-cascades it
-  without replacing the cached styled document.
-- `internal/page/page_after_redraw.go` runs a callback after a committed
-  redraw, so an app that keeps its state in the tree can reapply it.
-- `internal/page/page_click_paint.go` runs the paint-only click handler and
-  clears the redraw batch when the handler painted the frame.
-- `examples/css-preview/catalog_state.go`, `catalog_click_paint.go`, and
-  `catalog_sync.go` keep the click state in the parsed tree and put it back
-  after a rebuild.
-- `examples/css-preview/patch_cost_*.go` and
-  [PATCH_COST.md](../examples/css-preview/PATCH_COST.md) measure an element
-  patch against a full redraw and gate the patch against a full redraw
-  operation by operation.
+- `internal/page/form.go` and `internal/page/form/` (`scan.go`, `html.go`, `spans.go`) skip the control rewrite when only buttons are present.
+- `internal/page/hit/index.go` and `internal/page/motion_wire.go` (`boxIndexIn`) reuse the box index map.
+- `examples/css-preview/batch_click_test.go` covers the batched press through a real animation start.
+- `internal/page/patch.go` and `internal/page/patch/element.go` patch one element of the retained display.
+- `internal/render/cache_edit.go` edits the cached tree and re-cascades it without replacing the cached styled document.
+- `internal/page/pointer.go` (`clickPainted`) and `internal/page/click/click.go` run the paint-only click handler and clear the redraw batch when the handler painted the frame.
+- `examples/css-preview/catalog_state.go`, `catalog_after_redraw.go`, and `catalog_click.go` keep the click state in the parsed tree and put it back after a rebuild.
+- `examples/css-preview/cost_*_test.go` and [PATCH_COST.md](../examples/css-preview/PATCH_COST.md) measure click and redraw cost.
 
 Blinkless:
 
