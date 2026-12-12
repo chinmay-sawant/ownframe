@@ -4,7 +4,7 @@ Download the [eight signed arm64 reference APKs](android-host/APPS.md), with lin
 
 ## Maintained teaching examples
 
-Start with `login`, then use `bind`, `forms`, and `list` for individual library capabilities. `desktop-cat` teaches desktop window behavior; `telegram` is the Android integration reference. These six examples are the maintained teaching set in [maintenance.json](maintenance.json).
+Start with `login`, then use `bind`, `forms`, and `list` for individual library capabilities. `desktop-cat` teaches desktop window behavior; `telegram` is the Android integration reference; `frontend` powers the landing-page WebAssembly demo. These seven examples are the maintained teaching set in [maintenance.json](maintenance.json).
 
 The rest of this catalog contains experiments and shared example support. They remain in `make test` for compatibility, but their app scope is not a promise of library support. Add a focused teaching example only when the maintained set cannot demonstrate a new public capability.
 
@@ -67,7 +67,7 @@ make air reload ARGS="-web"
 | [perf-complex](perf-complex) | Complex 480-row performance baseline, optional live row windowing, and headless profiling with `-dump`. | 8135 |
 | [layout](layout) | HTML -> CSS -> layout pipeline with hit-test boxes. | 8100 |
 | [replay](replay) | Display-list replay and the bitmap fallback. | 8101 |
-| [grid](grid) | CSS grid layout with clickable tiles. | 8140 |
+| [grid](grid) | CSS grid layout with clickable tiles. | — |
 | [css-masking](css-masking) | Retained mask-group compositing with alpha and luminance masks, SVG `mask-type`, and two-layer `exclude` composition. | 8139 |
 | [png](png) | `Page.Probe().PNG` on-demand rasterization and caching. | 8103 |
 | [scrolling](scrolling) | Oversized pages scroll on the wheel and touch drags, with no visible page scrollbar. | 8108 |
@@ -142,7 +142,7 @@ window, not by the examples.
 
 1.0 ships native Android apps through `BindMobile` and
 `examples/android-host`. Native means a compiled Go process in an Ebiten
-Activity, not OS widgets and not TalkBack. The APK index is
+Activity, not OS widgets; TalkBack support ships in preview through `androidaccess` and `AccessibilityBridge`. The APK index is
 [android-host/APPS.md](android-host/APPS.md). Setup is in
 [../documentation/android-app-creation.md](../documentation/android-app-creation.md).
 

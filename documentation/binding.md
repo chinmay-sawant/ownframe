@@ -1,6 +1,6 @@
 # Binding
 
-`data-bind="Field"` ties a form control to a field on the struct passed to `SetData`. Values move both ways. A user edit updates the field, and the next `Redraw` paints the field's value into the control. Without `data-bind`, the library still stores form values by control id, and `FormValue` and `FormChecked` read them. That is [forms.md](forms.md).
+`data-bind="Field"` ties a form control to a field on the struct passed to `SetData`. Values move both ways. A user edit updates the field, and the next `Redraw` paints the field's value into the control. Without `data-bind`, the library still stores form values by control id, and `page.Form().FormValue` and `page.Form().FormChecked` read them. That is [forms.md](forms.md).
 
 ## Example
 
@@ -91,4 +91,4 @@ Redraw pushes. `SetData` stores the data. The next `Redraw` reads every bound fi
 - Binding follows the most recent `SetData`. The next `Redraw` reads the struct that call stored.
 - A disabled control cannot be edited, so it never writes through.
 
-The worked examples are [examples/bind](../examples/bind) (text, checkbox, radio, and select controls with `Change`), [examples/bind-hooks](../examples/bind-hooks) (`BeforeEdit` and `Change`), and [examples/login](../examples/login) (`BeforeEdit` snapshots fields for undo).
+The worked examples are [examples/bind](../examples/bind) (text, checkbox, radio, and select controls with `Change`), [examples/input-lab](../examples/input-lab) (`BeforeEdit`, `Change`, and clipboard/editing demos), and [examples/login](../examples/login) (`BeforeEdit` snapshots fields for undo).

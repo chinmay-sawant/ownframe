@@ -8,7 +8,7 @@ A complete runnable app and benchmark suite live in [examples/codegen](../exampl
 
 ## Quickstart: `counter.html` to Go in 4 steps
 
-`cmd/ownframegen` does not maintain a whitelist of HTML tags or CSS properties. Everything outside `{{ ... }}` (all 688 Blinkless CSS properties, `@keyframes`, `var()`, `backdrop-filter`, `mask-image`, inline `style="..."`, SVG) is emitted verbatim as `b.WriteString(...)` calls. Only dynamic expressions, static `id="..."`, and `data-action="..."` become typed Go code.
+`cmd/ownframegen` does not maintain a whitelist of HTML tags or CSS properties. Everything outside `{{ ... }}` (all 777 implemented Blinkless CSS properties, `@keyframes`, `var()`, `backdrop-filter`, `mask-image`, inline `style="..."`, SVG) is emitted verbatim as `b.WriteString(...)` calls. Only dynamic expressions, static `id="..."`, and `data-action="..."` become typed Go code.
 
 ### 1. Write `counter.html`
 

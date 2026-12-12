@@ -266,8 +266,9 @@ The manual checklist:
   value, and does not read the password value.
 - Page changes update the native tree, and Linux AT-SPI actions (`GrabFocus`,
   supported `DoAction` entries, and `EditableText` on enabled non-password text
-  controls) update the page through the window loop. macOS VoiceOver and
-  Android TalkBack adapters remain unshipped; Windows is covered below.
+  controls) update the page through the window loop. Windows UI Automation
+  (`amd64` and `arm64`) and Android TalkBack (`androidaccess` and
+  `AccessibilityBridge`) are covered above; macOS VoiceOver remains unshipped.
 - Bounds stay correct after scrolling and resizing.
 - Password fields expose neither their value nor typed characters through the
   accessibility API.

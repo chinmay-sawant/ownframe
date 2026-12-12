@@ -1,6 +1,6 @@
 # Pointer
 
-The window sends hover, press, release, and click events to a page. `internal/window/pointer.go` calls the inner screen each frame. A caller uses `page` for the same `Hover`, `Press`, `Release`, and `Click` calls.
+The window sends hover, press, release, and click events to a page. `internal/window/pointer.go` calls the inner screen each frame. A caller uses `page.Click` and `page.Edit().Hover`, `Press`, and `Release` for the same calls.
 
 ## Input calls
 
@@ -23,15 +23,15 @@ The inner screen's `LongPress(ctx, x, y)` handles a held press. A text control u
 
 The window sends one hover when the point moves, and again after a redraw that changed the built generation ([interaction.md](interaction.md)). Press and click both fire on the mouse-down edge; release fires on the mouse-up edge.
 
-A mouse press in a field calls the inner screen's `SelectAt` before it runs the click handler, so a handler that focuses or selects a field is not blurred by the caret placement. Each move with the button down calls `Drag`, so one press, move, release selects a span. Two rapid presses call `SelectWordAt` and a third calls `SelectLineAt`. A press held within 8 px for 450 ms calls the inner screen's `LongPress` once, on a mouse or a touch. The inner screen's `LongPress` selects the word under a text field or runs `Handlers.LongPress`, and a true answer claims the press. On a claimed press the moves until release call `Drag` instead of scrolling, and the lift is not a tap. A press that moves past the slop before the delay never fires. `internal/window/long_press.go` holds the watch and `internal/window/hold.go` the frame check. Dragging past the top or bottom edge scrolls while the button stays down. The web `/click` route calls `SelectAt` before `Click` on the inner screen too ([web.md](web.md)). The window calls the inner screen. [interaction.md](interaction.md) has the details.
+A mouse press in a field calls the inner screen's `SelectAt` before it runs the click handler, so a handler that focuses or selects a field is not blurred by the caret placement. Each move with the button down calls `Drag`, so one press, move, release selects a span. Two rapid presses call `SelectWordAt` and a third calls `SelectLineAt`. A press held within 8 px for 450 ms calls the inner screen's `LongPress` once, on a mouse or a touch. The inner screen's `LongPress` selects the word under a text field or runs `Handlers.LongPress`, and a true answer claims the press. On a claimed press the moves until release call `Drag` instead of scrolling, and the lift is not a tap. A press that moves past the slop before the delay never fires. `internal/window/pointer.go` holds the watch and frame check (`longPressWatch`, `holdCheck`). Dragging past the top or bottom edge scrolls while the button stays down. The web `/click` route calls `SelectAt` before `Click` on the inner screen too ([web.md](web.md)). The window calls the inner screen. [interaction.md](interaction.md) has the details.
 
 A right click asks the page for its context menu rows and draws them at the cursor. A left click on a row runs its action; a left click elsewhere or Escape closes the menu.
 
-The cursor shape follows the hovered element when the page implements `host.CursorShape`: an I-beam over a field, a hand over a link or button.
+The cursor shape follows the hovered element when the page implements `host.CursorShape`: an I-beam over a field or selectable page text, a hand over a link or button.
 
 Visible scrollbar thumbs belong to the window. They show a vertical or horizontal resize cursor on hover, and dragging one scrolls the page without pressing the underlying content. `Config.Scrollbar` controls whether thumbs appear; hidden thumbs are not hit-testable.
 
-While the devtools overlay is on ([devtools.md](devtools.md)), hover pauses and a click pins the box under the cursor instead of reaching `page.Click`. Clicks on the dock switch tabs, fold JSON nodes, toggle the outlines, or pick an operation, and never reach the page. The pointer drags the dock's left edge to resize it. Alt+click forwards the press and the click to the page. Closing the overlay sends one hover for the current cursor.
+While the devtools overlay is open and Picker mode is on ([devtools.md](devtools.md)), hover pauses and a click pins the box under the cursor instead of reaching `page.Click`; with Picker mode off, page hover and clicks continue to reach the page. Clicks on the dock switch tabs, fold JSON nodes, toggle the outlines, or pick an operation, and never reach the page. The pointer drags the dock's left edge to resize it. Alt+click forwards the press and the click to the page. Closing the overlay sends one hover for the current cursor.
 
 The coordinates arrive in page space, with the scroll offset added or the stretch scale applied ([scrolling.md](scrolling.md)).
 

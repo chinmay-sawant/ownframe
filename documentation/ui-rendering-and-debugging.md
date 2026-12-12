@@ -6,7 +6,7 @@ and why.
 
 ## How a frame is made
 
-1. `components/html/*.html` and `components/css/*.css` are embedded (`assets.go`). HTML
+1. In `own-code`, `components/html/*.html` and `components/css/*.css` are embedded (`assets.go`). HTML
    templates are compiled into Go by `ownframegen` (`internal/app/view_render_gen.go`,
    regenerate with `go generate ./internal/app`).
 2. **blinkless** resolves the CSS and lays the page out into a `layout.Display`: a flat list of
@@ -31,13 +31,14 @@ the laid-out boxes. The thumb size and position matched the measured geometry wh
 
 ## Debug server (ownframe, `ownframe_debug` builds)
 
-`ownframe/internal/window/debug_server_tag.go`. Compiled out without the tag, loopback only, no
+`internal/window/debug_server_tag.go`. Compiled out without the tag, loopback only, no
 remote opt-in. An app turns it on by setting `WindowOptions.DebugAddr` (examples take
-`-debug-addr`; own-code sets it from `-dev` plus `-perf` in `cmd/own-code/main.go`).
+`-debug-addr`; `own-code` sets it from `-dev` plus `-perf` in its `cmd/own-code/main.go`).
 
 | Route | Purpose |
 |---|---|
 | `/debug/state` | snapshot JSON: size, scroll, boxes, op counts, frame timing |
+| `/debug/devtools` | live DevTools frame, pacing, and memory telemetry JSON |
 | `/debug/frame.png` | PNG of the current page |
 | `/debug/ops` | filtered op list (`contains`, `y0`/`y1`), capped at 200 |
 | `/debug/ops/all` | every op, optional `limit`, `noop=1`; returns `counts` and `total_ops` |
@@ -74,7 +75,7 @@ How it was found:
    crossing the edge was kept whole with no clip. The GPU renderer applied its scissor only to
    images and transformed ops, and the CPU painter never read the clip at all.
 
-Fix (branch `fix/miscellaneous` in blinkless and ownframe):
+Fix (merged on `master` in blinkless and ownframe):
 
 - blinkless: a text line crossing the clip edge records the clip (`SetOverflowClip`); wholly
   outside is still removed. A small slack ratio avoids needless clips so translated-subtree
@@ -87,12 +88,9 @@ Fix (branch `fix/miscellaneous` in blinkless and ownframe):
 
 ## Dependency state
 
-The text-clip fix and the debug routes live on branch `fix/miscellaneous` in blinkless and
-ownframe until they are released. An app picks them up by pinning the branch's pseudo-versions
-in `go.mod` (the root and `examples/` modules must pin the same blinkless version; `make
-docs-check` enforces it), and may keep `replace` lines to local checkouts while developing.
-Remove the `replace` lines (then `go mod tidy`) once the fixes are released and the pins are
-bumped.
+The text-clip fix and debug routes are merged on `master` and included in the
+pinned `blinkless` version in `go.mod` and `examples/go.mod` (kept equal; `make
+docs-check` enforces that parity, and module manifests carry no `replace` directives).
 
 ## Known gaps
 

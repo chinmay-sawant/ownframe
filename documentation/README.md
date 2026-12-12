@@ -44,6 +44,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Performance profiling](performance.md)
 - [CSS property profiling and dumps](property-profiling.md)
 - [DevTools dock](devtools.md)
+- [UI rendering and debug server](ui-rendering-and-debugging.md)
 - [Hot reload](hot-reload.md)
 - [Navigation and history](navigation.md)
 - [In-process IPC](ipc.md)

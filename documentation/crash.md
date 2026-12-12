@@ -12,9 +12,10 @@ path, err := ownframe.Report("Hello", "disk full")
 `Report` is the same writer, for a caller that already has a reason and does not want to panic. `SetCrashDir` points both `Report` and a recovered panic at `dir`. It returns an error when `dir` is empty or unsafe, and stores a cleaned path.
 
 The default folder is `ownframe/crashes` under `os.UserConfigDir`.
-If that directory cannot be resolved, the folder is `ownframe-crashes` under
-`os.TempDir`. `Write` creates or reuses that folder with mode `0700` and
-writes each report with mode `0600`. `SetCrashDir` rejects empty or unsafe
+If that directory cannot be resolved, the folder is `ownframe-crashes-<uid>`
+(or sanitized username / `user`) under `os.TempDir`. `Write` creates or reuses
+that folder with mode `0700` and writes each report with mode `0600`.
+`SetCrashDir` rejects empty or unsafe
 paths before replacing a previously configured directory.
 
 The file name starts with a UTC timestamp `20060102-150405`. A second write in that same second gets a numeric suffix. The body contains the title, the reason, `runtime.Version()`, and `debug.Stack()`.

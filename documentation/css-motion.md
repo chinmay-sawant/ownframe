@@ -10,8 +10,8 @@ animation or a transition and changes a style gets motion with no Go callback.
 `New` starts both drivers on. Every display-list commit binds the animations of
 the display it just installed, after the generation bump: `Redraw`, the display
 a `Page.PatchElement` adopts, and a re-projected display all call the same hook
-(`internal/page/motion_wire.go`, `bindMotion`; `internal/page/page_draw.go`,
-`commitDisplay`; `internal/page/patch_wire.go`, `spliceElement`). A commit
+(`internal/page/motion_wire.go`, `bindMotion`; `internal/page/render.go`,
+`commitDisplay`; `internal/page/patch.go`, `commitPatchedDisplay` / `adoptSpliced`). A commit
 that falls back to a bitmap releases the players instead. A zero `Config` keeps
 the driver on, and no option is needed.
 
@@ -96,7 +96,7 @@ an earlier one.
 
 | Declaration | Sampled write |
 |---|---|
-| `background-color`, `accent-color` | the element's own fill operations (`R`, `G`, `B`) |
+| `background-color`, `accent-color` | the element's own fill operations (`R`, `G`, `B`, `Alpha`) |
 | `color`, `text-decoration-color`, `text-emphasis-color` | the element's own text operations |
 | border, outline, and rule colours | the element's own stroke and line operations |
 | `opacity` | the sampled opacity on each captured subtree operation |
@@ -107,9 +107,8 @@ an earlier one.
 | `position` | the halfway X/Y flip, through a `transition-behavior: allow-discrete` rule |
 
 Colour selection uses the same nearest-owner rule as a keyframe colour, and a
-transition blends colour in sRGB. A colour with alpha writes the RGB channels
-only; the alpha stays at the element's base paint. `transform` takes the 2D
-matrix path, so a 3D list, a perspective, or an element whose static transform
+transition blends colour (including `Alpha` via `MaskRGB | MaskAlpha`) in sRGB.
+`transform` takes the 2D matrix path, so a 3D list, a perspective, or an element whose static transform
 already participates in 3D does not transition on this path.
 
 `width`, `height`, `top`, and `left` transition through a one-element relayout. The
@@ -173,26 +172,26 @@ Two paths carry the sampled values.
 |---|---|---|
 | `transform` with 2D functions | the operation's baked matrix (`SetXform`) | in place |
 | `opacity` | the operation's element opacity (`SetPaintOpacity`) | in place |
-| `background-color`, `accent-color` | the element's own fill operations (`R`, `G`, `B`) | in place |
+| `background-color`, `accent-color` | the element's own fill operations (`R`, `G`, `B`, `Alpha`) | in place |
 | `color`, `text-decoration-color`, `text-emphasis-color` | the element's own text operations | in place |
 | border, outline, and rule colours | the element's own stroke and line operations | in place |
 | 3D `transform` lists, `perspective`, `perspective-origin` | the element's projection | engine re-projection |
 
-The property map is `internal/motion/cssanim_keyframes.go`, `propertyClass`. A
+The property map is `internal/motion/bind.go`, `propertyClass`. A
 target carries a field mask, so a transform player never writes colour and a
 colour player never writes the matrix. A keyframed transform writes the matrix,
-not the operation's laid-out X and Y. W, H, and alpha are not keyframe write
-fields: a size or inset change is layout state, and a colour's own alpha stays
-at the element's base paint. A keyframed colour with alpha is counted in `Gaps`
-rather than painted as if the alpha moved (`internal/motion/anim_compose.go`,
-`applyTransform`; `internal/motion/cssmotion_paint.go`, `Mask`).
+not the operation's laid-out X and Y. W and H are layout state rather than in-place
+keyframe write fields; keyframed colours interpolate alpha as well (`MaskRGB | MaskAlpha`,
+`internal/motion/compose.go`, `colorAlpha`; `internal/motion/index.go`, `Mask`).
+Uniform pixel `border-radius` animates in place (`MaskRadius`), while non-uniform,
+percentage, or elliptical radii use the layout relayout tier.
 
 A declaration the binder cannot place stays at the element's base paint and is
 reported once per element and reason in `Gaps`. That covers `filter`,
 `backdrop-filter`, `clip-path`, the mask position and size properties,
-`mix-blend-mode`, and `isolation`; the individual `translate`, `rotate`, and
-`scale` properties; and shadows, background position and size, outline
-geometry, and radii (`internal/motion/cssanim_keyframes.go`, `deferredPhase`).
+`mix-blend-mode`, `isolation`, shadows, background position and size, and outline
+geometry (`internal/motion/bind.go`, `deferredPhase`). `translate`, `rotate`, and
+`scale` animate in place via `MaskMatrix`.
 
 Layout properties such as `width`, `height`, insets, `font-size`, `line-height`,
 and letter and word spacing take the layout tier: the page relayouts one element
@@ -213,14 +212,14 @@ operations, and a border colour only its stroke and line operations. Transform
 and opacity take the element's whole captured subtree, because a moved parent
 moves its children. A box with no display index, or a display without owner IDs,
 falls back to the box's subtree, and the bind reports that fallback
-(`internal/motion/cssmotion_ownership.go`, `Select`; `internal/motion/cssanim_bind.go`,
+(`internal/motion/index.go`, `Select`; `internal/motion/bind.go`,
 `BindBox`).
 
 ### Colour forms
 
 A keyframe colour may be `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`,
 `rgba()`, `hsl()`, `hsla()`, a CSS named colour, `transparent`, or
-`currentColor` (`internal/motion/cssanim_values.go`, `parseColor`). Every form
+`currentColor` (`internal/motion/values.go`, `parseColor`). Every form
 resolves to sRGB channels and blends in sRGB. `currentColor` resolves against
 the element's own text operation; an element that paints no text makes that bind
 error for its box, and the other boxes still bind.
@@ -242,7 +241,7 @@ M_target = Parent * M_anim * World^-1 * Base
 `M_anim` is the sampled transform with the element's transform origin baked in,
 and `Base` is the matrix the operation carried at bind. The element's static
 transform is replaced, not stacked, while any transform deeper than the element
-survives (`internal/motion/anim_compose.go`, `applyTransform`). The operation's
+survives (`internal/motion/compose.go`, `composeTransform` / `composeTransform2D`). The operation's
 `X` and `Y` stay at their laid-out values; translation, rotation, scale, and
 skew live in the matrix. Replay draws the operation through that matrix, so each
 frame moves the element without a parse, cascade, or layout.
@@ -257,9 +256,8 @@ already participates in 3D cannot become a 2D operation matrix. The player
 leaves the operation's matrix unwritten for that sample and reports its sampled
 values as a `RestampValue`. The motion runtime collapses those to one
 `Request` per element, and the page applies every request in one
-`layout.RestampTransforms` pass per tick (`internal/motion/step.go`, `Step`;
-`internal/motion/restamp.go`, `Request`; `internal/page/motion_wire.go`,
-`applyRestamp`). A 2D-only page collects none and never reaches the pass.
+`layout.RestampTransforms` pass per tick (`internal/motion/step.go`, `Step`; `internal/motion/damage.go`, `Request`;
+`internal/page/motion_wire.go`, `applyRestamp`). A 2D-only page collects none and never reaches the pass.
 
 The pass needs the retained box tree that `Config.RetainState` keeps. A bind
 that reports `NeedsRetainedState` turns retained state on by itself and owes one
@@ -340,7 +338,7 @@ timeline offset.
 ## Counters
 
 `Page.Probe().Motion()` returns one read-only `MotionStats` snapshot
-(`page_probe.go`; `internal/motion/stats.go`).
+(`page_probe.go`; `internal/motion/runtime.go`).
 
 | Field | Meaning |
 |---|---|
@@ -356,6 +354,18 @@ timeline offset.
 | `Gaps` | fidelity gaps the last bind accepted, one entry per element and reason; empty after a release |
 | `UnresolvedTimelines` | dashed timeline references the last bind could not resolve; those animations stay inactive |
 | `InactiveTimelines` | players the last `Step` left inactive because a resolved timeline had no range at that geometry |
+| `LayoutBound` | elements whose layout-tier keyframes the last bind installed |
+| `LayoutRelayouts` | elements relaid out through the engine override pass at the last tick |
+| `LayoutQueued` | layout elements waiting for a relayout after the last tick's budget |
+| `LayoutBudgetHit` | reports that the last tick left at least one layout element queued |
+| `LayoutError` | the last override relayout failure |
+| `SVGPaintRequests` | inline-SVG paint values collected at the last `Step` |
+| `SVGPaintRestyles` | inline-SVG elements restyled at the last tick |
+| `SVGPaintQueued` | inline-SVG restyles waiting for the per-frame budget |
+| `SVGPaintBudgetHit` | reports that the last take left at least one SVG restyle queued |
+| `SVGPaintDeferred` | samples whose inline-SVG paint could not be restyled |
+| `SVGPaintDeferredReason` | the first inline-SVG deferral reason of the last `Step` |
+| `SVGPaintError` | the last inline-SVG restyle failure |
 | `TransitionsBound` | transition renderers installed by the last bind; zero after a release |
 | `TransitionsStarted` | new renderers the last bind started from a captured style change |
 | `TransitionsActive` | renderers that reported work at the last step |
@@ -367,6 +377,8 @@ timeline offset.
 | `TransitionsNoID` | transition declarations the last capture skipped because the element has no id |
 | `TransitionsNoOld` | declarations the last capture skipped because the element was not in the previous display |
 | `TransitionError` | the last transition bind failure; that property snaps and the other properties still bind |
+| `ManualOverlap` | count of `Page.SetTick` writes to operations owned by active CSS motion |
+| `ManualOverlapID` | element ID of the most recent manual/CSS motion overlap |
 
 `Active`, `Sampled`, `NeedsRestamp`, `Restamped`, `InactiveTimelines`,
 `TransitionsActive`, and `TransitionsSampled` cover the last tick. `Bound`,
@@ -385,16 +397,14 @@ counters, and the page probe does not mirror them.
   `Config.RetainState`, the tick that first samples a 3D transform or a
   perspective spends its frame turning retained state on. The sample lands on
   the next tick. Starting with `RetainState: true` removes the delay.
-- **Perspective implicit endpoints are `none`.** Every parsed frame carries the
-  element's 50% 50% origin resolved on its border box, and a keyframe that omits
-  `perspective` is padded with a `none` camera at that default origin
-  (`internal/motion/cssanim_perspective.go`, `defaultPerspective`;
-  `internal/motion/anim_compose.go`, `padPerspectiveStops`). The host cannot read
-  the element's static perspective, so an animation that declares a camera only
-  from 50% to 100% starts at no perspective rather than at the declared base
-  camera. A keyframe that omits `perspective-origin` uses that resolved default
-  at that endpoint. A `none` endpoint is discrete: the distance flips at the
-  midpoint of the interval, while the origin interpolates component-wise.
+- **Perspective implicit endpoints fall back to declared base or `none`.** Every parsed frame carries the
+  element's 50% 50% origin resolved on its border box, and `PerspectiveBase` captures
+  the element's declared static perspective and origin (`internal/motion/values.go`,
+  `defaultPerspective`; `internal/motion/compose.go`, `appendPerspectiveStops`;
+  `internal/motion/bind.go`). Partial lists (such as a camera declared only from
+  50% to 100%) are bracketed with that base camera when present, or a `none` camera at
+  the default origin when no static perspective is set. A `none` endpoint is discrete:
+  the distance flips at the midpoint of the interval, while the origin interpolates component-wise.
 - **Layer promotion is narrow.** A visible element with an active 2D transform
   or opacity track can be promoted to a retained texture. The window leaves
   its operations out of the cached background and composites the layer after
@@ -429,26 +439,19 @@ trigger event.
 `motion.BindAnimation` builds a player for a box and a full-paint target set, the
 whole-subtree behaviour the property catalog drives by hand;
 `motion.BindBox` is the narrower binder the automatic runtime uses
-(`internal/motion/cssanim_bind.go`). `motion.Player.Step` samples a player with
+(`internal/motion/bind.go`). `motion.Player.Step` samples a player with
 a caller-supplied time, and `StepWithInput` also accepts scroll progress, view
-progress, named timelines, and range values (`internal/motion/anim_player.go`).
+progress, named timelines, and range values (`internal/motion/player.go`).
 
 An animation with a CSS trigger waits for an event. The page dispatches
 activation events itself; a manual caller can send its own through
 `motion.DispatchTrigger`, which applies matching actions to animation players
-(`internal/motion/trigger_dispatch.go`).
+(`internal/motion/trigger.go`).
 
 `motion.BindTransition` and `motion.BindTransitionTo` select a transition record and
-build a renderer; the caller steps it with time
-(`internal/motion/transition_bind.go`, `internal/motion/transition_step.go`). The automatic
-driver uses the same package. The manual entry points remain the preview path
+build a renderer; the caller steps it with time (`(*Renderer).Step` in
+`internal/motion/transition_bind.go`). The automatic driver uses the same package. The manual entry points remain the preview path
 for a custom clock or a property whose phase has not landed.
-
-`viewtransition.New` pairs elements with the same view-transition name in old
-and new displays inside the selected roots. `At` samples a progress value, and
-`Frame.Display` combines the old and new paint layers with the new display
-(`internal/viewtransition`). The caller provides both displays and the progress;
-OwnFrame does not capture them from a Page update.
 
 If a page drives a manual player over an element whose CSS already drives it,
 turn the matching switch off first: `Page.Window().SetAnimations(false)` for an

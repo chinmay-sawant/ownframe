@@ -121,7 +121,7 @@ until the next redraw.
 | `SetPaused(true)` | Stop stepping. Resuming continues from the same velocity and does not play back the pause. |
 | `Close()` | Detach from the page tick. Elements stay in their pose until the next redraw. |
 | `OnSettled(fn)` | `fn(id)` runs when every spring of an element has come to rest. |
-| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a `SpringWidth` or `SpringHeight` is used. |
+| `Value`, `Velocity`, `Active`, `Tracked`, `Stats` | Read state and counters. `Stats().Relayouts` is 0 unless a layout spring (`SpringWidth`, `SpringHeight`, `SpringMargin*`, or `SpringPadding*`) is used. |
 | `Err()` | The last error the engine returned for a width relayout, or nil. |
 
 The library has no operating system reduced-motion switch to read. The app
@@ -138,8 +138,11 @@ integrator checks itself against a numerical solution in `internal/motion`'s
 tests.
 
 A zero `RestDelta` or `RestSpeed` picks a band that suits the property: 0.05 CSS
-pixels (or degrees) and 0.5 per second for `SpringX`, `SpringY` and `SpringRotate`, 0.001 and 0.01 for
-scale and opacity. A spring with zero damping never settles.
+pixels (or degrees) and 0.5 per second for `SpringX`, `SpringY`, `SpringRotate`,
+`SpringSkewX`, `SpringSkewY`, `SpringWidth`, `SpringHeight`, `SpringMargin*`,
+and `SpringPadding*`; 0.001 and 0.01 for `SpringScale`, `SpringOpacity`,
+`SpringBackground`, `SpringColor`, and `SpringBorder`. A spring with zero damping
+never settles.
 
 ## Limits
 
@@ -161,8 +164,7 @@ scale and opacity. A spring with zero damping never settles.
   images each frame, which costs more than the flat path; the cache serves it
   again at mix 0.
 - Gradient and image text needs `Op.SetTextFillTint` and `Op.TextFillTint` from
-  blinkless. `go.mod` pins a pre-release blinkless commit (the merge of blinkless
-  PR #69) until a tagged release carries them.
+  blinkless (included in the pin in `go.mod`).
 - Not checked: macOS, Linux on a real GPU, retained layer promotion under a
   spring, and a sprung element inside a clipping container. Windows was checked
   for frame rate only (see Cost).
@@ -295,8 +297,7 @@ on the border box. The set keeps both promises:
 What it costs and where it stops:
 
 - **The engine change.** Reading margin and padding needs `layout.Box.Margin` and
-  `layout.Box.Padding` from blinkless. `go.mod` pins a pre-release blinkless
-  commit (the merge of blinkless PR #69) until a tagged release carries them.
+  `layout.Box.Padding` from blinkless (included in the pin in `go.mod`).
 - **Auto margins read as 0.** The box position carries what `auto` resolved to,
   but the margin has no length to build on, so a spring on an `auto` side replaces
   the `auto` with a length: a block centered with `margin: 0 auto` jumps to the
@@ -311,8 +312,9 @@ What it costs and where it stops:
   font size while a spring holds it. The engine resolves a percentage margin or
   padding against the viewport width, not the container, and the spring builds on
   that number.
-- **The same limits as width and height** apply: in-flow elements only, one sprung
-  element per container (reported through `Err()`), first use owes one redraw, and
+- **The same limits as width and height** apply: in-flow elements only,
+  several sprung elements per container hold together through `layout.RelayoutElementsWithOverrides`
+  (a size that resizes its own container is still reported through `Err()`), first use owes one redraw, and
   a redraw puts the declared spacing back and the spring applies the sprung value
   again.
 - **Do not also drive the same properties with a CSS animation or transition.**
@@ -367,7 +369,7 @@ springs.RestoreColors("chip")
 ## Other properties
 
 A spring can drive any property that boils down to a number written onto
-retained paint. Eight do today: the two translations, scale, opacity, rotation,
+retained paint. Ten do today: the two translations, scale, opacity, rotation,
 two skews and the three color mixes. Width, height, and the four sides of margin and of padding go through a relayout instead. CSS has far more properties than that, and they fall into groups with
 different answers:
 

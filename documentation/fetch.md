@@ -15,7 +15,7 @@ _, err = ownframe.XHR(ctx, "POST", "https://example.com/note",
 
 `Fetch` always uses GET and sends no body. An empty method on `XHR` also means GET.
 
-`FetchResponse` has `Status`, `Header`, and `Body`. `Header` is a flat map. Several values for one key are joined with `", "`. The body is read fully into memory with a 10 MiB cap (`MaxBodyBytes`). A larger body returns `ErrBodyTooLarge`. A 4xx or 5xx status is not an error; the caller reads `Status`.
+`FetchResponse` has `Status`, `Header`, and `Body`. `Header` is a flat map. Several values for one key are joined with `", "`. The body is read fully into memory with a 10 MiB cap (`internal/fetch.MaxBodyBytes`). A larger body returns `ErrBodyTooLarge`. A 4xx or 5xx status is not an error; the caller reads `Status`.
 
 The client rejects an empty URL and any scheme other than `http` or `https`, including `file`, `data`, and `javascript`. That error is `ErrScheme`. A malformed URL returns the `url.Parse` error instead. A redirect whose next URL is not `http` or `https` is also `ErrScheme`, and a redirect that steps from `https` down to `http` returns `ErrDowngrade`. The client follows at most nine redirects; a tenth returns an error whose text contains `stopped after 10 redirects`. Header-byte accounting is a byte-length approximation.
 

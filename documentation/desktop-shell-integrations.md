@@ -12,7 +12,7 @@ handle. Its `RunGameWithOptions` documentation also says not to call the
 function more than once in one process. Ownframe cannot safely open a second
 page by calling `Run` again or starting another game loop in a goroutine.
 
-`host.ContextMenu` is the only menu hook. The window paints its rows in the
+`host.ContextMenu` (along with the optional `host.ContextMenuFor`, `host.MenuActioner`, and `host.MenuPresenter` extensions) is the in-window menu hook. The window paints its rows in the
 game canvas and dispatches the supported edit actions on the game update
 thread. It is a portable in-window fallback. It does not create a native menu
 bar or change the operating system's application menu.

@@ -45,7 +45,6 @@ This matrix is the 1.0 language. Most holes are blinkless. The motion rows below
 | Nested sticky scroll spaces | nested overflow scrolling, nested sticky elements, transformed/fixed ancestors, vertical writing, 3D content, and percentage insets are outside the verified viewport contract ([screen.md](screen.md#viewport-sticky-and-height-queries)) |
 | Pinned chrome | `Page.Scroll().SetViewportPinZ` and `Page.SetScrollWindow` (Telegram header and composer). Do not fake sticky in ownframe. ([screen.md](screen.md), [tricks-tips.md](tricks-tips.md)) |
 | `@media print` | never matches ([theming.md](theming.md)) |
-| `@media (height)` | never matches. `TestMediaHeightFollowsTheFrame` asserts the hole. |
 | `prefers-color-scheme` | never matches ([theming.md](theming.md)) |
 | Elliptical fill radii | bitmap fallback ([screen.md](screen.md)) |
 | Non-separable blend modes | bitmap fallback ([repaint.md](repaint.md)) |
@@ -85,6 +84,8 @@ Text set through a patch does not go through the emoji pass. The pass runs on th
 
 `page.Probe().SetAfterRedraw(fn)` registers a callback that runs after a committed redraw, so an app that keeps its state in the parsed tree can reapply it after the page rebuilt.
 
+`Page.PatchElements(ctx, patches...)` batches DOM-style edits (`ToggleClass`, `AddClass`, `RemoveClass`, `SetAttribute`, `RemoveAttribute`, `AppendHTML`, `InnerHTML`, `Remove`) in one relayout pass (`examples/retained-dom`).
+
 Detail is in [optimizations.md](optimizations.md). For compile-time HTML-to-Go code generation (`Config.Render` and typed `PatchBuilder` batches), see [codegen.md](codegen.md). The measured cost of an
 element patch against a full redraw is in
 [PATCH_COST.md](../examples/css-preview/PATCH_COST.md).
@@ -114,11 +115,10 @@ group (`blinkless/internal/layout/mask_paint.go:25-56,86-124`;
 pages on the display-list path. Replay paints the element and its
 children into a GPU layer, applies a mask texture with destination-in
 compositing, then draws that layer back into the page
-([internal/replay/group_paint.go:37-45](../internal/replay/group_paint.go),
-[internal/replay/group_layer.go:16-36](../internal/replay/group_layer.go),
-[internal/replay/group_mask.go:10-25](../internal/replay/group_mask.go)).
+([internal/replay/blend.go:418-473](../internal/replay/blend.go),
+[internal/masking/](../internal/masking)).
 `page.Probe().PNG` uses the software painter when PNG pixels are requested
-([internal/page/page_image.go:35-40](../internal/page/page_image.go)). The
+([internal/page/image.go:33-44](../internal/page/image.go)). The
 mask painter reads raster alpha or luminance and supports `add`, `subtract`,
 `intersect`, and `exclude` layer composition. The first pass uses the element
 border box and accepts simple percentage or pixel sizes and positions, plus
@@ -189,6 +189,8 @@ Detail is in [hot-reload.md](hot-reload.md).
 
 `Page.SetTick` registers one function the window calls before it draws each frame. The function can change an operation in the retained display list, or call `Redraw`, so a page can animate without parsing the HTML again. `Serve` runs the same tick at about 60 Hz and redraws only when a tick reports damage.
 
+For physics-based element motion, `ownframe.Springs` steps closed-form damped springs over retained transform, opacity, color, and layout properties (`width`, `height`, `margin`, and `padding`) and parks idle frames automatically ([springs.md](springs.md)).
+
 Detail is in [frames.md](frames.md).
 
 ## Keys
@@ -211,7 +213,7 @@ Detail is in [navigation.md](navigation.md).
 
 ## Crash reports
 
-`Run` stores a startup or window failure in a text file and returns the original error. A canceled context or a deadline returns that error and writes no file. `LastReportPath` returns the file path: panics go through the recover, and other startup or window errors go through the same writer. `BindMobile` recovers a panic the same way and returns the original error as well. `Serve` turns a handler panic into HTTP 500 and writes no file; a browser build recovers and returns an error, but writes no file. `Report` writes the same kind of file without a panic, and `SetCrashDir` points both `Report` and a recovered panic at another directory. The default is `ownframe/crashes` under `os.UserConfigDir`, or `ownframe-crashes` under `os.TempDir` when that cannot be resolved; the directory is mode `0700` and each file `0600`. Nothing is uploaded.
+`Run` stores a startup or window failure in a text file and returns the original error. A canceled context or a deadline returns that error and writes no file. `LastReportPath` returns the file path: panics go through the recover, and other startup or window errors go through the same writer. `BindMobile` recovers a panic the same way and returns the original error as well. `Serve` turns a handler panic into HTTP 500 and writes no file; a browser build recovers and returns an error, but writes no file. `Report` writes the same kind of file without a panic, and `SetCrashDir` points both `Report` and a recovered panic at another directory. The default is `ownframe/crashes` under `os.UserConfigDir`, or `ownframe-crashes-<uid>` (or username) under `os.TempDir` when that cannot be resolved; the directory is mode `0700` and each file `0600`. Nothing is uploaded. `ownframe.SetLogger` routes background panic, preview-server, and debug-listener log messages to a caller-supplied `*slog.Logger`.
 
 Detail is in [crash.md](crash.md).
 
@@ -252,10 +254,12 @@ not supported. Example programs call both on the `Page.Access()` door. The
 window still calls the inner screen. The snapshot
 is a host contract for the operator who runs the process. 1.0 does not ship a
 screen-reader product. Linux serves the tree over the AT-SPI accessibility bus,
-so Accerciser and Orca can inspect the window. AT-SPI focus and activation run
-on the window loop; AT-initiated text editing is unsupported. Windows UI
-Automation, macOS VoiceOver, and Android
-TalkBack are not shipped. CSS-only hidden content remains unresolved.
+so Accerciser and Orca can inspect the window. AT-SPI focus, activation, and
+`EditableText` for enabled non-password text controls run on the window loop.
+Windows (`amd64` and `arm64`) ships a preview UI Automation provider validated
+with NVDA and Narrator, and Android ships a preview TalkBack bridge
+(`androidaccess` and `AccessibilityBridge`). macOS VoiceOver (`NSAccessibility`)
+is not shipped. CSS-only hidden content remains unresolved.
 
 Detail is in [accessibility.md](accessibility.md),
 [accessibility-native.md](accessibility-native.md), and [atspi.md](atspi.md).
@@ -330,9 +334,11 @@ These Electron pieces are not in this branch. The scan that listed them is [../p
   or their distribution channels own update checks and installation
   ([packaging.md](packaging.md#auto-update)).
 - Video, document canvas, WebGL, and a context menu were the v0.0.1 absences. The context menu shipped in v0.0.2 ([interaction.md](interaction.md)); video, document canvas, and WebGL are still out. There is no library audio API or `<audio>` element; the examples play audio through `examples/music`. `Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context. In `-web` that sound comes out of this machine, not the browser tab. `Page.SetAudio` is a separate `-web` preview hook: it stores one clip for `GET /audio` and plays nothing in a native window ([window.md](window.md#audio)). The blinkless-all example's "Audio player" tab plays a bundled clip through `examples/music`, and its "Video player" tab plays a bundled MPEG-1 clip decoded in the example; both are example-side, with no `<video>` or `<audio>` element.
-- VoiceOver and TalkBack. Windows has a preview UI Automation provider
-  ([accessibility-native.md](accessibility-native.md#windows-ui-automation)). Linux serves the Go tree over a live
-  AT-SPI bridge, so Accerciser and Orca can inspect the window
+- macOS VoiceOver (`NSAccessibility`) remains unshipped. Windows has a preview UI Automation provider
+  ([accessibility-native.md](accessibility-native.md#windows-ui-automation)),
+  Android ships a preview TalkBack bridge (`androidaccess`, `internal/a11ybridge`,
+  and `AccessibilityBridge` in `examples/android-host`), and Linux serves the Go
+  tree over a live AT-SPI bridge so Accerciser and Orca can inspect the window
   ([accessibility.md](accessibility.md), [atspi.md](atspi.md)). Native
   spellcheck and OS-global shortcuts are also out. The deep-link test helper
   validates URLs under a scheme allowlist; direct OS delivery has no public

@@ -3,9 +3,10 @@
 1.0 ships a Go accessibility snapshot for the operator who runs the process.
 It does not ship a screen-reader product. On Linux, the window registers a live
 AT-SPI application, so Accerciser and Orca can inspect it
-([atspi.md](atspi.md)). NVDA, VoiceOver, and TalkBack cannot inspect an
-ownframe window because the Windows, macOS, and Android adapters are not
-shipped.
+([atspi.md](atspi.md)). On Windows (`amd64` and `arm64`), a preview UI Automation
+provider answers NVDA and Narrator. On Android, `AccessibilityBridge` exposes a
+virtual node tree to TalkBack. VoiceOver cannot inspect an ownframe window
+because the macOS VoiceOver (`NSAccessibility`) adapter is not shipped.
 
 Linux has an experimental AT-SPI mapping, a live D-Bus client, and a fake-bus
 test seam. The client connects to the accessibility bus, registers with
@@ -61,7 +62,8 @@ go test ./examples/accessibility/...
 
 The demo is an API inspector. Linux also registers the same snapshot as a live
 AT-SPI application, so the demo can be inspected with Accerciser or Orca.
-Windows has a preview UI Automation provider; macOS VoiceOver and Android TalkBack are not shipped.
+Windows has a preview UI Automation provider, Android ships a preview TalkBack
+bridge (`androidaccess` and `AccessibilityBridge`), and macOS VoiceOver remains unshipped.
 See the [native accessibility status](accessibility-native.md) and
 [AT-SPI live bridge](atspi.md).
 
@@ -135,7 +137,9 @@ nodes, unsupported actions, disabled controls, and invalid UTF-8 values:
 ## Limits
 
 This API supplies semantic page data to a host. Linux serves that tree over
-D-Bus and emits focus and structure events. The live bridge dispatches
+D-Bus and emits focus and structure events, Windows serves UI Automation over COM
+(`internal/uia`), and Android serves TalkBack virtual views via `androidaccess`
+and `AccessibilityBridge`. The live AT-SPI bridge dispatches
 `GrabFocus`, the focus and activation entries of `DoAction`, and
 `EditableText` on the window loop. The AT-SPI bridge does not provide link
 activation or the `Document`, `Table`, `Selection`, and `Hyperlink` interfaces.

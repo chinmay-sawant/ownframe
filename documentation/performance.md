@@ -147,7 +147,7 @@ WINDOW, RENDERING, PIPELINE, and RELOAD rows stay as documented in [devtools.md]
 
 Use normal for the idle baseline and the soak default. Use large to find layout and paint cliffs. Use flappy to find per frame allocation and tick cost. The baseline table records all three side by side so a change that helps one and hurts another shows up.
 
-The bigger demos take `-perf` too. `examples/departure-board`, `examples/spotify-player`, and `examples/wispr-flow-dashboard` each turn on the same sampling with `go run ./examples/<name> -perf`, so the Frame tab reports averages, percentiles, pipeline stages, and memory on a real app. With `-web` the same flag serves `/debug/pprof/*` from the page.
+The bigger demos take `-perf` too. `examples/departure-board`, `examples/spotify-player`, and `examples/wispr-flow-dashboard` each turn on the same sampling with `go run ./examples/<name> -perf`, so the Frame tab reports averages, percentiles, pipeline stages, and memory on a real app. With `-web` and `-tags ownframe_debug`, the same flag serves `/debug/pprof/*` from the page.
 
 A running window can serve its own profiling without `-web`. Pass `-debug-addr` with a loopback address and a debug build, plus `-perf` for runtime and frame numbers:
 
@@ -174,12 +174,9 @@ not establish a reliable tail estimate. Compare a compatible report with
 CI compares parent and candidate on the same runner at 1.5, excluding the
 corrected cold benchmark when comparing with older source. It does not launch benchmark apps or record idle CPU, native frame percentiles, or RSS. Enter those session measurements and machine notes separately. Never copy numbers across machines. Label every entry with the commit hash.
 
-## Engine lock
+## Render cache lock
 
-`internal/render/engine.go` holds a process-wide mutex around engine parse
-and apply. Two pages in one process queue on that lock. It is load-bearing
-engine state, not a tuning knob. Cut parse work with the render cache instead
-of narrowing the mutex.
+`internal/render/cache.go` guards each `render.Cache` instance with a per-cache `mu sync.Mutex` (the earlier process-wide engine mutex in `internal/render/engine.go` was removed after upstream engine race fixes). Cut parse work with the render cache.
 
 ## 8 Measure before optimizing
 
@@ -187,7 +184,7 @@ No optimization lands without a number that asks for it.
 
 The flow is short. Reproduce the slow case in a benchmark app. Read the PERFORMANCE and LAST REDRAW DETAIL groups to name the stage. Take a profile, change one thing, then remeasure with the same script and app.
 
-CPU and heap profiles come from a profiler endpoint. In web mode it is served only when the app opted into Perf with `ServeOptions{InsecureAllowPprof: true}`. In a window it is the `-debug-addr` listener, which needs `-tags ownframe_debug` and serves the live process, so no second `-web` run is owed.
+CPU and heap profiles come from a profiler endpoint. In web mode it is served only when built with `-tags ownframe_debug` and opted into Perf with `ServeOptions{InsecureAllowPprof: true}`. In a window it is the `-debug-addr` listener, which also needs `-tags ownframe_debug` and serves the live process, so no second `-web` run is owed.
 
 ```sh
 go tool pprof -top http://127.0.0.1:8091/debug/pprof/heap
@@ -249,7 +246,7 @@ property dump's 11 fallback rows are all engine refusals:
 | `float`, `anchor-name`, `position-anchor` | the enter patches, but the leave is refused because the subtree now holds a float or an anchored element | **engine limitation**; the full layout is correct and the failed attempt is cheap |
 
 `TestHoverEngineRefusedPatchesMatchFullLayout` pins that a refused patch equals
-the full layout. A hover rule that sets `margin-top` on a flex item is a
-separate engine defect: the engine accepts the patch but ignores the item's own
-margin, so the container stays short. `TestHoverRootMarginMatchesFullLayout`
-records it and stays skipped until the pinned Blinkless splices a root's margin.
+the full layout. For a hover rule that sets `margin-top` on a flex item, the
+engine refuses the root-only splice when a margin changes, so the page falls back
+to a full layout (`TestHoverRootMarginMatchesFullLayout` in
+`internal/page/hover_test.go`, guarded by `OWNFRAME_TEST_LOCAL_BLINKLESS=1`).

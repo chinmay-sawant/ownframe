@@ -1,6 +1,6 @@
 # Supported components
 
-Package `components/chadcn` has 110 constructors. Each one returns `*ui.Element`. `FilterSearchItems` returns search rows, and `DialogFocus` is a focus scope. Neither is in that count.
+Package `components/chadcn` has 112 constructors. Each one returns `*ui.Element`. `FilterSearchItems`, `NewInteractions`, `ResizableRatioAt`, and `SliderValueAt` are helper functions rather than constructors, and `DialogFocus` is a focus scope. None of those are in that count.
 
 The host owns open, selected, and checked state. Pass that state back into the constructor and rebuild with `View.Update`. Text inputs keep the live value on `Page.Form`. The value you pass to the constructor is the initial value.
 
@@ -81,6 +81,7 @@ view, err := ui.Mount(config, chadcn.Screen(
 |---|---|
 | **Calendar** | Calendar renders a month header, a weekday row, and a fixed six-by-seven day grid. |
 | **Choice** | Choice is a selectable, labeled option with a secondary description. |
+| **ChoiceWithID** | ChoiceWithID builds a Choice with stable part IDs for element patching. |
 | **Combobox** | Combobox renders a text input with a chevron button and, when Open, a filtered listbox. |
 | **DatePicker** | DatePicker shows the selected date or a placeholder, and a calendar panel when Open. |
 | **FilterBar** | FilterBar builds a legend and pill row. |
@@ -130,6 +131,7 @@ view, err := ui.Mount(config, chadcn.Screen(
 | **Empty** | Empty fills a region with a centered icon, title, description, and actions. |
 | **Notice** | Notice displays a heading and supporting text on a themed inset surface. |
 | **Progress** | Progress displays a percentage, clamped to 0..100, with progressbar semantics. |
+| **ProgressWithOptions** | ProgressWithOptions builds a Progress with a stable host ID for element patching. |
 | **Skeleton** | Skeleton is a pulsing placeholder for content that is still loading. |
 | **Spinner** | Spinner is an indeterminate loading ring driven by a CSS keyframe. |
 | **Toast** | Toast builds a notification in the bottom-right corner of its containing block. |
@@ -196,7 +198,7 @@ view, err := ui.Mount(config, chadcn.Screen(
 
 ## Gallery
 
-Run `go run ./examples/builder/ui-builder` from the repo root, and open the wasm preview, which is not a 1.0 host, at [UI builder preview](frontend/public/demos/ui-builder/index.html).
+Run `go run ./examples/builder/ui-builder` from the repo root, and open the wasm preview, which is not a 1.0 host, at [UI builder preview](../frontend/public/demos/ui-builder/index.html).
 
 `examples/builder/loglens` is the dashboard that uses the set.
 

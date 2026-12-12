@@ -59,7 +59,7 @@ click. Movement past the slop starts scrolling, with horizontal and vertical
 motion and existing flick deceleration. A second finger cancels the active press
 before pinch zoom. Long press can claim text selection instead of scrolling.
 
-`TouchCancellation` observes the native view. Ebitengine v2.10.4 ignores Android
+`TouchCancellation` observes the native view. Ebitengine `v2.10.4`+ ignores Android
 `ACTION_CANCEL`, so the adapter releases every native pointer and calls the
 bound `Mobile.cancelTouches`. `Page.Edit().CancelTouches` queues that request from the
 UI thread. The window drops the hold, drag capture, and scroll velocity, then
@@ -118,8 +118,10 @@ fallback also costs more CPU during scrolling than display-list replay.
 Fixed fallback projection applies at the committed viewport size. A pending
 resize or a locked fitted view scales the complete fallback picture. The
 application-specific `SetViewportPinZ` counter-scroll policy requires the replay
-path. A native Android accessibility bridge and durable browser storage remain outside this
-runtime. The page-level semantic tree is available to Go hosts. Read
+path. A preview Android TalkBack accessibility bridge (`androidaccess`,
+`internal/a11ybridge`, `internal/window/a11y_android.go`, and `AccessibilityBridge`
+in `examples/android-host`) exposes virtual nodes to TalkBack; durable storage
+remains outside this runtime. The page-level semantic tree is available to Go hosts. Read
 [accessibility.md](accessibility.md) for its API and limits. Desktop IME is
 implemented in the window package and tracked in the
 [platform checklist](../plans/v0.0.2/accessibility-desktop-ime.md).

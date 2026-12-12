@@ -1,6 +1,6 @@
 # ownframe
 
-ownframe solves the classic dilemma of desktop/mobile GUI development—giving developers the expressive power of HTML and CSS styling without paying the heavy memory, binary size, and security penalties of Chromium, WebKit, or JavaScript engines.
+ownframe lets you build desktop and mobile GUIs with HTML and CSS without paying the memory, binary size, and security penalties of Chromium, WebKit, or JavaScript engines.
 
 Formerly known as **go-gpui**.
 
@@ -41,10 +41,10 @@ Desktop cat overlay. Transparent, click-through cat that reports what is happeni
 ## Get started
 
 ```sh
-go get github.com/chinmay-sawant/ownframe
+go get github.com/chinmay-sawant/ownframe@v0.0.15
 ```
 
-The root package is `ownframe`. The repository and module path already use the new name; the first tagged release at that path is `v0.0.2`. The current library cycle is `v0.0.3`. See the [rename and migration notes](documentation/rebrand.md).
+The root package is `ownframe`. The repository and module path use the `ownframe` name. The first tagged release at this path was `v0.0.2`, and the latest tagged release is `v0.0.15` in the `v0.0.x` preview cycle. See the [rename and migration notes](documentation/rebrand.md).
 
 ```go
 package main
@@ -93,7 +93,7 @@ go run github.com/chinmay-sawant/ownframe/cmd/ownframegen \
 
 See the [ownframegen guide](documentation/codegen.md) and [examples/codegen](examples/codegen) for the full setup, including `-bind` mode for existing Go view structs.
 
-On Wayland, copy and paste use a built-in client for `ext-data-control` / `wlr-data-control` where the compositor offers them (for example wlroots-based compositors). Compositors that do not advertise them, such as GNOME Mutter and the Weston in WSLg, still need wl-clipboard: there copy and paste still need wl-clipboard (`wl-copy`/`wl-paste`) on PATH. X11, Windows, and macOS with cgo use the OS clipboard. Tests call `UseMemory`. See [clipboard.md](documentation/clipboard.md).
+On Wayland, copy and paste use a built-in client for `ext-data-control` / `wlr-data-control` where the compositor offers them (for example wlroots-based compositors). Compositors that do not advertise them, such as GNOME Mutter and Weston in WSLg, fall back to `wl-copy` and `wl-paste` from `wl-clipboard` on PATH. X11, Windows, and macOS with cgo use the OS clipboard. Tests call `UseMemory`. See [clipboard.md](documentation/clipboard.md).
 
 ## Run the demos
 
@@ -110,7 +110,7 @@ sh scripts/browser.sh                # wasm canvas preview
 go run ./examples/desktop-cat        # desktop native overlay
 ```
 
-Start with login and ops-console, and try ui-builder for the component set. The login demo accepts `secret` for both fields. Clones are unofficial skins later in [showcase.md](showcase.md). [All examples](examples/readme.md), [desktop cat setup](examples/desktop-cat/readme.md), and [Android setup](documentation/android-app-creation.md) have the details.
+Start with login and ops-console, and try ui-builder for the component set. The login demo accepts `secret` for both fields. Brand-inspired demos are unofficial skins listed in [showcase.md](showcase.md). [All examples](examples/readme.md), [desktop cat setup](examples/desktop-cat/readme.md), and [Android setup](documentation/android-app-creation.md) have the details.
 
 Nested module markers keep the website, generated site, screenshots, and development folders out of the library module archive. The examples remain in their own module.
 
@@ -132,9 +132,9 @@ The screen is a laid-out page, with no live DOM, JavaScript, video, canvas, or W
 
 ## Development
 
-`make build` compiles both Go modules without linking executables. `make test` runs their tests one package at a time. `make lint` runs the Go linters, the documentation, plan, and example checks, the internal-import check, and the website lint.
+`make build` compiles both Go modules without linking executables. `make test` runs their tests up to four packages at a time by default, or one at a time with `make test TEST_P=1`. `make lint` runs the Go linters, maintenance tooling tests, documentation, plan, repo-size, UI-codegen, and example checks, the internal-import check, and the website lint.
 
-The React documentation and demo website lives in [frontend/](frontend/README.md). Run `npm ci` and `npm run dev` there with Node.js 22.13 or newer, then open the `/ownframe/` address Vite prints.
+The React documentation and demo website lives in [frontend/](frontend/README.md). With Node.js 22.13 or newer, run `npm ci --ignore-scripts`, `npm run build:demo`, and `npm run dev` inside `frontend/`, then open the `/ownframe/` address Vite prints.
 
 ## AI assistance
 

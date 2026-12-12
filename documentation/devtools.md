@@ -104,8 +104,8 @@ value:
 | RENDERING | fps, tps, frame gap, frame work, draw time |
 | PERFORMANCE | frame average, p95, p99, and the long-frame count |
 | PIPELINE | redraws, parses, cascades, layouts, repaints, relayouts, skipped, boxes, ops, last redraw, last draw |
-| LAST REDRAW DETAIL | stage times for template, layout, display list, and paint, then dirty ops, dirty regions, and changed ops |
-| PACING | idle, host presents, present rate, page repaints/sec, allocations/sec, next deadline, skipped frames |
+| LAST REDRAW DETAIL | `Template`, `Style`, `Layout`, `Paint`, and `Other` stage times, then `Dirty area`, `Dirty ops`, `Dirty regions`, and `Changed ops` |
+| PACING | `Idle`, `MaxFPS`, `Present FPS`, `Presents`, `Repaints/sec`, `Alloc/sec`, `Next`, `Pace skip` |
 | MEMORY | alloc per frame, Go heap, RSS, goroutine count |
 | RELOAD | reloads and the last reload error |
 
@@ -164,6 +164,7 @@ count, then the total. The colour names the kind:
 | text | `#176b45` |
 | image | `#7c3aed` |
 | grid run | `#0891b2` |
+| path | `#1a56db` (fill) / `#e5484d` (stroke) |
 
 The paint order list shows each operation as `#N`, its kind, its bounds, and
 the first characters of a text run. Clicking a row outlines that operation
@@ -180,8 +181,9 @@ without its one-pixel slack. Op coordinates are points: divide by
 baseline in `Y`, so its box runs from the face ascent above the baseline to
 the ink descent below it, a stroke grows by half its width, a line uses its
 inward geometry and stroke width, and a grid run is the union of its
-segments. An operation with a transform or a rotation cannot be bounded, so
-its row falls back to its nominal box. `DisplayOpNoop`,
+segments. Transformed ops (`XformSet`), paths (`DisplayOpPath`), and projected or
+quarter-turned runs are bounded through their transformed geometry; only rotated
+glyph runs without a text matrix fall back to their nominal box. `DisplayOpNoop`,
 `DisplayOpUnknown`, and `DisplayOpLinkURI` paint nothing and get no outline.
 A fallback page has no display list, so the tab prints `bitmap fallback` and
 offers no list.
@@ -213,9 +215,9 @@ overlay is on, and `Stats().LastDraw` reports it. That hook is separate from
 
 ## Web mode
 
-`GET /debug/state` returns the same data as JSON when the server is started
-with `ServeOptions{InsecureAllowDebugState: true}`: `width` and
-`height`,
+`GET /debug/state` returns the same data as JSON when built with
+`-tags ownframe_debug` and started with
+`ServeOptions{InsecureAllowDebugState: true}`: `width` and `height`,
 `generation`, `fallback`, `boxes`, `stats`, and `ops`. `stats` is omitted
 when the screen has no inspector, and `ops` when there is no display list.
 The `ops` map counts each kind and a `total`. The route is in
@@ -228,6 +230,7 @@ A desktop window can serve the same data without `-web`. Set
 example that takes it, and build with `-tags ownframe_debug`. The window
 serves `GET /debug/state` with the page counters plus the native frame ring
 (`frame` with average, p95, p99, and long-frame count),
+`GET /debug/devtools` with live DevTools frame, pacing, and memory telemetry,
 `GET /debug/pprof/*` with the live process profiles,
 `GET /debug/frame.png` with the page the window is showing as a PNG (not an OS
 capture; `X-Sample-Age-Ms` gives its age; it paints a private copy of the display list taken at the last sample, so a page that replaces its list every frame still paints), and the display-list routes

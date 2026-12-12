@@ -81,9 +81,10 @@ keys, Home, and End still reach the handler, and the focused field moves
 its caret for them. [interaction.md](interaction.md) has the full
 picture.
 
-F12 and Ctrl+Shift+I belong to the window while the screen has an inspector
-([devtools.md](devtools.md)). The page's key handler never sees either press
-or its release. While the overlay is on, `o` toggles the operation outlines
+F12 and Ctrl+Shift+I belong to the window when the screen enables DevTools
+(`Config.DevTools` or `SetDevTools(true)`, [devtools.md](devtools.md)). The
+page's key handler never sees either press or its release. While the overlay
+is on and the dock has keyboard focus, `o` toggles the operation outlines
 and selects the Ops tab, and does not type. The overlay's keys use the same
 two-frame guard as every other key.
 
