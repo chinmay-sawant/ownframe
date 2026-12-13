@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/chinmay-sawant/ownframe/internal/bitmap"
 	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // reply is a response built while s.mu is held and written after it is

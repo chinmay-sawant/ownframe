@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/masking"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 // halfDivisor splits a stroke width into its two-sided growth.

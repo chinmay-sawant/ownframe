@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/bitmap"
 	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
 	"github.com/chinmay-sawant/ownframe/internal/render"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // verticalTextHTML is one vertical run on a white page, so every non-white

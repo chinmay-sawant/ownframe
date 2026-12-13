@@ -10,7 +10,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/leakcheck"
 	"github.com/chinmay-sawant/ownframe/internal/page"
-	"github.com/chinmay-sawant/ownframe/internal/replay"
+	"github.com/chinmay-sawant/skialess/ebiten/replay"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"image/color"

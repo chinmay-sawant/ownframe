@@ -17,9 +17,9 @@ import (
 	"time"
 
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/bitmap"
 	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/localhttp"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 const (

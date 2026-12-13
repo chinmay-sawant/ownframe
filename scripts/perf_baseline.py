@@ -15,7 +15,6 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = (
     ('./internal/page', 'BenchmarkRedrawStages|BenchmarkRedrawWarm|BenchmarkRedrawCold|BenchmarkRedrawHeavyWarm'),
-    ('./internal/replay', 'BenchmarkDrawRectScan'),
     ('./examples/platform/...', 'BenchmarkClickCount'),
     ('./examples/perf-benchmarks', 'BenchmarkNormalRedraw|BenchmarkLargeRedraw|BenchmarkFlappyTick'),
     ('./examples/perf-benchmarks', 'BenchmarkRetainedMutations|BenchmarkListPatchVsRebuild'),

@@ -300,7 +300,7 @@
       "image",
       "github.com/hajimehoshi/ebiten/v2",
       "github.com/chinmay-sawant/blinkless/layout",
-      "github.com/chinmay-sawant/ownframe/internal/replay"
+      "github.com/chinmay-sawant/skialess/ebiten/replay"
     ],
     "audience": "internal",
     "params": "dst *ebiten.Image, display *layout.Display, rect image.Rectangle, dx, dy float64"

@@ -24,21 +24,10 @@ REQUIRED_TESTS = {
     "TestCommandBackdropPixelsStableAcrossFrames",
     "TestThemeToggleMidTransitionPixels",
     "TestManagedInteractionsNative",
-    "TestGPUVisibleParity",
-    "TestGPURectBatchParity",
-    "TestGPUTieEdgesMatchLegacyFill",
     "TestDrawPaintsVerticalThumb",
     "TestScrollbarThumbStaysOnePiece",
     "TestWindowSharedHeaderPixels",
     "TestWindowZoomedFramePixels",
-    "TestGPUZoomedDrawMatchesLargerLayout",
-    "TestGPUTextFillBreakModes",
-    "TestGPUTextFillTransformed",
-    "TestGPUTextFillCache",
-    "TestGPUTextFillPerspective",
-    "TestGPUTextFillVertical",
-    "TestGPUTextFillTint",
-    "TestGPUTextStrokeAlpha",
 }
 
 

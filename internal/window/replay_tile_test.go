@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/replay"
+	"github.com/chinmay-sawant/skialess/ebiten/replay"
 	"github.com/hajimehoshi/ebiten/v2"
 	"image"
 	"os"

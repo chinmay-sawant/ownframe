@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/bitmap"
 	"github.com/chinmay-sawant/ownframe/internal/render"
+	"github.com/chinmay-sawant/skialess/bitmap"
 )
 
 // shapingCases are valid CSS whose text ops carry an OpenType feature list or
