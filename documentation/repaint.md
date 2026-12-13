@@ -99,7 +99,8 @@ window does not call it. It walks `Display.Order`, skips any op whose painted
 box does not meet the rect, and paints into a sub-image of the destination.
 
 ```go
-replay.DrawRect(dst, display, rect, dx, dy)
+var r replay.Renderer
+r.DrawRect(dst, display, rect, dx, dy)
 ```
 
 `drawTileSurface` in `internal/window/replay_partial.go` drives the tile grid.

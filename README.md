@@ -8,7 +8,7 @@ Formerly known as **go-gpui**.
   <img src="assets/brand/gopher.webp" alt="ownframe Gopher mascot" width="140" />
 </p>
 
-Write screens in HTML and CSS, and application logic in Go. ownframe renders with [blinkless](https://github.com/chinmay-sawant/blinkless) and opens a window with Ebiten. It ships no Chromium, WebKit, WebView, or JavaScript runtime.
+Write screens in HTML and CSS, and application logic in Go. ownframe lays out screens with [blinkless](https://github.com/chinmay-sawant/blinkless), rasterizes with [skialess](https://github.com/chinmay-sawant/skialess), and opens a window with Ebiten. It ships no Chromium, WebKit, WebView, or JavaScript runtime.
 
 Target native hosts (currently in the `v0.0.x` preview cycle; no `v1.0` tag yet) are desktop (Linux, Windows, macOS) and Android, for an operator you control. Native means one compiled Go process and an Ebiten window or Activity. On Linux, the experimental AT-SPI bridge makes the window visible to Accerciser and Orca. On Windows (`amd64` and `arm64`), the preview UI Automation provider answers NVDA and Narrator. On Android, `AccessibilityBridge` exposes a virtual node tree to TalkBack. VoiceOver cannot inspect the window because the macOS VoiceOver (`NSAccessibility`) adapter is not shipped yet (see [native accessibility status](documentation/accessibility-native.md)).
 

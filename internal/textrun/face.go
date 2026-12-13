@@ -7,7 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/chinmay-sawant/blinkless/layout"
-	"github.com/chinmay-sawant/ownframe/internal/masking"
+	"github.com/chinmay-sawant/skialess/masking"
 )
 
 // faceKey identifies one shaped face: the engine font value, the pixel size,

@@ -13,7 +13,14 @@ import (
 	"github.com/chinmay-sawant/blinkless/html"
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/skialess/replayable"
 )
+
+// Replayable reports whether the replay painter can draw every operation in
+// display without falling back to the bitmap rasterizer.
+func Replayable(display *layout.Display) bool {
+	return replayable.Replayable(display)
+}
 
 // DisplayOp is one vector op from layout under a local name.
 // Read payloads via accessors; zero value has none.

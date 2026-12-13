@@ -12,9 +12,9 @@ and why.
 2. **blinkless** resolves the CSS and lays the page out into a `layout.Display`: a flat list of
    paint ops (fill, stroke, line, text, image, grid, path) plus boxes. Only properties in the
    blinkless compatibility matrix have an effect.
-3. **ownframe** paints the display list:
-   - desktop window: GPU renderer in `internal/replay` (Ebiten);
-   - `-web`, tests and `/debug/frame.png`: CPU painter in `internal/bitmap`.
+3. **skialess** (called by `ownframe`) paints the display list:
+   - desktop window: GPU renderer in `skialess/ebiten/replay` (Ebiten + Kage shaders);
+   - `-web`, tests and `/debug/frame.png`: CPU painter in `skialess/bitmap`.
 
 Overflow clipping is decided in layout (`blinkless/internal/layout/overflow_clip.go`): a box
 clips descendant ops to its padding box. Rectangles, lines, images and paths are shrunk to the
