@@ -30,10 +30,10 @@ github.com/benoitkugler/textprocessing v0.0.6 h1:obkMyj62GEPg3xUVYqROlCN22z1Oleu
 github.com/benoitkugler/textprocessing v0.0.6/go.mod h1:Io0gN08/PXEzrSOWFa88xHx2Xv3VjvLMY7H76YoI23A=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261211122227-12057074894d h1:OjlgmulnWRHFB0k+LnZ25DJd1mNK6s7AwBmj1oCKaJU=
 github.com/chinmay-sawant/blinkless v0.1.16-allocfix.3.0.20261211122227-12057074894d/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
-github.com/chinmay-sawant/skialess v0.0.1 h1:k0uOHaJWk6O7NXVcNDp5xetaZHvQStSAsu6MgT+bzak=
-github.com/chinmay-sawant/skialess v0.0.1/go.mod h1:ApMHO6FrADCelxa/fFcO/3YJWJNoQ3rbr1munNt7SwU=
-github.com/chinmay-sawant/skialess/ebiten v0.0.1 h1:OBnB+AGRu0JmvBz6hUUURv58EwqWhRP0UzLvpSS3Ask=
-github.com/chinmay-sawant/skialess/ebiten v0.0.1/go.mod h1:YU0J4olF91JYaZLAVx1/8l8N2HcY5JQaQnmINKpuzeE=
+github.com/chinmay-sawant/skialess v0.0.2 h1:3lYrA4OLIKN2StxXAKvKrnkhBmt4jt3aaMFCZbMRJK8=
+github.com/chinmay-sawant/skialess v0.0.2/go.mod h1:ApMHO6FrADCelxa/fFcO/3YJWJNoQ3rbr1munNt7SwU=
+github.com/chinmay-sawant/skialess/ebiten v0.0.2 h1:r6qbyZ8oEAjf6/ewJ5YA/dJ5Nb+/16lIJyFDnUzMTYo=
+github.com/chinmay-sawant/skialess/ebiten v0.0.2/go.mod h1:lP9ESu4aUZ1Sc7BYqVfB+4qm7D55t2NNmE1qRxT7fnk=
 github.com/ebitengine/gomobile v0.0.0-20260820040257-d11f821a26a6 h1:Tnc3YtzxhgsvNdNrER9wWkGJbyjOwyUuzjUY5rZK72k=
 github.com/ebitengine/gomobile v0.0.0-20260820040257-d11f821a26a6/go.mod h1:gwnFEwdzWZpNehgwkeK4756Ez58f58bXz6bgEAq+xqk=
 github.com/ebitengine/hideconsole v1.0.0 h1:5J4U0kXF+pv/DhiXt5/lTz0eO5ogJ1iXb8Yj1yReDqE=
