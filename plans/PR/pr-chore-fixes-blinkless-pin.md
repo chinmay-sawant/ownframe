@@ -1,6 +1,6 @@
 ## Summary
 
-- Move ownframe to blinkless `778ccf6` and skialess/ebiten `99d5272`, then fix the places where the engine now behaves differently from what our examples and tests assumed.
+- Move ownframe to blinkless `v0.2.0` and skialess and skialess/ebiten `v0.1.0`, then fix the places where the engine now behaves differently from what our examples and tests assumed.
 - Nine example packages failed after the bump. In each case the engine was right and our example described old behavior. `make test TEST_P=2` now exits 0 with 163 packages ok.
 
 ---
@@ -18,7 +18,7 @@
 
 ### Dependencies
 
-- `go.mod`, `go.sum`: blinkless `v0.1.16-allocfix.3.0.20261214154022-778ccf6cdacc` in both `go.mod` and `examples/go.mod` (the docs check requires the two to match); skialess and skialess/ebiten `v0.0.4-0.20261214101853-99d527251e81`.
+- `go.mod`, `go.sum`: blinkless `v0.2.0` (tag on the merged blinkless PR #76) in both `go.mod` and `examples/go.mod` (the docs check requires the two to match); skialess and skialess/ebiten `v0.1.0`.
 
 ### ZIndex type
 
@@ -30,6 +30,10 @@
 - Lint, 4 gosec G115 findings: the z-index stack in `internal/motion/transition_discrete.go` and the helpers in `internal/motion/transition_test.go`, `internal/motion/transition_ext_test.go`, `internal/page/dirty/diff_alloc_test.go` and `internal/window/test_helpers_test.go` now hold `int32` values at the source, so no narrowing conversion is left. No `//nolint`, no config change.
 - `graphics` job, `TestSidebarHoverPixels` (examples/builder/loglens): hovering the sidebar "Logs" row made the whole row disappear. This was an engine bug, fixed in blinkless `b7afd3d`: a hover patch numbered its positioned ancestors from 1, so the row sorted under the sidebar background. The bug was hidden before because a broken fallback sent this page down the bitmap path; plain `make test` skips graphics tests.
 - `performance` job: `BenchmarkLargeRedraw` went from 3,172 to 19,040 allocs/op in CI (6.00x, budget 2.00x) and `BenchmarkListWorkloads/PerfOff/Resize` 3.51x. Cause and fix are in blinkless `778ccf6`: a per-text-run feature string that was built even for plain text. Locally `LargeRedraw` is 2,208 allocs/op now (12,900 before), the original stack 2,219.
+
+### Pins now point at tags
+
+The three pins moved from pseudo-versions to releases cut after the sibling PRs merged: blinkless `v0.2.0`, skialess `v0.1.0`, skialess/ebiten `v0.1.0`. `examples/go.mod` carries the same blinkless version. The last two pseudo-version pins on this branch were `778ccf6` and `a1d6279` (blinkless commits that are inside `v0.2.0`). In blinkless, `a1d6279` also removes four per-call allocations added with the cascade work; a click redraw in this repo went from 219 to 208 allocs/op (the pre-cascade stack: 209). Measured on Linux against the old stack, time is still about 17% higher for `ClickCount` and 7% for `LargeRedraw`; the gate (1.5x) passes.
 
 ### Example fixes (the engine was right)
 
