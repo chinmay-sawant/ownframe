@@ -33,9 +33,11 @@ blocks the tag.
 development. Tag them in order so published module zips never carry a local
 `replace` directive or an untagged engine pseudo-version:
 
-1. **Verify the `blinkless` pin:** Confirm `github.com/chinmay-sawant/blinkless`
+1. **Verify the `blinkless` and `skialess` pins:** Confirm `github.com/chinmay-sawant/blinkless`
    in both `go.mod` and `examples/go.mod` is pinned to the same tagged semver
-   release (`vA.B.C`), not a `-0.2026...` commit pseudo-version.
+   release (`vA.B.C`), and `github.com/chinmay-sawant/skialess` and
+   `github.com/chinmay-sawant/skialess/ebiten` in `go.mod` are pinned to tagged
+   semver releases, not `-0.2026...` commit pseudo-versions.
 2. **Verify library archive and release bundles:** Run `make module-check` and
    `make release-check` from the repository root.
 3. **Tag the root library module:** Commit any final `go.mod` / `go.sum` updates

@@ -6,10 +6,10 @@ feature index with links to the detailed docs.
 
 ## Core rendering
 
-- HTML template -> CSS -> layout pipeline via `blinkless`, with hit-test boxes (`internal/render/display.go`, `internal/render/state.go`, `internal/bitmap/`)
+- HTML template -> CSS -> layout pipeline via `blinkless`, with hit-test boxes (`internal/render/display.go`, `internal/render/state.go`, `skialess/bitmap`)
 - Optional theme stylesheet layered after the template's own styles, swappable at runtime (`Config.Theme`, `Page.SetTheme`; `internal/page/config.go`, `internal/render/state.go`)
 - Display-list replay (fills, strokes, lines, grids, images, shaped text); non-replayable pages fall back to a bitmap with a "bitmap fallback" badge (`internal/render/display.go`, `internal/window/draw.go`)
-- Rounded/elliptical/masked strokes, rounded fills, pixel-snapped borders, letter-spaced text, cached fonts/images (`internal/replay/`)
+- Rounded/elliptical/masked strokes, rounded fills, pixel-snapped borders, letter-spaced text, cached fonts/images (`skialess/ebiten/replay`)
 - `page.Probe().PNG` on-demand rasterization with caching (`internal/page/image.go`, `internal/page/draw/png.go`)
 - Frame animation: `Page.SetTick` runs a callback each window frame, and the retained `Display` operations can change paint fields without a Redraw (`internal/page/tick.go`, `internal/frame/`)
 
@@ -43,7 +43,7 @@ feature index with links to the detailed docs.
 - `examples/video` is shared example support for the blinkless-all Video player tab: an MPEG-1 and MP2 decoder over `github.com/gen2brain/mpeg` (pure Go), a player clock that follows the sound, and a bundled 16 s Big Buck Bunny clip (CC BY 3.0). Package `ownframe` does not import it ([media-players.md](media-players.md)).
 - `examples/accessibility` demonstrates desktop IME composition, the semantic tree and its actions, password redaction, and scrollbar thumb feedback.
 - `examples/departure-board` is a split-flap board: per-character tiles over a seeded timetable, four liveries with a night variant, and tick-driven flaps that write only `op.Text` and rebind per `page.Probe().Generation()`; the refresh bar is a `frame.Fill` lookup that needs the livery accent. `examples/theme-studio` is an editor beside a live preview: Apply calls `Page.SetTheme` and writes the watched `Config.ThemeFile`, a token strip renders `--name: value` pairs with colour swatches, and four presets ship with it.
-- Go tests cover packages across `internal/` and `examples/`, including `internal/page`, `replay`, `render`, `window`, `ipc`, `fetch`, `crash`, and `clipboard`; `make test` runs both modules
+- Go tests cover packages across `internal/` and `examples/`, including `internal/page`, `render`, `window`, `ipc`, `fetch`, `crash`, and `clipboard`; `make test` runs both modules
 - The CSS property catalog example documents how to run and profile it in [PROFILING.md](../examples/css-preview/PROFILING.md), and the cost of an element patch against a full redraw is in [PATCH_COST.md](../examples/css-preview/PATCH_COST.md)
 - Other examples: `layout`, `replay`, `shapes`, `css-masking`, `png`, `scrolling`, `history`, `web`, `ipc`, `fetch`, `crash`, `platform` (with `controls`, `bind-hooks`, `editing`, `states`, and `clipboard` consolidated into `input-lab`); main index in [examples/readme.md](../examples/readme.md)
 
@@ -52,7 +52,7 @@ luminance masks, SVG `mask-type`, and two-layer `mask-composite` through
 retained display replay. Its test checks PNG pixels and retained display
 selection (`examples/css-masking/page_test.go:11-24`). The replay package
 compares GPU mask compositing with the software painter
-(`internal/replay/gpu_pixels_test.go`, `internal/replay/layer_test.go`).
+(`skialess/ebiten/replay`, originally `internal/replay/gpu_pixels_test.go` and `internal/replay/layer_test.go`).
 
 ## Known gaps
 
