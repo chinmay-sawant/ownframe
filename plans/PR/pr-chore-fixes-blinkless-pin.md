@@ -1,6 +1,6 @@
 ## Summary
 
-- Move ownframe to blinkless `e3130fa` and skialess/ebiten `99d5272`, then fix the places where the engine now behaves differently from what our examples and tests assumed.
+- Move ownframe to blinkless `778ccf6` and skialess/ebiten `99d5272`, then fix the places where the engine now behaves differently from what our examples and tests assumed.
 - Nine example packages failed after the bump. In each case the engine was right and our example described old behavior. `make test TEST_P=2` now exits 0 with 163 packages ok.
 
 ---
@@ -18,11 +18,18 @@
 
 ### Dependencies
 
-- `go.mod`, `go.sum`: blinkless `v0.1.16-allocfix.3.0.20261214142953-e3130fa7b562`; skialess and skialess/ebiten `v0.0.4-0.20261214101853-99d527251e81`.
+- `go.mod`, `go.sum`: blinkless `v0.1.16-allocfix.3.0.20261214154022-778ccf6cdacc` in both `go.mod` and `examples/go.mod` (the docs check requires the two to match); skialess and skialess/ebiten `v0.0.4-0.20261214101853-99d527251e81`.
 
 ### ZIndex type
 
 - `DisplayOp.ZIndex` is now `int32`. Nine casts to `int` or `int32` at the comparison sites: `internal/page/dirty/diff.go`, `internal/window/replay.go`, `internal/window/update.go`, `internal/motion/transition_discrete.go`, and the tests `internal/motion/transition_test.go`, `internal/page/dirty/diff_alloc_test.go`, `internal/window/test_helpers_test.go`, `examples/builder/loglens/hover_test.go`, `examples/blinkless-all/perf_props_harness_test.go`.
+
+### CI fixes after the first push
+
+- `examples/go.mod`: pinned to the same blinkless as the root module. It still pinned the old one, which failed `docs-check` ("library and examples Go/Blinkless requirements disagree").
+- Lint, 4 gosec G115 findings: the z-index stack in `internal/motion/transition_discrete.go` and the helpers in `internal/motion/transition_test.go`, `internal/motion/transition_ext_test.go`, `internal/page/dirty/diff_alloc_test.go` and `internal/window/test_helpers_test.go` now hold `int32` values at the source, so no narrowing conversion is left. No `//nolint`, no config change.
+- `graphics` job, `TestSidebarHoverPixels` (examples/builder/loglens): hovering the sidebar "Logs" row made the whole row disappear. This was an engine bug, fixed in blinkless `b7afd3d`: a hover patch numbered its positioned ancestors from 1, so the row sorted under the sidebar background. The bug was hidden before because a broken fallback sent this page down the bitmap path; plain `make test` skips graphics tests.
+- `performance` job: `BenchmarkLargeRedraw` went from 3,172 to 19,040 allocs/op in CI (6.00x, budget 2.00x) and `BenchmarkListWorkloads/PerfOff/Resize` 3.51x. Cause and fix are in blinkless `778ccf6`: a per-text-run feature string that was built even for plain text. Locally `LargeRedraw` is 2,208 allocs/op now (12,900 before), the original stack 2,219.
 
 ### Example fixes (the engine was right)
 
@@ -58,12 +65,17 @@
 ## Test plan
 
 - [x] `make test TEST_P=2` exits 0, 163 packages ok (seen during this work)
-- [ ] `make lint`, `make test-race`, `make run`: not run for this PR
+- [x] `make graphics-check` exits 0 (all graphics tests, run under Xvfb)
+- [x] `make docs-check` passes
+- [x] CI on `61dd6ef1`: lint, graphics, test, test-race, sec, performance, module, site, reproducible, gates and CodeQL all pass
+- [ ] `make run`: not run
 
 ### Commands
 
 ```sh
 make test TEST_P=2
+make graphics-check
+make docs-check
 ```
 
 ---
