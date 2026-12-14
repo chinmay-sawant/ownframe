@@ -76,7 +76,7 @@ cold graphics work in its first frame.
 
 Both buffers keep the page background only. A visible element with an active
 2D transform or opacity animation can be promoted to a retained layer
-(`internal/replay/layer_cache.go`), as long as no animation on that element
+(`skialess/ebiten/replay`), as long as no animation on that element
 writes colour, layout, or SVG paint. Those writes change the whole subtree the
 texture owns, so such an element stays direct and never re-bakes per frame. The
 background replay skips the operations the layer owns, so their pixels are a
@@ -94,7 +94,7 @@ demoted after two frames and re-promoted after a cooldown. `LayerGeneration`
 keys the cache to display content, not to a re-projection pass, so a 3D
 animation does not re-bake every frame.
 
-`internal/replay.DrawRect` is the same clip idea for tests and helpers. The
+`skialess/ebiten/replay.DrawRect` is the same clip idea for tests and helpers. The
 window does not call it. It walks `Display.Order`, skips any op whose painted
 box does not meet the rect, and paints into a sub-image of the destination.
 
@@ -151,7 +151,7 @@ replay. The departure board paints 273 rounded fills and 270 rounded borders,
 and one full replay grew the graphics command queue's vertex buffer to about
 87 MB, which the process then held for its lifetime.
 
-`internal/replay` bakes a vector shape once into an image and blits the baked
+`skialess/ebiten/replay` bakes a vector shape once into an image and blits the baked
 pixels for every repeat. The raster is a white mask, and the blit applies the
 operation's colour through `ColorScale`, so one image serves every colour of
 the same shape and a colour animation does not re-rasterize its path per
@@ -263,8 +263,7 @@ A full-canvas background meets every rect, so the repainted count is not the
 whole story. The automatic diff rect is the changed operations' own bounds,
 which is often tighter than the element box, and the ops it skips are the
 small text and border runs a partial repaint exists to avoid. The op filter
-runs at about 12 ns per op (`go test -bench BenchmarkDrawRectScan -v
-./internal/replay`, which prints the platform counts). One `#inc` click
+runs at about 12 ns per op (`BenchmarkDrawRectScan`, now in `skialess/ebiten/replay`). One `#inc` click
 through the handler, the template execute, the relayout, and the dirty rect
 measures about 0.5 ms on this machine (`BenchmarkClickCount` in the platform
 example).

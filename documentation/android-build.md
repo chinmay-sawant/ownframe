@@ -42,7 +42,7 @@ Run these commands from the repository root. Keep `go.work` in place and leave
    ```sh
    adb logcat
    adb shell dumpsys meminfo com.chinmaysawant.telegram
-   OWNFRAME_REPLAY_GPU_TEST=1 xvfb-run -a go test ./internal/replay -run TestGPUVisibleParity -count=1
+   make graphics-check
    ```
 
    The GPU comparison runs on desktop and checks replay and culling. It does

@@ -4,7 +4,7 @@
 
 ownframe started as an experiment around a question: **How far can we push Go for native application development?**
 
-I wanted to explore building desktop and Android interfaces with HTML and CSS while keeping application logic and rendering in Go, without bundling a full browser or JavaScript runtime. [Blinkless](https://github.com/chinmay-sawant/blinkless) handles HTML and CSS layout; ownframe connects that output to rendering, input, and Go handlers through Ebitengine.
+I wanted to explore building desktop and Android interfaces with HTML and CSS while keeping application logic and rendering in Go, without bundling a full browser or JavaScript runtime. [Blinkless](https://github.com/chinmay-sawant/blinkless) handles HTML and CSS layout, [skialess](https://github.com/chinmay-sawant/skialess) handles CPU and Kage GPU rasterization, and ownframe connects that output to windows, input, and Go handlers through Ebitengine.
 
 ## Learning by building
 

@@ -47,8 +47,10 @@ make graphics-check
 - `TestWindowDevToolsIdle` compares cached dock pixels with direct rendering, requires the open dock to allow idle pacing, and checks scheduled metric refreshes without continuous drawing.
 - `TestSidebarHoverPixels` moves hover between Loglens sidebar controls, the header, and the content panel with a scrolled page and an open dock, then checks the sidebar text remains painted on the native framebuffer.
 - `TestDrawPaintsVerticalThumb` checks visible scrollbar pixels inside the running game.
-- `TestGPUVisibleParity` checks replay pixels, shape and text caches, transformed operations, composited groups, and translucent fills, images, and grids inside Ebiten's `Draw` loop. Replay fixtures live under `internal/replay/testdata`, so a library module zip contains them.
+- `TestWindowZoomedFramePixels` checks zoomed window rendering inside Ebiten's `Draw` loop.
 - `TestScrollbarThumbStaysOnePiece` scrolls the jmap-mail drafts list up and down and requires the list thumb to stay one run on the retained framebuffer. The wheel handler runs after the frame sync, so the check scrolls after `Update` and reads pixels in `Draw`.
+
+Low-level replay GPU parity tests (including `TestGPUVisibleParity`) moved with the replay package into `github.com/chinmay-sawant/skialess/ebiten/replay`.
 
 All pixel readback occurs in the running game. Replay comparison targets use standalone textures so atlas placement does not introduce different interpolation rounding between the two targets. Pixel equality remains exact. Each process has a 90-second timeout and runs with software OpenGL for repeatability. Ubuntu needs `xvfb`, `xauth`, `libgl1-mesa-dri`, and `libx11-dev`. The script fails when these prerequisites are missing. It leaves the user's `~/.Xauthority` untouched.
 

@@ -126,7 +126,7 @@ The `bottleneck_layer` tag is a starting point for profiling. Verify the attribu
 | **`blinkless/css`** | Largest added `StyleTime` | Upstream `blinkless` CSS value parsing, cascade, or `var()` resolution |
 | **`blinkless/layout`** | Largest added `LayoutTime` | Upstream `blinkless` flex/grid/text layout or display-list emission |
 | **`ownframe/page+motion`** | `HoverFallbacks > 0`, or largest added `OtherTime` | `internal/page` (hover scope/patch, dirty diff, `KidIndex`) or `internal/motion` |
-| **`ownframe/replay+bitmap`** | `BitmapFallback == true`, largest added `PaintTime`, or a valid raster delta | `internal/bitmap` for software paint, `internal/page/draw` for PNG, or `internal/replay` for native draw calls |
+| **`ownframe/replay+bitmap`** | `BitmapFallback == true`, largest added `PaintTime`, or a valid raster delta | `skialess/bitmap` for software paint, `internal/page/draw` for PNG, or `skialess/ebiten/replay` for native draw calls |
 | **`noise`** | No stage adds more than 20 µs | Nothing to optimize; strengthen the fixture if the property should cost something |
 
 Recommended loop:
