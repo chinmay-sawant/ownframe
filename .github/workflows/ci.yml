@@ -306,6 +306,7 @@ jobs:
       )
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         goarch: [386, arm]
     steps:
@@ -322,6 +323,17 @@ jobs:
       # cgo file needs X11 headers.
       - name: Install native compile dependencies
         run: sudo apt-get update && sudo apt-get install -y libx11-dev
+      - name: Download module graph
+        run: |
+          for attempt in 1 2 3; do
+            if go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
       - run: GOARCH=${{ matrix.goarch }} go vet -p 1 ./internal/... .
       - run: GOOS=js GOARCH=wasm go vet -p 1 ./internal/... .
       - run: GOOS=windows go vet -p 1 ./internal/... .
@@ -399,8 +411,19 @@ jobs:
             go.sum
             examples/go.sum
       - run: go mod verify
-      - run: go mod download
-      - run: cd examples && go mod download
+      - name: Download both module graphs
+        run: |
+          for dir in . examples; do
+            for attempt in 1 2 3; do
+              if (cd "$dir" && go mod download); then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                exit 1
+              fi
+              sleep $((attempt * 5))
+            done
+          done
       - run: bash scripts/reproducible-check.sh
 
   examples-race:
@@ -461,8 +484,17 @@ jobs:
           cache: false
       - name: Download both module graphs
         run: |
-          go mod download
-          cd examples && go mod download
+          for dir in . examples; do
+            for attempt in 1 2 3; do
+              if (cd "$dir" && go mod download); then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                exit 1
+              fi
+              sleep $((attempt * 5))
+            done
+          done
       - name: Compile native cgo code and test clipboard with memory fixtures
         env:
           CGO_ENABLED: "1"
@@ -515,6 +547,17 @@ jobs:
           go-version: "1.26.12"
           cache: false
       - run: go env GOOS GOARCH
+      - name: Download module graph
+        run: |
+          for attempt in 1 2 3; do
+            if go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
       - run: go vet -p 1 ./internal/uia ./internal/window
       # Runs natively, so the arm64 assembly thunk and the COM layer execute.
       - run: go test -p 1 -count=1 ./internal/uia ./internal/window
