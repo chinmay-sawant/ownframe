@@ -8,7 +8,7 @@ go 1.26.12
 require (
 	github.com/brianvoe/gofakeit/v7 v7.18.0
 	github.com/chinmay-sawant/blinkless v0.2.0
-	github.com/chinmay-sawant/ownframe v0.0.15
+	github.com/chinmay-sawant/ownframe v0.0.16
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/gen2brain/mpeg v0.6.2
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
@@ -31,6 +31,8 @@ require (
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/benoitkugler/textlayout v0.3.2 // indirect
 	github.com/benoitkugler/textprocessing v0.0.6 // indirect
+	github.com/chinmay-sawant/skialess v0.1.0 // indirect
+	github.com/chinmay-sawant/skialess/ebiten v0.1.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/gomobile v0.0.0-20260820040257-d11f821a26a6 // indirect
 	github.com/ebitengine/hideconsole v1.0.0 // indirect
