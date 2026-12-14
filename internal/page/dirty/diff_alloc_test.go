@@ -126,7 +126,8 @@ func genDiffOp(t *testing.T, g *diffGen) layout.DisplayOp {
 	if g.intn(5) == 0 {
 		op.ZIndexSet = true
 	}
-	op.ZIndex = int32(g.intn(4) - 1)
+	// Lookup table instead of a narrowing conversion: values -1..2, same draw as intn(4)-1.
+	op.ZIndex = [4]int32{-1, 0, 1, 2}[g.intn(4)]
 	if g.intn(6) == 0 {
 		op.StickyID = 1 + g.intn(2)
 	}
