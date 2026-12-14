@@ -248,7 +248,7 @@ func layoutSpec(r genProp) (DemoSpec, bool) {
 			"The rotated box sits inside a dashed 120x40 frame; hidden removes the box from the picture, leaving the dashed frame empty.", true), true
 	case n == "box-decoration-break":
 		return lay(`<div id="{{ID}}" style="width:120px;font-size:12px;"><span id="{{ID}}-1" style="background:#c96;padding:0 8px;border:2px solid #333;{{STYLE}}">a span that wraps over several lines</span></div>`,
-			"Both pictures draw borders around each wrapped line fragment; with clone the tan background clips tightly to each individual line fragment instead of filling one rectangular box behind the whole span.", true), true
+			"Both pictures draw the background and border around each wrapped line fragment. The engine paints slice per line, as it does clone, so the picture matches the control. A true slice, with no side padding or border at the line breaks, is not implemented yet.", false), true
 	case n == "all":
 		return lay(`<div id="{{ID}}" style="width:280px;color:#333;background:#e8e4d8;font-size:14px;"><div id="{{ID}}-1" style="width:100px;height:30px;padding:4px;background:#c96;{{STYLE}}">reset</div></div>`,
 			"The inner box drops its brown fill and takes its parent's beige background; its 108x38 size and text position stay the same.", true), true

@@ -1123,7 +1123,7 @@ func TestDisplayExitIsSkippedWithAReason(t *testing.T) {
 func stackDisplay(zIndex int, order []int, records ...layout.Transition) *layout.Display {
 	ops := []layout.DisplayOp{
 		{ID: 1, Kind: layout.DisplayOpFillRect, X: 0, Y: 0, W: 40, H: 20,
-			R: .2, G: .3, B: .4, Alpha: 1, ZIndex: zIndex, ZIndexSet: zIndex != 0},
+			R: .2, G: .3, B: .4, Alpha: 1, ZIndex: int32(zIndex), ZIndexSet: zIndex != 0},
 		{ID: 2, Kind: layout.DisplayOpFillRect, X: 0, Y: 20, W: 40, H: 20,
 			R: .5, G: .6, B: .7, Alpha: 1},
 	}

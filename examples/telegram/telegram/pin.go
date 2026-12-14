@@ -29,9 +29,9 @@ func (a *App) Pin(offsetY, viewH int) bool {
 		a.page.ScrollTo(0, 0)
 	}
 	a.viewportH = viewH
-	// The engine places an absolute box against its parent's content box,
-	// which starts at InsetTop. The bar must land at offsetY + InsetTop in
-	// document space so the window's translation puts it at the top edge.
+	// The engine places an absolute box against its parent's padding box, so
+	// the document offset is the offset itself: the bar must land at offsetY
+	// in document space for the window's translation to put it at the edge.
 	top := offsetY
 	height := composeH
 	if a.view.Active == "" {
@@ -40,10 +40,9 @@ func (a *App) Pin(offsetY, viewH int) bool {
 		height += sheetH
 	}
 
-	compose := offsetY + viewH - a.view.InsetBottom - height - a.view.InsetTop
-	// The status strip sits one inset above the top bar in document space,
-	// because the engine anchors absolute boxes inside the app's padding.
-	pad := offsetY - a.view.InsetTop
+	compose := offsetY + viewH - a.view.InsetBottom - height
+	// The status strip pins at the same document offset as the top bar.
+	pad := offsetY
 	changed := top != a.view.BarTop || compose != a.view.BottomTop || pad != a.view.PadTop
 
 	a.view.BarTop, a.view.BottomTop, a.view.PadTop = top, compose, pad

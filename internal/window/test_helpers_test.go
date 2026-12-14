@@ -419,7 +419,7 @@ func pinOp(x, y, w, h, r, g, b float64, z int) layout.DisplayOp {
 		R: r, G: g, B: b, Alpha: 1,
 	}
 	if z > 0 {
-		op.ZIndex, op.ZIndexSet = z, true
+		op.ZIndex, op.ZIndexSet = int32(z), true
 	}
 
 	return op

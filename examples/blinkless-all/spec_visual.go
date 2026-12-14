@@ -190,25 +190,40 @@ func ruleSpec(r genProp) (DemoSpec, bool) {
 	case n == "rule-overlap":
 		return spec(vizRules("row-rule:4px solid #c0392b;column-rule:4px solid #2980b9;"), "At the crossing, the blue column rule paints over the red row rule instead of under it.")
 	case strings.HasSuffix(n, "rule-visibility-items"):
-		return spec(vizRules(base), "Rules in the grid gaps. With "+n+": "+r.Sample+" the rule set changes: "+visibilityLook(n, r.Sample)+" The control draws only the rules between cells.")
+		return spec(vizRulesVisibility(base, r.Sample), visibilityLook(n, r.Sample))
 	}
 
 	return spec(vizRules(base), look+" The property changes how the "+r.Sample+" value trims or limits them.")
 }
 
+// visibilityLook describes what the visibility value changes. A rule paints in
+// a gap, never on the outer edge of the container (css-gaps-1 section 3.4), so
+// the values differ only where a gap touches an empty track or column.
 func visibilityLook(n, v string) string {
 	switch v {
-	case "around", "all":
-		if strings.HasPrefix(n, "column-") {
-			return "extra vertical rules also appear along the left and right outer edges of the grid, beside the one between the columns."
-		}
-
-		return "extra horizontal rules also appear along the top and bottom outer edges of the grid, beside the one between the rows."
-	case "between":
-		return "rules draw only between the cells."
+	case "all":
+		return "Three columns where only the first holds text. The control (normal, which means between in columns) draws no rule, because every gap touches an empty column. With " + n + ": all, both gaps draw their rule."
+	case "around":
+		return "A grid with cells in two corners only. The control (normal, which means all in a grid) draws every gap. With " + n + ": around, a gap draws only when a cell touches it, so the gaps between two empty tracks lose their rule."
 	}
 
-	return "rules follow the normal rule."
+	return "A gap draws its rule only when both of its sides hold content."
+}
+
+// vizRulesVisibility builds a container with empty tracks, the only place the
+// visibility values differ. all is shown on columns, where normal means between;
+// the other values on a grid with two corner cells, where normal means all.
+func vizRulesVisibility(base, sample string) string {
+	if sample == "all" {
+		return `<div id="{{ID}}" style="width:280px;height:40px;column-count:3;column-fill:auto;column-gap:16px;margin:14px 0 16px;font-size:11px;` + base + `{{STYLE}}">one</div>`
+	}
+
+	cell := func(n, at string) string {
+		return `<div style="` + at + `background:#dfe9f3;padding:2px 6px">` + n + `</div>`
+	}
+
+	return `<div id="{{ID}}" style="display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,20px);gap:16px;width:280px;margin:14px 0 16px;font-size:11px;` + base + `{{STYLE}}">` +
+		cell("1", "grid-area:1/1;") + cell("2", "grid-area:4/4;") + `</div>`
 }
 
 func borderSpec(r genProp) (DemoSpec, bool) {

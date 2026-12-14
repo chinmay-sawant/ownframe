@@ -126,7 +126,7 @@ func genDiffOp(t *testing.T, g *diffGen) layout.DisplayOp {
 	if g.intn(5) == 0 {
 		op.ZIndexSet = true
 	}
-	op.ZIndex = g.intn(4) - 1
+	op.ZIndex = int32(g.intn(4) - 1)
 	if g.intn(6) == 0 {
 		op.StickyID = 1 + g.intn(2)
 	}

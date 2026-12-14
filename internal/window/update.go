@@ -594,7 +594,7 @@ func (s *shell) viewportOperations() map[uint64]bool {
 	pin := s.viewportPinZ()
 	ids := make(map[uint64]bool)
 	for _, op := range s.display.Ops {
-		if op.Fixed || pin > 0 && op.ZIndexSet && op.ZIndex >= pin {
+		if op.Fixed || pin > 0 && op.ZIndexSet && int(op.ZIndex) >= pin {
 			ids[op.ID] = true
 		}
 	}

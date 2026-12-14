@@ -180,8 +180,8 @@ func (r *Runtime) captureStack(previous *Display, old boxRef, next *Display,
 		oldOp := &previous.Ops[oldIndices[i]]
 		op := &next.Ops[index]
 		ops[i] = op
-		fromZ[i], fromSet[i] = oldOp.ZIndex, oldOp.ZIndexSet
-		toZ[i], toSet[i] = op.ZIndex, op.ZIndexSet
+		fromZ[i], fromSet[i] = int(oldOp.ZIndex), oldOp.ZIndexSet
+		toZ[i], toSet[i] = int(op.ZIndex), op.ZIndexSet
 		if fromZ[i] != toZ[i] || fromSet[i] != toSet[i] {
 			changed = true
 		}
@@ -652,7 +652,7 @@ func (s *Stack) install(d *layout.Display) {
 		if op == nil {
 			continue
 		}
-		op.ZIndex, op.ZIndexSet = values[i], set[i]
+		op.ZIndex, op.ZIndexSet = int32(values[i]), set[i]
 	}
 	if s.hasOrder && d != nil {
 		if s.side {

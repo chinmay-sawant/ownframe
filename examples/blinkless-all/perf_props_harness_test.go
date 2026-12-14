@@ -516,7 +516,7 @@ func displaySignature(p *ownframe.Page) uint64 {
 			} {
 				writeF64(value)
 			}
-			writeInt(op.ZIndex)
+			writeInt(int(op.ZIndex))
 			writeInt(op.StickyID)
 			writeU64(boolBits(op.ZIndexSet, op.Fixed, op.Bold, op.Positioned))
 			_, _ = h.Write([]byte(op.BlendModeName()))
