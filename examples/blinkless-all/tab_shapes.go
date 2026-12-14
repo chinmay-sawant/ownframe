@@ -41,7 +41,7 @@ func shapesTab() Tab {
 			Note: "A url() shape-outside reads the image's alpha. A pixel counts as shape when its alpha is above the number, so the faint right half of the box (the lighter half) drops out at 0.5 and the text moves left, over that half of the box. At 0 the whole box counts and the text stays beside it.",
 			Demo: demoImageThreshold},
 		{Name: "column-rule-visibility-items",
-			Note: "Around and all add a column rule on each content edge; between and normal keep only the gap rule.",
+			Note: "A column rule paints in a gap, never on the outer edge. All paints every gap, around paints a gap that touches content, and between and normal paint a gap only when content sits on both sides.",
 			Demo: demoColumnRule},
 	}, Head: shapesHead}
 }

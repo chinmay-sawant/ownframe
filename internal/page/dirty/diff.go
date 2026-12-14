@@ -588,7 +588,7 @@ func mixOpStamp(h uint64, o *layout.DisplayOp) (uint64, bool) {
 	var ok bool
 	if o.ZIndex != 0 || o.StickyID != 0 || o.RotateDeg != 0 {
 		h = (h ^ stampTagLayerProps) * stampPrime
-		h = mixStampInt(h, o.ZIndex)
+		h = mixStampInt(h, int(o.ZIndex))
 		h = mixStampInt(h, o.StickyID)
 		if h, ok = mixStampFloat(h, float64(o.RotateDeg)); !ok {
 			return h, false

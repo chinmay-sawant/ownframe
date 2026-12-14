@@ -108,7 +108,7 @@ func (s *shell) scanOrder() {
 			continue
 		}
 
-		viewport := op.Fixed || pinZ > 0 && op.ZIndexSet && op.ZIndex >= pinZ
+		viewport := op.Fixed || pinZ > 0 && op.ZIndexSet && int(op.ZIndex) >= pinZ
 		s.orderCache.viewport = s.orderCache.viewport || viewport
 
 		if !viewport && viewportSeen {

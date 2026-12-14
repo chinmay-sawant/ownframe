@@ -398,7 +398,7 @@ func TestStackFlipsAtTheMidpoint(t *testing.T) {
 	display := &layout.Display{Ops: []layout.DisplayOp{{}, {}}}
 	ops := []*layout.DisplayOp{&display.Ops[0], &display.Ops[1]}
 	rule, err := motion.NewStack(ops,
-		[]int{0, 0}, []int{5, 0},
+		[]int32{0, 0}, []int32{5, 0},
 		[]bool{false, false}, []bool{true, false},
 		[]int{0, 1}, []int{1, 0})
 	if err != nil {
@@ -447,7 +447,7 @@ func TestStackRetargetRejectsAMismatchedOrder(t *testing.T) {
 
 	display := &layout.Display{Ops: []layout.DisplayOp{{}}}
 	ops := []*layout.DisplayOp{&display.Ops[0]}
-	rule, err := motion.NewStack(ops, []int{0}, []int{1},
+	rule, err := motion.NewStack(ops, []int32{0}, []int32{1},
 		[]bool{false}, []bool{true}, []int{0}, []int{0})
 	if err != nil {
 		t.Fatal(err)

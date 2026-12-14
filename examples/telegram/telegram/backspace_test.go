@@ -62,7 +62,7 @@ func TestComposerBackspace(t *testing.T) {
 
 	_, viewH := app.Page().Size()
 	view := app.View()
-	if view.BarTop != 120 || view.BottomTop != 120+viewH-view.InsetBottom-63-view.InsetTop {
+	if view.BarTop != 120 || view.BottomTop != 120+viewH-view.InsetBottom-63 {
 		t.Fatalf("pins = %d, %d", view.BarTop, view.BottomTop)
 	}
 }

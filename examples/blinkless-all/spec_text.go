@@ -70,11 +70,16 @@ func textHTML(name string) string {
 		return tbox("height:46px;padding-top:14px;", `Drop`)
 	case "initial-letter-align", "initial-letter-wrap":
 		return tbox("height:46px;padding-top:14px;", `<span style="initial-letter:2;{{STYLE}}">D</span>rop cap paragraph`)
-	case "hyphens", "hyphenate-character", "hyphenate-limit-chars", "hyphenate-limit-lines", "hyphenate-limit-zone":
+	case "hyphenate-limit-lines":
+		// Narrow enough that hyphenation breaks two lines in a row, which is
+		// what the limit counts. A word that already fits is never hyphenated.
+		return `<div id="{{ID}}" lang="en" style="width:70px;font-size:13px;background:#f1efe7;padding:4px;hyphens:auto;{{STYLE}}">` +
+			`Extra&shy;ordinarily inter&shy;nationalization</div>`
+	case "hyphens", "hyphenate-character", "hyphenate-limit-chars", "hyphenate-limit-zone":
 		return `<div id="{{ID}}" lang="en" style="width:90px;font-size:13px;background:#f1efe7;padding:4px;hyphens:auto;{{STYLE}}">` +
 			`Extra&shy;ordinarily inter&shy;nationalization</div>`
 	case "hyphenate-limit-last":
-		return `<div id="{{ID}}" lang="en" style="width:110px;font-size:13px;background:#f1efe7;padding:4px;hyphens:auto;{{STYLE}}">See extra&shy;ordinarily</div>`
+		return `<div id="{{ID}}" lang="en" style="width:90px;font-size:13px;background:#f1efe7;padding:4px;hyphens:auto;{{STYLE}}">See extra&shy;ordinarily</div>`
 	case "line-break":
 		return `<div id="{{ID}}" style="width:120px;font-size:13px;background:#f1efe7;padding:4px;word-break:keep-all;{{STYLE}}">WWWWWWWWWWWWWWWWWWWWWW</div>`
 	case "line-clamp":
@@ -429,7 +434,7 @@ var textLookOf = map[string]string{
 	"text-decoration-skip-box":    "With `all` the continuous underline breaks across the padded `cd` inline span into separate segments.",
 	"line-break":                  "With `anywhere` the unbreakable `W...` token wraps across multiple lines inside the 120 px box even under `word-break: keep-all`.",
 	"line-fit-edge":               "With `text` the inline span drops its vertical padding from the line box height, shrinking the line from 34 px to 18 px.",
-	"hyphenate-limit-last":        "With `always` the last line avoids hyphenating the long word at the soft hyphen.",
+	"hyphenate-limit-last":        "With `always` the word that ends the paragraph is not hyphenated, so it moves whole to its own line and the hyphen at the end of the first line disappears.",
 	"text-autospace":              "The painter replays text-autospace natively, opening extra spacing at ideograph and Latin boundaries.",
 	"font-variant-numeric":        "In Blinkless OT, `tabular-nums` (`tnum`) widens the narrow `1` digits so `1111` aligns cleanly with `8888`.",
 	"font-variant-ligatures":      "In DejaVu Sans, disabling ligatures breaks the joined `fi`, `fl`, `ffi`, `ffl` glyphs into separate characters.",

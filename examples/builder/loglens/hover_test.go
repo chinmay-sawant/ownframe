@@ -256,7 +256,7 @@ func sidebarPaintContext(a *app) map[string]sidebarContext {
 	contexts := map[string]sidebarContext{}
 	for _, op := range a.page.Probe().Display().Ops {
 		if op.X < 180 && (op.Text == "Overview" || op.Text == "Logs") {
-			contexts[op.Text] = sidebarContext{fixed: op.Fixed, zSet: op.ZIndexSet, z: op.ZIndex}
+			contexts[op.Text] = sidebarContext{fixed: op.Fixed, zSet: op.ZIndexSet, z: int(op.ZIndex)}
 		}
 	}
 	return contexts

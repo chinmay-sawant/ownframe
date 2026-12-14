@@ -170,8 +170,8 @@ func (r *Runtime) captureStack(previous *Display, old boxRef, next *Display,
 		return TransitionCapture{}, false
 	}
 
-	fromZ := make([]int, len(newIndices))
-	toZ := make([]int, len(newIndices))
+	fromZ := make([]int32, len(newIndices))
+	toZ := make([]int32, len(newIndices))
 	fromSet := make([]bool, len(newIndices))
 	toSet := make([]bool, len(newIndices))
 	ops := make([]*layout.DisplayOp, len(newIndices))
@@ -328,7 +328,7 @@ func presenceTargetKey(property string, entering bool, visible, hidden []float64
 
 // stackTargetKey identifies one stacking destination, including the paint order
 // the run installs at the midpoint.
-func stackTargetKey(property string, fromZ, toZ []int, fromSet, toSet []bool,
+func stackTargetKey(property string, fromZ, toZ []int32, fromSet, toSet []bool,
 	fromOrder, toOrder []int) string {
 	return fmt.Sprintf("%s:stack:%v:%v:%v:%v:%v:%v", property,
 		fromZ, toZ, fromSet, toSet, fromOrder, toOrder)
@@ -580,7 +580,7 @@ func presenceShown(progress float64, entering, midpoint bool) bool {
 // stays.
 type Stack struct {
 	ops            []*layout.DisplayOp
-	fromZ, toZ     []int
+	fromZ, toZ     []int32
 	fromSet, toSet []bool
 	fromOrder      []int
 	toOrder        []int
@@ -592,7 +592,7 @@ type Stack struct {
 // NewStack builds a z-index rule. from/to report each operation's z-index and
 // whether the value was set; fromOrder and toOrder are the old and new display
 // paint orders. An order pair that does not cover the same length is ignored.
-func NewStack(ops []*layout.DisplayOp, fromZ, toZ []int, fromSet, toSet []bool,
+func NewStack(ops []*layout.DisplayOp, fromZ, toZ []int32, fromSet, toSet []bool,
 	fromOrder, toOrder []int) (*Stack, error) {
 	if len(ops) == 0 {
 		return nil, errors.New("csstransition: stack needs at least one operation")

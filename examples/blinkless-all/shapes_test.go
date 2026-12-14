@@ -74,8 +74,10 @@ func TestShapesBorderLimitShortensTop(t *testing.T) {
 	}
 }
 
-// TestShapesColumnRuleEdges: around and all paint three vertical rules, the
-// gap rule plus both content edges; between and normal paint one.
+// TestShapesColumnRuleEdges: with content only in the first of three columns,
+// all paints both gaps, around paints the gap beside the filled column, and
+// between and normal paint none. A rule never paints on an outer edge
+// (css-gaps-1 section 3.4).
 func TestShapesColumnRuleEdges(t *testing.T) {
 	d, err := shapesLayout(context.Background(),
 		shapesColumns("between")+shapesColumns("around")+shapesColumns("all")+shapesColumns("normal"))
@@ -85,7 +87,7 @@ func TestShapesColumnRuleEdges(t *testing.T) {
 
 	lines := shapesLines(d)
 
-	for id, want := range map[string]int{"cr-between": 1, "cr-around": 3, "cr-all": 3, "cr-normal": 1} {
+	for id, want := range map[string]int{"cr-between": 0, "cr-around": 1, "cr-all": 2, "cr-normal": 0} {
 		got := 0
 
 		for _, op := range lines[id] {

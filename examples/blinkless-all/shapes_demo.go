@@ -243,9 +243,13 @@ func demoImageThreshold() string {
 }
 
 func shapesColumns(vis string) string {
-	return fmt.Sprintf(`<div class="cell"><div id="cr-%s" style="width:230px;column-count:2;column-gap:20px;`+
-		`column-rule:3px solid #c0392b;column-rule-visibility-items:%s;font-size:11px;text-align:center;padding:0 14px">`+
-		`one two three four five six seven eight nine ten eleven</div><div class="cap">%s</div></div>`, vis, vis, vis)
+	// Three columns, filled by column-fill:auto with one short line, so only
+	// the first column holds content. That leaves the gap beside the filled
+	// column and the gap between the two empty columns, which is where the
+	// visibility values differ (css-gaps-1 section 3.4: outer edges are not gaps).
+	return fmt.Sprintf(`<div class="cell"><div id="cr-%s" style="width:230px;height:40px;column-count:3;column-fill:auto;column-gap:20px;`+
+		`column-rule:3px solid #c0392b;column-rule-visibility-items:%s;font-size:11px;text-align:center">`+
+		`one</div><div class="cap">%s</div></div>`, vis, vis, vis)
 }
 
 func demoColumnRule() string {

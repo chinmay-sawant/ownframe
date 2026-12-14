@@ -413,7 +413,7 @@ type pinScreen struct {
 
 func (p *pinScreen) ViewportPinZ() int { return pinLayer }
 
-func pinOp(x, y, w, h, r, g, b float64, z int) layout.DisplayOp {
+func pinOp(x, y, w, h, r, g, b float64, z int32) layout.DisplayOp {
 	op := layout.DisplayOp{
 		Kind: layout.DisplayOpFillRect, X: x, Y: y, W: w, H: h,
 		R: r, G: g, B: b, Alpha: 1,
