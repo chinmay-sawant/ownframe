@@ -41,10 +41,10 @@ Desktop cat overlay. Transparent, click-through cat that reports what is happeni
 ## Get started
 
 ```sh
-go get github.com/chinmay-sawant/ownframe@v0.0.15
+go get github.com/chinmay-sawant/ownframe@v0.0.16
 ```
 
-The root package is `ownframe`. The repository and module path use the `ownframe` name. The first tagged release at this path was `v0.0.2`, and the latest tagged release is `v0.0.15` in the `v0.0.x` preview cycle. See the [rename and migration notes](documentation/rebrand.md).
+The root package is `ownframe`. The repository and module path use the `ownframe` name. The first tagged release at this path was `v0.0.2`, and the latest tagged release is `v0.0.16` in the `v0.0.x` preview cycle. See the [rename and migration notes](documentation/rebrand.md).
 
 ```go
 package main

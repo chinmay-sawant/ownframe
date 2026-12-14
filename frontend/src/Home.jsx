@@ -70,7 +70,7 @@ function exampleCommand(pattern, starter) {
   return 'go run .';
 }
 
-const installCommand = 'go get github.com/chinmay-sawant/ownframe@v0.0.15';
+const installCommand = 'go get github.com/chinmay-sawant/ownframe@v0.0.16';
 
 const values = [
   {
