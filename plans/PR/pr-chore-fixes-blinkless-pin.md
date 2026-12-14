@@ -1,0 +1,92 @@
+## Summary
+
+- Move ownframe to blinkless `e3130fa` and skialess/ebiten `99d5272`, then fix the places where the engine now behaves differently from what our examples and tests assumed.
+- Nine example packages failed after the bump. In each case the engine was right and our example described old behavior. `make test TEST_P=2` now exits 0 with 163 packages ok.
+
+---
+
+## Motivation / context
+
+- The engine causes were fixed upstream in blinkless, not here: blurred box-shadow layers became oval so skialess refused the page (it fell back to the bitmap path), an empty clip-path mask group in fixed chrome, the `rule-visibility-items` shorthand, the `overflow-x` visible axis, two-token `text-emphasis-position`, and `box-decoration-break: slice`.
+- See sibling PRs for blinkless, skialess, gowkhtmltopdf.
+- Merge order: blinkless PR first, then skialess, then this one.
+- `go.mod` pins blinkless and skialess by pseudo-version of commits on their `chore/fixes` branches. Ask the maintainer to use merge commits (not squash) on those PRs. If they are squashed, re-pin after they merge.
+
+---
+
+## Changes
+
+### Dependencies
+
+- `go.mod`, `go.sum`: blinkless `v0.1.16-allocfix.3.0.20261214142953-e3130fa7b562`; skialess and skialess/ebiten `v0.0.4-0.20261214101853-99d527251e81`.
+
+### ZIndex type
+
+- `DisplayOp.ZIndex` is now `int32`. Nine casts to `int` or `int32` at the comparison sites: `internal/page/dirty/diff.go`, `internal/window/replay.go`, `internal/window/update.go`, `internal/motion/transition_discrete.go`, and the tests `internal/motion/transition_test.go`, `internal/page/dirty/diff_alloc_test.go`, `internal/window/test_helpers_test.go`, `examples/builder/loglens/hover_test.go`, `examples/blinkless-all/perf_props_harness_test.go`.
+
+### Example fixes (the engine was right)
+
+- `examples/telegram/telegram/pin.go`: no longer subtracts `InsetTop`. Absolute boxes anchor to the padding box (blinkless `787a3d3`), so the old math put the tab bar 27px too high (y 317 instead of 344). `backspace_test.go` mirrors the new formula.
+- Column-rule demo, test and captions (`examples/blinkless-all/shapes_demo.go`, `shapes_test.go`, `tab_shapes.go`) follow css-gaps-1 section 3.4: rules paint in gaps, not on outer edges. With 3 columns and text in the first, the counts are: between 0, around 1, all 2, normal 0. The rule-visibility specs in `spec_visual.go` use a container with empty tracks.
+- Hyphenation demos (`spec_text.go`) are narrower. A word that fits is no longer hyphenated.
+- The `box-decoration-break` demo is visible again, because `slice` now cuts at the line breaks for real.
+- `components/chadcn/css/00-base.css`: the `.of-visually-hidden` clip-path rule was removed in one commit and restored in a later one. Net change in this file is none.
+
+---
+
+## Impact
+
+| Area | Impact |
+|------|--------|
+| **Performance** | Not measured in this PR. Pages that used to hit the bitmap path because of oval shadow layers can stay on the skialess path. |
+| **Memory** | Not measured. |
+| **Behavior / correctness** | Telegram tab bar moves down 27px to the right place. Column-rule and hyphenation demos match the spec. |
+| **API / CLI** | None. |
+| **Dependencies** | blinkless and skialess pins move forward (see Changes). |
+| **Binary size / build time** | Not measured. |
+
+---
+
+## Breaking changes / migration
+
+| Item | Migration |
+|------|-----------|
+| None | - |
+
+---
+
+## Test plan
+
+- [x] `make test TEST_P=2` exits 0, 163 packages ok (seen during this work)
+- [ ] `make lint`, `make test-race`, `make run`: not run for this PR
+
+### Commands
+
+```sh
+make test TEST_P=2
+```
+
+---
+
+## Related issues
+
+- None.
+
+---
+
+## Follow-ups (out of scope)
+
+- If the blinkless or skialess PRs are squash-merged, re-pin `go.mod` to the merged commits.
+
+---
+
+## Diff stat by extension
+
+| Extension | Files | Insertions | Deletions |
+| --- | ---: | ---: | ---: |
+| `.go` | 17 | 64 | 39 |
+| `.mod` | 1 | 3 | 3 |
+| `.sum` | 1 | 16 | 0 |
+| **Total** | **19** | **83** | **42** |
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
