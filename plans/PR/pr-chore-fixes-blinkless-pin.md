@@ -89,4 +89,13 @@ make test TEST_P=2
 | `.sum` | 1 | 16 | 0 |
 | **Total** | **19** | **83** | **42** |
 
+## Sibling PRs
+
+Merge in this order, with merge commits (not squash):
+
+1. blinkless: https://github.com/chinmay-sawant/blinkless/pull/76
+2. skialess: https://github.com/chinmay-sawant/skialess/pull/1
+3. ownframe: https://github.com/chinmay-sawant/ownframe/pull/161 (this PR)
+4. gowkhtmltopdf: https://github.com/chinmay-sawant/gowkhtmltopdf/pull/96
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
