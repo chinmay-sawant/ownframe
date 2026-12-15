@@ -38,7 +38,7 @@ func cardsFrom(albums []searchResult) (picks, shelf []Card) {
 		}
 
 		j := i - coverSplit
-		shelf = append(shelf, Card{Index: j, Title: clip(al.CollectionName, shelfTitleMax), Sub: clip(al.ArtistName, shelfTitleMax), Cover: "card-" + strconv.Itoa(j)})
+		shelf = append(shelf, Card{Index: j, Title: clip(al.CollectionName, shelfTitleMax), Sub: clip(al.ArtistName, shelfTitleMax), Cover: "card-" + strconv.Itoa(j), WideCover: "wide-card-" + strconv.Itoa(j)})
 	}
 
 	return picks, shelf

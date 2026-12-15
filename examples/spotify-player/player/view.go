@@ -19,6 +19,7 @@ type Card struct {
 	Index      int
 	Title, Sub string
 	Cover      string // registered local cover or a search result slot
+	WideCover  string // optional 4:3 artwork for shelf cards
 	Active     bool
 }
 

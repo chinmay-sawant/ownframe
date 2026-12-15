@@ -4,14 +4,14 @@
 
 .brw-hero {
   box-sizing: border-box;
-  height: 190px;
+  aspect-ratio: 16 / 9;
   position: relative;
   border: 2px solid transparent;
   border-radius: 10px;
   background-color: #181818;
   background-repeat: no-repeat;
   background-position: center;
-  background-size: cover;
+  background-size: 100% 100%;
 }
 
 .brw-hero.on { border-color: #ffffff; }

@@ -55,6 +55,9 @@ func (a *App) Load(ctx context.Context, term string) error {
 
 	for name, body := range a.fetchCovers(ctx, coverJobs(songs, albums)) {
 		a.page.SetImage(name, body)
+		if strings.HasPrefix(name, "card-") {
+			a.page.SetImage("wide-"+name, cropCover(body, shelfCoverAspectW, shelfCoverAspectH))
+		}
 	}
 
 	return nil

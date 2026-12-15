@@ -28,9 +28,9 @@ func defaultBrowse() BrowseData {
 		"Indie", "Pop", "Rock", "Jazz", "Classical", "Electronic",
 	}
 	hero := []BrowseHero{
-		{Title: "Midnight Drive", Sub: "Nova Waves · Album", Img: "cover-late-night"},
-		{Title: "Neon Skyline", Sub: "Lumen Fields · Album", Img: "cover-ambient"},
-		{Title: "Slow Motion", Sub: "Velvet Static · Album", Img: "cover-soul"},
+		{Title: "Midnight Drive", Sub: "Nova Waves · Album", Img: "wide-cover-late-night"},
+		{Title: "Neon Skyline", Sub: "Lumen Fields · Album", Img: "wide-cover-ambient"},
+		{Title: "Slow Motion", Sub: "Velvet Static · Album", Img: "wide-cover-soul"},
 	}
 	covers := []string{
 		"cover-chillhop", "cover-focus", "cover-funk", "cover-hybrid",

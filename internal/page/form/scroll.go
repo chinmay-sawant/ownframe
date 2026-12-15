@@ -109,26 +109,31 @@ func textFields(d *layout.Display, controls map[string]Control) []fieldText {
 		return nil
 	}
 
+	pt := d.PointsPerPixel
 	for i := range d.Ops {
 		op := &d.Ops[i]
-		if op.Kind != layout.DisplayOpText || op.Text == "" || i >= len(d.OpOwners) {
+		if i >= len(d.OpOwners) || (op.Kind == layout.DisplayOpText && op.Text == "") {
 			continue
 		}
 
 		owner := d.OpOwners[i]
+		descendant := false
 		for steps := 0; owner >= 0 && owner < len(d.Boxes) && steps < len(d.Boxes); steps++ {
 			if ft, ok := byBox[owner]; ok {
-				ft.ops = append(ft.ops, i)
-				ft.grow(op)
+				if descendant || fieldContentOp(op, ft.box, pt) {
+					ft.ops = append(ft.ops, i)
+					ft.grow(op)
 
-				if op.XformSet && !op.Transform().IsIdentity() {
-					ft.transformed = true
+					if op.XformSet && !op.Transform().IsIdentity() {
+						ft.transformed = true
+					}
 				}
 
 				break
 			}
 
 			owner = d.Boxes[owner].ParentIndex
+			descendant = true
 		}
 	}
 
@@ -141,6 +146,46 @@ func textFields(d *layout.Display, controls map[string]Control) []fieldText {
 	}
 
 	return out
+}
+
+// fieldContentOp reports whether op paints field content that scrolls and clips
+// with the field, rather than the field's own background or border chrome.
+// Inline selection backgrounds and composition underlines are owned by the
+// field box itself when the inline span emits no separate box.
+func fieldContentOp(op *layout.DisplayOp, box layout.Box, pt float64) bool {
+	switch op.Kind {
+	case layout.DisplayOpText, layout.DisplayOpImage, layout.DisplayOpBullet:
+		return true
+	case layout.DisplayOpFillRect:
+		return !matchesBoxRect(op, box, pt)
+	case layout.DisplayOpLine:
+		return !lineOnBoxEdge(op, boxRect(box, pt))
+	default:
+		return false
+	}
+}
+
+// matchesBoxRect reports whether op covers the field box exactly.
+func matchesBoxRect(op *layout.DisplayOp, box layout.Box, pt float64) bool {
+	r := boxRect(box, pt)
+	const eps = 0.01
+
+	return math.Abs(op.X-r.left) <= eps && math.Abs(op.Y-r.top) <= eps &&
+		math.Abs(op.W-r.w()) <= eps && math.Abs(op.H-r.h()) <= eps
+}
+
+// lineOnBoxEdge reports whether a line op lies on the field's perimeter.
+func lineOnBoxEdge(op *layout.DisplayOp, r rect) bool {
+	const eps = 0.75
+
+	switch {
+	case math.Abs(op.H) <= eps:
+		return math.Abs(op.Y-r.top) <= eps || math.Abs(op.Y-r.bottom) <= eps
+	case math.Abs(op.W) <= eps:
+		return math.Abs(op.X-r.left) <= eps || math.Abs(op.X-r.right) <= eps
+	default:
+		return false
+	}
 }
 
 // opBounds is the ink box of a text op in display points.
@@ -212,8 +257,32 @@ func shiftAndClip(d *layout.Display, ft fieldText, sc Scroll) {
 			continue
 		}
 
+		// Clamp plain fill geometry to the field box as well as recording the
+		// overflow clip. The GPU rect batcher draws fills from geometry and does
+		// not consult OverflowClip, so geometry must already be inside the field.
+		if op.Kind == layout.DisplayOpFillRect && !op.XformSet && op.Radius == 0 {
+			clampFillToRect(op, clip)
+		}
+
 		setClip(op, clip)
 	}
+}
+
+// clampFillToRect intersects a sharp rectangle fill with r. Empty fills collapse
+// to zero size and paint nothing.
+func clampFillToRect(op *layout.DisplayOp, r rect) {
+	left := math.Max(op.X, r.left)
+	top := math.Max(op.Y, r.top)
+	right := math.Min(op.X+op.W, r.right)
+	bottom := math.Min(op.Y+op.H, r.bottom)
+
+	if right <= left || bottom <= top {
+		op.X, op.Y, op.W, op.H = r.left, r.top, 0, 0
+
+		return
+	}
+
+	op.X, op.Y, op.W, op.H = left, top, right-left, bottom-top
 }
 
 // setClip records r as op's overflow clip, intersected with any clip already
