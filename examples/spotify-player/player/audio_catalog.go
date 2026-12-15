@@ -57,3 +57,30 @@ func bundledTracks() []audioTrack {
 	})
 	return append([]audioTrack(nil), bundled...)
 }
+
+var (
+	staticWideOnce   sync.Once
+	staticWideImages map[string][]byte
+)
+
+// staticWideCovers builds the pre-cropped bundled artwork used by the shelf
+// and browse hero cards. The bytes are immutable and shared across pages.
+func staticWideCovers() map[string][]byte {
+	staticWideOnce.Do(func() {
+		staticWideImages = map[string][]byte{}
+		for _, name := range []string{
+			"track-01", "track-02", "track-03", "track-04", "track-05", "track-06",
+		} {
+			if body, err := audioFiles.ReadFile("assets/audio/covers/" + name + ".jpg"); err == nil {
+				staticWideImages["wide-cover-"+name] = cropCover(body, shelfCoverAspectW, shelfCoverAspectH)
+			}
+		}
+		for _, name := range []string{"late-night", "ambient", "soul"} {
+			if body, err := audioFiles.ReadFile("assets/audio/covers/" + name + ".jpg"); err == nil {
+				staticWideImages["wide-cover-"+name] = cropCover(body, heroCoverAspectW, heroCoverAspectH)
+			}
+		}
+	})
+
+	return staticWideImages
+}

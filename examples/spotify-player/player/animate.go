@@ -15,20 +15,10 @@ func (a *App) animate() {
 		return
 	}
 
-	boxes := a.page.Boxes()
 	pos, dur, _ := a.clock()
 
-	var seekBox ownframe.Box
-	hasSeek := false
-	for _, box := range boxes {
-		if box.ID == "seek" {
-			seekBox = box
-			hasSeek = true
-		}
-	}
-
 	if dur > 0 {
-		if hasSeek {
+		if seekBox, hasSeek := a.page.BoxByID("seek"); hasSeek {
 			fill := accentFill(d, seekBox)
 			if fill != nil {
 				_, _, w, _ := ownframe.BoxUnits(d, seekBox)
@@ -49,20 +39,10 @@ func (a *App) animate() {
 			}
 		}
 
-		a.animateTimes(d, boxes, pos, dur)
+		a.animateTimes(d, pos, dur)
 	}
 
-	a.animateCredit(d, boxes)
-}
-
-func boxByID(boxes []ownframe.Box, id string) (ownframe.Box, bool) {
-	for _, box := range boxes {
-		if box.ID == id {
-			return box, true
-		}
-	}
-
-	return ownframe.Box{}, false
+	a.animateCredit(d)
 }
 
 // accentFill finds the seek fill by its accent colour. The stylesheet must

@@ -61,11 +61,14 @@
 }
 
 /* The page layer injects a default field border and a blue focus border.
-   Both are turned off so the pill is the only visible edge. */
+   Both are turned off so the pill is the only visible edge. The vertical
+   padding keeps the field taller than the form layer's caret-scroll inset,
+   so focusing does not scroll the placeholder upward. */
 .search-pill [data-ownframe-field],
 .search-pill [data-ownframe-field][data-ownframe-focus="1"] {
   border: 0;
-  padding: 0;
+  outline: 0;
+  padding: 4px 0;
   min-width: 0;
   min-height: 0;
   background: #2a2a2a;

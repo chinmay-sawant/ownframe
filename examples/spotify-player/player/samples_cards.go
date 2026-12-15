@@ -6,7 +6,7 @@ func sampleShelf() []Card {
 	shelf := make([]Card, 0, maxSongs)
 	for i, track := range tracks[:6] {
 		shelf = append(shelf, Card{
-			Index: i, Title: track.Title, Sub: track.Artist, Cover: track.Cover,
+			Index: i, Title: track.Title, Sub: track.Artist, Cover: track.Cover, WideCover: "wide-" + track.Cover,
 		})
 	}
 	return shelf

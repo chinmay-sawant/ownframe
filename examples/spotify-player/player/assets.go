@@ -45,4 +45,8 @@ func registerImages(page *ownframe.Page) {
 		page.SetImage("pick-"+strconv.Itoa(i), body)
 		page.SetImage("card-"+strconv.Itoa(i), body)
 	}
+
+	for name, body := range staticWideCovers() {
+		page.SetImage(name, body)
+	}
 }

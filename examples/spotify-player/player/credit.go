@@ -14,7 +14,7 @@ func (a *App) ensureCredit() {
 // animateCredit shows the loading note, or the clip behind the voice. It
 // patches only the retained credit op; template truth moves at commit time
 // through syncViewFromAudio, never from the tick.
-func (a *App) animateCredit(d *ownframe.Display, boxes []ownframe.Box) {
+func (a *App) animateCredit(d *ownframe.Display) {
 	text := ""
 	credit := a.audio.Credit()
 
@@ -31,7 +31,7 @@ func (a *App) animateCredit(d *ownframe.Display, boxes []ownframe.Box) {
 		return
 	}
 
-	box, ok := boxByID(boxes, "credit")
+	box, ok := a.page.BoxByID("credit")
 	if !ok {
 		return
 	}

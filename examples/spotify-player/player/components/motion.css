@@ -218,7 +218,6 @@
 
 .avatar:hover {
   background-color: #1ed760;
-  transform: scale(1.05);
 }
 
 .circle:hover {

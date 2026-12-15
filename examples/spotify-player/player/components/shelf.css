@@ -17,7 +17,7 @@
   border-radius: 6px;
   background-repeat: no-repeat;
   background-position: center;
-  background-size: cover;
+  background-size: 100% 100%;
 }
 
 .card.on { background-color: #1f1f1f; }

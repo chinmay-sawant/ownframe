@@ -52,7 +52,7 @@ func NewWith(base string, engine *music.Engine) (*App, error) {
 	page, err := ownframe.New(ownframe.Config{
 		DevTools:    true,
 		Title:       "Spotify — Player",
-		HTML:        buildHTML(),
+		Render:      RenderSpotify,
 		Theme:       responsiveTheme(),
 		Width:       DefaultWidth,
 		Height:      DefaultHeight,

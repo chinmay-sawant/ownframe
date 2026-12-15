@@ -7,8 +7,8 @@ import (
 )
 
 // animateTimes writes the elapsed and remaining labels when they change.
-func (a *App) animateTimes(d *ownframe.Display, boxes []ownframe.Box, pos, dur time.Duration) {
-	if box, ok := boxByID(boxes, "elapsed"); ok {
+func (a *App) animateTimes(d *ownframe.Display, pos, dur time.Duration) {
+	if box, ok := a.page.BoxByID("elapsed"); ok {
 		if op := ownframe.Text(d, box); op != nil {
 			if text := formatSeconds(int(pos.Seconds())); op.Text != text {
 				op.Text = text
@@ -17,7 +17,7 @@ func (a *App) animateTimes(d *ownframe.Display, boxes []ownframe.Box, pos, dur t
 		}
 	}
 
-	if box, ok := boxByID(boxes, "remaining"); ok {
+	if box, ok := a.page.BoxByID("remaining"); ok {
 		if op := ownframe.Text(d, box); op != nil {
 			rem := int((dur - pos).Seconds())
 			if rem < 0 {
