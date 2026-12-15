@@ -32,8 +32,12 @@ github.com/brianvoe/gofakeit/v7 v7.18.0 h1:vn3tb6OKRUazCkzhotd8xEwz/mhkLFbDoR8OU
 github.com/brianvoe/gofakeit/v7 v7.18.0/go.mod h1:QXuPeBw164PJCzCUZVmgpgHJ3Llj49jSLVkKPMtxtxA=
 github.com/chinmay-sawant/blinkless v0.2.0 h1:dt7TbZv+ZBqDLGk9HXCp8XDYcrHaYb9lIdzC5jJYI4k=
 github.com/chinmay-sawant/blinkless v0.2.0/go.mod h1:k425oHlIBLMPCXySB9DR1ECkM6MyHZNvmdvocGGNF5c=
-github.com/chinmay-sawant/ownframe v0.0.15 h1:3z9hNVjdiiZhG71jKgEnUst8gVMHzV4sALnxj2oeoAk=
-github.com/chinmay-sawant/ownframe v0.0.15/go.mod h1:4XjZH0QroZGR82YtrUP9wrssqHFH264ER1fwd9wfxdQ=
+github.com/chinmay-sawant/ownframe v0.0.16 h1:RqrvkuH/g0yrB9yBZyoXcAJHB+7NEKPwrRRBgf7F6tI=
+github.com/chinmay-sawant/ownframe v0.0.16/go.mod h1:JRnC2h3jzVVpPhOibHM5xEMafS204dKWumKqpwMYhCM=
+github.com/chinmay-sawant/skialess v0.1.0 h1:k4PGKyYZ7DeSIvMz3Jy4E0AdDbBJQ1QwzGXTK6cytCs=
+github.com/chinmay-sawant/skialess v0.1.0/go.mod h1:stlMH1RelN874luhOBQcROssN6jhic1JtgoCga6efmo=
+github.com/chinmay-sawant/skialess/ebiten v0.1.0 h1:hxNBwCQBLBMTqf7NyvrXrIGEdr/0TVpzLIQPYr+Gka4=
+github.com/chinmay-sawant/skialess/ebiten v0.1.0/go.mod h1:KRIu1Cl1McAO2juRZS60nzKlBUL6Kb2ETQ+sVHQ8KHg=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dustin/go-humanize v1.0.1 h1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=
 github.com/dustin/go-humanize v1.0.1/go.mod h1:Mu1zIs6XwVuF/gI1OepvI0qD18qycQx+mFykh5fBlto=
