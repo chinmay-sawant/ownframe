@@ -6,12 +6,6 @@ rules:
       GEN-35: template helpers must return plain strings. A typed
       template.HTML/JS/URL value from data defeats html/template
       escaping; use a reviewed constructor instead.
-    # examples/spreadsheet/ui/view.go:53 has the one remaining helper;
-    # it is owned by GEN-35 (template FuncMap discipline), not by this
-    # taint gate, so it stays excluded until that item lands.
-    paths:
-      exclude:
-        - examples/spreadsheet/ui/view.go
     pattern-either:
       - pattern: template.HTML(...)
       - pattern: template.JS(...)
