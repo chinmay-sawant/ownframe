@@ -175,11 +175,18 @@ jobs:
       (!contains(github.event.head_commit.message, '[ci only=') &&
       github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
+    env:
+      OWNFRAME_EXAMPLES_DIR: ${{ github.workspace }}/ownframe-examples
     steps:
       # Pinned by full SHA (GEN-9); the trailing comment names the tag the
       # SHA was resolved from so bumps stay reviewable.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: chinmay-sawant/ownframe-examples
+          path: ownframe-examples
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
@@ -407,18 +414,21 @@ jobs:
           cache-dependency-path: |
             go.sum
       - run: go mod verify
-      - name: Download both module graphs
+      - run: cd ownframe-examples && GOWORK=off go mod verify
+      - name: Download the library and examples module graphs
         run: |
-          for dir in . ownframe-examples; do
-            for attempt in 1 2 3; do
-              if (cd "$dir" && go mod download); then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-              sleep $((attempt * 5))
-            done
+          # The checkout sits inside this repository, so a plain download in
+          # it would use this repository's go.work. Download through the same
+          # workspace scripts/package.sh builds with.
+          printf 'go 1.26.12\n\nuse (\n\t%s\n\t%s\n)\n' "$GITHUB_WORKSPACE" "$OWNFRAME_EXAMPLES_DIR" > "$RUNNER_TEMP/go.work"
+          for attempt in 1 2 3; do
+            if GOWORK="$RUNNER_TEMP/go.work" go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
           done
       - run: bash scripts/reproducible-check.sh
 
@@ -454,18 +464,20 @@ jobs:
         with:
           go-version: "1.26.12"
           cache: false
-      - name: Download both module graphs
+      - name: Download the library and examples module graphs
         run: |
-          for dir in . ownframe-examples; do
-            for attempt in 1 2 3; do
-              if (cd "$dir" && go mod download); then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-              sleep $((attempt * 5))
-            done
+          # The checkout sits inside this repository, so a plain download in
+          # it would use this repository's go.work. Download through the same
+          # workspace scripts/package.sh builds with.
+          printf 'go 1.26.12\n\nuse (\n\t%s\n\t%s\n)\n' "$GITHUB_WORKSPACE" "$OWNFRAME_EXAMPLES_DIR" > "$RUNNER_TEMP/go.work"
+          for attempt in 1 2 3; do
+            if GOWORK="$RUNNER_TEMP/go.work" go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
           done
       - name: Compile native cgo code and test clipboard with memory fixtures
         env:

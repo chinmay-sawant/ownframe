@@ -52,9 +52,10 @@ jobs:
       - name: Populate module caches for offline packaging
         run: |
           go mod download
-          (cd ownframe-examples && go mod download)
+          printf 'go 1.26.12\n\nuse (\n\t%s\n\t%s\n)\n' "$GITHUB_WORKSPACE" "$OWNFRAME_EXAMPLES_DIR" > "$RUNNER_TEMP/go.work"
+          GOWORK="$RUNNER_TEMP/go.work" go mod download
       - run: go mod verify
-      - run: cd ownframe-examples && go mod verify
+      - run: cd ownframe-examples && GOWORK=off go mod verify
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
