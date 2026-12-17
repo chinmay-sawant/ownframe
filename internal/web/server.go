@@ -33,6 +33,7 @@ type server struct {
 	app          host.Screen
 	shell        *template.Template
 	lastNote     string
+	poll         func(context.Context) error
 	perf         bool
 	debugEnabled bool
 	// redactPasswords blanks type=password values in the live document. It is

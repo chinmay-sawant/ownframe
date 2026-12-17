@@ -11,15 +11,21 @@ import (
 
 // reload rereads the screen's files before a request is answered.
 func (s *server) reload(ctx context.Context) {
+	if s.poll != nil {
+		if err := s.poll(ctx); err != nil {
+			s.noteReload("poll: ", err)
+
+			return
+		}
+	}
+
 	reloader, ok := s.app.(host.Reloader)
 	if !ok {
 		return
 	}
 
 	if _, err := reloader.PollReload(ctx); err != nil {
-		if line, show := s.reloadNote(err); show {
-			fmt.Fprintln(os.Stderr, line)
-		}
+		s.noteReload("hot reload: ", err)
 
 		return
 	}
@@ -27,8 +33,19 @@ func (s *server) reload(ctx context.Context) {
 	s.lastNote = ""
 }
 
+// noteReload prints err once per distinct message.
+func (s *server) noteReload(prefix string, err error) {
+	if line, show := s.reloadNote(prefix, err); show {
+		fmt.Fprintln(os.Stderr, line)
+	}
+}
+
 // watching reports whether the shell page should refresh its frame.
 func (s *server) watching() bool {
+	if s.poll != nil {
+		return true
+	}
+
 	w, ok := s.app.(host.Watcher)
 
 	return ok && w.Watching()
@@ -36,8 +53,8 @@ func (s *server) watching() bool {
 
 // reloadNote returns the stderr line for err, once per distinct message.
 // The text is sanitized so a path cannot forge extra log lines.
-func (s *server) reloadNote(err error) (string, bool) {
-	line := "hot reload: " + localhttp.SanitizeLine(err.Error())
+func (s *server) reloadNote(prefix string, err error) (string, bool) {
+	line := prefix + localhttp.SanitizeLine(err.Error())
 	if line == s.lastNote {
 		return "", false
 	}

@@ -42,7 +42,7 @@ func ServeWithOptionsContext(ctx context.Context, app host.Screen, addr string, 
 	if err != nil {
 		return err
 	}
-	srv := &server{app: app, shell: t, perf: effectivePprof(opts), debugEnabled: effectiveDebug(opts), redactPasswords: opts.InsecureAllowRemoteBind, subs: map[chan []byte]struct{}{}}
+	srv := &server{app: app, shell: t, perf: effectivePprof(opts), debugEnabled: effectiveDebug(opts), redactPasswords: opts.InsecureAllowRemoteBind, poll: opts.PollFunc, subs: map[chan []byte]struct{}{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", srv.page)
 	mux.HandleFunc("GET /frame.png", srv.frame)

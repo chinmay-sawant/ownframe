@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"net"
 	"time"
 )
@@ -30,6 +31,13 @@ type Options struct {
 	// Without it Serve accepts loopback binds only: plaintext HTTP plus
 	// a LAN listener would expose clicks, typing, and debug state.
 	InsecureAllowRemoteBind bool
+	// PollFunc runs under the server's request lock before every /, /frame.png,
+	// /dom and /state response. An app that gets events from outside (a socket,
+	// a pipe, a message bus) applies them to its page here, so they never race
+	// with a click or a frame read. A returned error is logged once per distinct
+	// message and the request still succeeds. Setting PollFunc also makes the
+	// shell page refresh on its own.
+	PollFunc func(ctx context.Context) error
 }
 
 // maxFormBytes caps the POST form bodies the preview handlers read.

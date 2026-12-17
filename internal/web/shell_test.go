@@ -72,12 +72,12 @@ func TestReloadNotePrintsOncePerDistinctError(t *testing.T) {
 	s := &server{}
 	err := errors.New("/tmp/index.html: stat: no such file")
 
-	line, show := s.reloadNote(err)
+	line, show := s.reloadNote("hot reload: ", err)
 	if !show || line != "hot reload: /tmp/index.html: stat: no such file" {
 		t.Fatalf("line = %q, show = %v", line, show)
 	}
 
-	if _, show := s.reloadNote(err); show {
+	if _, show := s.reloadNote("hot reload: ", err); show {
 		t.Fatal("the same error printed twice")
 	}
 }
