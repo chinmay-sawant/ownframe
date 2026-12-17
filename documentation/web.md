@@ -93,6 +93,13 @@ the push stays silent and only refreshes when the page redraws.
 [hot-reload.md](hot-reload.md) has the config fields, the parse-error
 behavior, and what survives a reload.
 
+An app fed from outside the page (an overlay reading a Unix socket, a message
+bus) sets `ServeOptions{PollFunc: fn}`. The server calls `fn` under the same
+mutex before each `/`, `/frame.png`, `/dom` and `/state` response, so the app
+can update and `Redraw` its page without racing a click. An error is logged once
+per distinct message and the request still succeeds. `PollFunc` also keeps the
+shell refreshing. `examples/desktop-cat` is the reference use.
+
 When the screen implements `host.Ticker`, `Serve` starts a loop at about 60 Hz.
 It locks the same mutex, calls `Tick`, drains the damage with
 `TakeDirtyRects` when the screen reports it, and redraws only when the page reports

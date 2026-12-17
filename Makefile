@@ -90,8 +90,8 @@ clean-local:
 	rm -rf .doc-snippets-* examples/*/android/build
 	@if [ -d temp ]; then echo "Note: temp/ is $$(du -sh temp | cut -f1); prune manually when ready."; fi
 
-# Freeze gate: no new examples import of ownframe/internal/. The current
-# set is scripts/example-internal-allowlist.txt. Stale or extra pairs fail.
+# Gate: examples never import ownframe/internal/. The allowed
+# set is empty: any import fails.
 .PHONY: internal-import-check
 internal-import-check:
 	bash scripts/check-example-internal.sh
