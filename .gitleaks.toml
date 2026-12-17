@@ -7,13 +7,12 @@ title = "ownframe gitleaks config"
 [extend]
 useDefault = true
 
-# ownframe-specific: example apps carry demo credentials, not real ones.
+# ownframe-specific: docs carry demo credentials, not real ones.
 # If a rule fires on a fixture, add a narrow allowlist here with a comment,
 # never a blanket exclude.
 [allowlist]
-description = "demo credentials in examples and docs"
+description = "demo credentials in docs"
 paths = [
-  '''examples/login/.*''',
   '''documentation/.*''',
   '''plans/.*''',
 ]

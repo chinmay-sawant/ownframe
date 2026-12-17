@@ -116,32 +116,6 @@ linters:
   exclusions:
     generated: lax
     rules:
-      # The public clipboard and PNG compatibility wrappers do not accept a
-      # context. Wayland subprocess helpers own a bounded timeout, while PNG
-      # delegates to PNGWithContext with Background. Callers cannot forward
-      # ctx through these APIs. Keep checks on every other call chain.
-      - linters: [contextcheck]
-        path: "examples/"
-        text: 'Function `[^`]*(PNG->PNG->PNG|Read->Read|Write->Write)` should pass the context parameter'
-      # View refresh and the palette/disk loaders are synchronous local work
-      # with no cancellation source. Every palette chain sinks at
-      # paletteRows, which owns a bounded 750ms timeout for the disk
-      # search, and every ignore scan sinks at loadIgnoredPaths, which
-      # owns a bounded gitTimeout for the local `git ls-files` scan. Both
-      # run from UI events, watchers, timers, and startup loads that have
-      # no cancellable ancestor to forward, so there is no context to
-      # inherit. Keep checks on every other call chain.
-      - linters: [contextcheck]
-        path: "examples/"
-        text: 'Function `[^`]*(paletteRows|loadIgnoredPaths)` should pass the context parameter'
-      # mnd: the rhythm, sizing and MathML example tables of blinkless-all
-      # list CSS design values (a 24px grid, a 300x500 document, 7 flex
-      # items) next to the declaration they exercise, so the number is the
-      # data of the example and a named constant would only hide it. Scoped
-      # to these files; every other file of the example keeps mnd.
-      - linters: [mnd]
-        path: "examples/blinkless-all/(mathml_view|rhythm_blockstep|rhythm_blockstep_cases|rhythm_grid|rhythm_grid_cases|rhythm_lhs|sizing_flex|sizing_frame|sizing_interp|sizing_mis)\\.go"
-
       # errcheck flags `recover()` because it returns a value, but a bare
       # `recover()` in a deferred guard (internal/ipc/send.go) intentionally
       # discards it: the value never affects control flow. The code spells
@@ -219,10 +193,6 @@ linters:
       - linters: [gochecknoglobals]
         path: "internal/replay/draw\\.go"
         text: "pxPerPt is a global variable"
-      # Intentional process clients: the desktop-cat media poster keeps one
-      # hardened client (own timeouts, TLS 1.2 minimum), like fetch/scheme.go.
-      - linters: [gochecknoglobals]
-        path: "examples/desktop-cat/media_post\\.go"
       # Intentional run-loop coordination: the custom window chrome close
       # request is an atomic flag the desktop loop consumes on its next
       # frame, and a11ybridge holds the published accessibility snapshot
@@ -247,78 +217,3 @@ linters:
       # fixture allowlist below. This exempts v2 imports everywhere.
       - linters: [depguard]
         text: "import 'math/rand/v2' is not allowed"
-      # GEN-19 depguard: math/rand v1 stays only in deterministic example
-      # fixtures (board flaps, simulation counters, shuffle order) that
-      # never touch security decisions. Everything else uses math/rand/v2.
-      - linters: [depguard]
-        path: "examples/(departure-board/board/flip\\.go|system-monitor/collector/dummy(_temps)?\\.go|spotify-player/player/playback_advance\\.go)"
-        text: "import 'math/rand' is not allowed"
-
-      # GEN-19 gochecknoglobals in examples: fixture tables and catalog
-      # data compiled into demos (departure board seeds and liveries,
-      # css-preview catalog and target cache, history routes, demo pets,
-      # streak data, perf flap gaps).
-      - linters: [gochecknoglobals]
-        path: "examples/(departure-board/(board/(data_seed|data_widths|liveries)|dump/measure_scenario)\\.go|css-preview/(catalog_names|catalog_target_cache)\\.go|history/history/history_routes\\.go|pet-care/store/demo_pets\\.go|wispr-flow-dashboard/insights/streak_data\\.go|perf-benchmarks/benchutil/flap_step\\.go)"
-      # GEN-19 gochecknoglobals in examples: mobile entry-point singletons
-      # (one app and page per mobile binary) and game part tables.
-      - linters: [gochecknoglobals]
-        path: "examples/((depth-alert|digital-wellbeing|dino|eyes|pet-care|telegram)/mobile/.*\\.go|dino/dino/(ids|paint_text)\\.go)"
-      # GEN-19 gochecknoglobals in examples: the download-manager domain
-      # tables, migration list, seed names, test time seams, and lock
-      # interval, plus the teams fixture maps and the telegram styles.
-      - linters: [gochecknoglobals]
-        path: "examples/(download-manager/(domain/(domain|transitions)|scheduler/start|store/(lock|rows|schema|seed_names)|transfer/dest)\\.go|teams/(calendar/(data|slots)|calls/handle|channels/(data|emojis)|chat/maps)\\.go|telegram/telegram/(build|images)\\.go)"
-      # GEN-19 gochecknoglobals in examples: mobile entry-point singletons
-      # (one app and page per mobile binary).
-      - linters: [gochecknoglobals]
-        path: "examples/[^/]+/mobile/[^/]*\\.go"
-      # GEN-19 gochecknoglobals in examples: game and animation tables
-      # (dino and flappy-bird parts and poses, tetris kicks/cells/scores/
-      # shapes/palette/dummy/migration, perf scene scratch, spotify player
-      # catalog, art, equalizer scratch, and log directory).
-      - linters: [gochecknoglobals]
-        path: "examples/((dino/dino|flappy-bird/flappy)/(ids|paint_text|pose)\\.go|tetris/(game/(kick|piece_cells|score)|scene/(palette_table|shapes)|store/(dummy|migrate))\\.go|perf-(complex/hover|stress/(tick|view))\\.go|eyes/eyes/pose\\.go|spotify-player/player/(animate|audio_catalog|build|eq|logger)\\.go)"
-      # GEN-19 gochecknoglobals in examples: UI style, palette, page, and
-      # asset tables compiled into the teams, wispr-flow-dashboard,
-      # system-monitor, live-log-viewer, download-manager, and theme-studio
-      # demos.
-      - linters: [gochecknoglobals]
-        path: "examples/(teams/app/(assets|data|pages|styles)|wispr-flow-dashboard/app/(actions|actions_extra|assets|pages|styles|tab)|system-monitor/ui/(detail|format|rebind|state)|live-log-viewer/ui/(pulse|view)|download-manager/ui/ops|theme-studio/studio/studio_html)\\.go"
-      # GEN-19 gochecknoglobals in examples: fixture, seed, sampler, and
-      # migration data, plus error sentinels and parser tables.
-      - linters: [gochecknoglobals]
-        path: "examples/(live-log-viewer/(entry/severity|parser/grouper_add|reader/dummy|store/(migrate|seed))|spreadsheet/(storage/migrate|workbook/seed_stress)|system-monitor/(collector/(dummy_names|proc_status_linux|runtime)|storage/(errors|migrate)))\\.go"
-      # GEN-19 gochecknoglobals in examples: lg-remote bridge queue state
-      # and the remote command tables.
-      - linters: [gochecknoglobals]
-        path: "examples/lg-remote/(bridge/(accessibility|bridge|phone)|remote/(actions|actions_more|bt|repeat))\\.go"
-
-      # GEN-19 contextcheck in examples: persistence that must survive its
-      # caller's cancellation (the transfer ctx is already cancelled when
-      # finish runs), the report callback whose transfer.Transport shape is
-      # fixed, sql.Open with no ctx variant, the shutdown commit that runs
-      # after cancellation, and worker loops that tolerate a nil request
-      # ctx from example UI callers.
-      - linters: [contextcheck]
-        path: "examples/download-manager/scheduler/progress\\.go"
-        text: "should pass the context parameter"
-      - linters: [contextcheck]
-        path: "examples/download-manager/ui/wire/wire_open\\.go"
-        text: "should pass the context parameter"
-      - linters: [contextcheck]
-        path: "examples/live-log-viewer/store/ingest_run\\.go"
-        text: "should pass the context parameter"
-      - linters: [contextcheck]
-        path: "examples/spreadsheet/storage/worker\\.go"
-        text: "Non-inherited new context"
-      - linters: [contextcheck]
-        path: "examples/tetris/store/worker\\.go"
-        text: "Non-inherited new context"
-      # GEN-19 contextcheck in examples: the teams store API is
-      # synchronous local sqlite with no cancellation source, so Save and
-      # its helpers take no ctx; the UI handlers already pass theirs to
-      # every call that accepts one.
-      - linters: [contextcheck]
-        path: "examples/teams/app/(actions|handlers)\\.go"
-        text: "should pass the context parameter"
