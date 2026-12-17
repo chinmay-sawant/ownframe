@@ -16,8 +16,8 @@ Rules:
 - Keep API keys server side. The app calls your backend; the backend
   calls the third party. No key ships in the desktop binary, the APK,
   or `ownframe.wasm`.
-- Treat the TV pairing key (`examples/lg-remote` store file, mode
-  `0600`) and demo logins (`secret`/`secret` in `examples/login`) as
+- Treat the TV pairing key (`ownframe-examples/lg-remote` store file, mode
+  `0600`) and demo logins (`secret`/`secret` in `ownframe-examples/login`) as
   local-only development values, never as production auth.
 - Run the release scan before tagging:
   `sh scripts/scan-secrets.sh`. It greps tracked source for
@@ -58,8 +58,8 @@ func loadToken(account string) (string, error) {
 through `String`, `GoString`, `Format`, and `slog.LogValuer`. Use it
 for every in-memory password, token, and pairing key:
 
-- `examples/login` keeps the undo-history password as a `Secret`.
-- `examples/lg-remote` keeps the paired TV key as a `Secret` in
+- `ownframe-examples/login` keeps the undo-history password as a `Secret`.
+- `ownframe-examples/lg-remote` keeps the paired TV key as a `Secret` in
   memory; only the `0600` store file on disk holds the raw value.
 
 Call `Reveal()` at the single point of use (filling a field, sending

@@ -21,16 +21,16 @@ endpoints.
 page, err := ownframe.NewWithOptions(ownframe.Config{HTML: html, Width: 720, Height: 560}, ownframe.WithPerf(true))
 ```
 
-That one call covers the common case when DevTools is closed. The pieces behind it are `Config.Perf` on the page, `WindowOptions.Perf` on the window, and `ServeOptions{InsecureAllowPprof: true}` for `ServeWithOptions` and its `/debug/pprof/*` endpoints. `Page.Window().SetPerf` and `Page.Window().Perf` flip and read the page flag at runtime. `WindowOptions.Perf` turns on frame and runtime sampling even for a custom screen. The benchmark apps under `examples/perf-benchmarks` opt in already. With Perf on, the redraw alloc counter samples about twice a second and other stage timers still record every redraw.
+That one call covers the common case when DevTools is closed. The pieces behind it are `Config.Perf` on the page, `WindowOptions.Perf` on the window, and `ServeOptions{InsecureAllowPprof: true}` for `ServeWithOptions` and its `/debug/pprof/*` endpoints. `Page.Window().SetPerf` and `Page.Window().Perf` flip and read the page flag at runtime. `WindowOptions.Perf` turns on frame and runtime sampling even for a custom screen. The benchmark apps under `ownframe-examples/perf-benchmarks` opt in already. With Perf on, the redraw alloc counter samples about twice a second and other stage timers still record every redraw.
 
 This page turns the release checklist into steps you can run. It assumes Perf is on and the DevTools Frame tab and `GET /debug/state` expose the counters named below. If a counter is missing, file it as a bug instead of guessing.
 
-Record per release numbers in [performance-baseline.md](performance-baseline.md). The [Spotify player report](../examples/spotify-player/PERFORMANCE.md) records redraw measurements for all eight screens. Repaint internals live in [repaint.md](repaint.md). The Frame tab layout lives in [devtools.md](devtools.md).
+Record per release numbers in [performance-baseline.md](performance-baseline.md). The [Spotify player report](https://github.com/chinmay-sawant/ownframe-examples/blob/master/spotify-player/PERFORMANCE.md) records redraw measurements for all eight screens. Repaint internals live in [repaint.md](repaint.md). The Frame tab layout lives in [devtools.md](devtools.md).
 
 The [Loglens profiling guide](loglens-profiling.md) covers fresh Windows processes,
 fixed interaction phases, counter deltas, and before/after profiles.
 
-The [CSS property profiling guide](property-profiling.md) covers the 688-property paired-control matrix, Tier-2 combinations, `pprof` stack attribution, and `scripts/perf-props-dump.sh`.
+The [CSS property profiling guide](property-profiling.md) covers the 688-property paired-control matrix, Tier-2 combinations, `pprof` stack attribution, and `ownframe-examples/scripts/perf-props-dump.sh`.
 
 ## 1 Idle baseline
 
@@ -45,7 +45,7 @@ that is expected, not a stall.
 The idle helper prints a manual desktop checklist. It neither finds a process nor measures idle CPU. Build the named app, capture the binary PID, and read CPU and RSS for that exact process after warmup. Leave it untouched, without animation or reload.
 
 ```sh
-sh scripts/perf-idle.sh --example examples/perf-benchmarks/normal
+sh scripts/perf-idle.sh --example ../ownframe-examples/perf-benchmarks/normal
 ```
 
 A quiet page should sit near zero CPU. RSS should hold flat across the sample window. Write both numbers into the baseline table under Idle RSS and Idle CPU, with the machine name and the commit hash. Repeat on the same machine before comparing releases.
@@ -95,7 +95,7 @@ guarantees. GPU replay and native IME are outside this test.
 For an actual window, drive the scenarios below for 10 to 30 minutes. Web sampling is separate: start an explicitly enabled server first, then sample it from another terminal.
 
 ```sh
-go run -tags ownframe_debug ./examples/perf-benchmarks/normal -web -addr 127.0.0.1:8128
+go run -tags ownframe_debug ./perf-benchmarks/normal -web -addr 127.0.0.1:8128
 ```
 
 ```sh
@@ -137,22 +137,22 @@ WINDOW, RENDERING, PIPELINE, and RELOAD rows stay as documented in [devtools.md]
 
 ## 6 Benchmark apps
 
-`examples/perf-benchmarks` holds three small apps with one job each. Each runs on desktop and with `-web`.
+`ownframe-examples/perf-benchmarks` holds three small apps with one job each. Each runs on desktop and with `-web`.
 
 | App | What it stresses | Run |
 |---|---|---|
-| normal | A typical page with controls and text | `go run ./examples/perf-benchmarks/normal` |
-| large | A heavy page with many boxes and rules | `go run ./examples/perf-benchmarks/large` |
-| flappy | A ticking page that edits operations per frame | `go run ./examples/perf-benchmarks/flappy` |
+| normal | A typical page with controls and text | `go run ./perf-benchmarks/normal` |
+| large | A heavy page with many boxes and rules | `go run ./perf-benchmarks/large` |
+| flappy | A ticking page that edits operations per frame | `go run ./perf-benchmarks/flappy` |
 
 Use normal for the idle baseline and the soak default. Use large to find layout and paint cliffs. Use flappy to find per frame allocation and tick cost. The baseline table records all three side by side so a change that helps one and hurts another shows up.
 
-The bigger demos take `-perf` too. `examples/departure-board`, `examples/spotify-player`, and `examples/wispr-flow-dashboard` each turn on the same sampling with `go run ./examples/<name> -perf`, so the Frame tab reports averages, percentiles, pipeline stages, and memory on a real app. With `-web` and `-tags ownframe_debug`, the same flag serves `/debug/pprof/*` from the page.
+The bigger demos take `-perf` too. `ownframe-examples/departure-board`, `ownframe-examples/spotify-player`, and `ownframe-examples/wispr-flow-dashboard` each turn on the same sampling with `go run ./<name> -perf`, so the Frame tab reports averages, percentiles, pipeline stages, and memory on a real app. With `-web` and `-tags ownframe_debug`, the same flag serves `/debug/pprof/*` from the page.
 
 A running window can serve its own profiling without `-web`. Pass `-debug-addr` with a loopback address and a debug build, plus `-perf` for runtime and frame numbers:
 
 ```sh
-go run -tags ownframe_debug ./examples/spotify-player -perf -debug-addr 127.0.0.1:8129
+go run -tags ownframe_debug ./spotify-player -perf -debug-addr 127.0.0.1:8129
 ```
 
 The window serves `GET /debug/state` with the Frame tab counters and `GET /debug/pprof/*` with CPU, heap, goroutine, and trace profiles from the live process. The flag defaults to empty, which serves nothing. Non-loopback addresses are rejected.

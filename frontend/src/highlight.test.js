@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { examplesDir } from '../scripts/examples-dir.mjs';
 import { highlightSource } from './highlight.js';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
-
 function readSample(path) {
-  return readFileSync(`${root}examples/frontend/${path}`, 'utf8');
+  return readFileSync(join(examplesDir(), 'frontend', path), 'utf8');
 }
 
 test('go sample highlights keywords, strings, and types', () => {

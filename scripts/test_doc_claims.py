@@ -40,8 +40,8 @@ class DocClaimTests(unittest.TestCase):
 
     def test_invalid_documented_commands_fail(self):
         flags = {'scripts/perf-idle.sh': {'--example', '--seconds', '--web'}}
-        check_perf_commands('sh scripts/perf-idle.sh --example examples/login --seconds 10 --web', flags)
-        for command in ('examples/login', '--typo', '--seconds', '--example --seconds 10'):
+        check_perf_commands('sh scripts/perf-idle.sh --example ../ownframe-examples/login --seconds 10 --web', flags)
+        for command in ('../ownframe-examples/login', '--typo', '--seconds', '--example --seconds 10'):
             with self.subTest(command=command), self.assertRaises(ValueError):
                 check_perf_commands('sh scripts/perf-idle.sh ' + command, flags)
 

@@ -59,7 +59,7 @@ the CSS matrix in [features.md](features.md).
 - An absolutely positioned element resolves against its containing block's content origin. Padding on the container shifts it. Subtract that padding in the computed `top`.
 - A single-line text box narrower than its content wraps the text anyway and drops spaces at the span boundaries, which reads as overlapped text. Size the box to its content or lay out only the visible runes: the code viewer slices unwrapped rows to their viewport window in Go and paints the slice at the sub-column remainder.
 
-`examples/telegram` is the worked example. Windowing is `Page.Scroll().SetWindowing(true)`, and the pin is `Page.Scroll().SetViewportPinZ(2)`. `examples/telegram/telegram/pin.go` computes the bar positions from the offset and the insets, and `examples/telegram/telegram/components/thread.css` carries the `app-thread` class.
+`ownframe-examples/telegram` is the worked example. Windowing is `Page.Scroll().SetWindowing(true)`, and the pin is `Page.Scroll().SetViewportPinZ(2)`. `ownframe-examples/telegram/telegram/pin.go` computes the bar positions from the offset and the insets, and `ownframe-examples/telegram/telegram/components/thread.css` carries the `app-thread` class.
 
 ## Viewport sticky and height queries
 

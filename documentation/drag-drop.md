@@ -82,10 +82,10 @@ Explorer and never becomes an Xdnd event, so no drop reaches the window.
 `ebiten.DroppedFiles` is never read and no route carries a drop. The wasm
 canvas build runs the same `Update` as the desktop window, so a browser drop
 arrives there. The browser is the manual test on WSLg, where a drag from
-Windows cannot become an Xdnd drop: `sh scripts/browser.sh drop`, open the
+Windows cannot become an Xdnd drop: `sh ownframe-examples/scripts/browser.sh drop`, open the
 address in a browser on Windows, and drop a file on the canvas.
 
-[examples/drop](../examples/drop) prints one line for every dropped file,
+[ownframe-examples/drop](https://github.com/chinmay-sawant/ownframe-examples/tree/master/drop) prints one line for every dropped file,
 whatever its type: the absolute path on desktop, the entry name in a browser.
 The whole window takes a drop, so there is no target to aim at. Its file
 control prints the path the desktop picker returns when a drag cannot reach

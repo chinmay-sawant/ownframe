@@ -337,8 +337,8 @@ The timings for the patch path itself are in the next section.
 
 ### The patch, measured
 
-The harness is in `examples/css-preview`, and the numbers are in
-[PATCH_COST.md](../examples/css-preview/PATCH_COST.md). It uses the whole
+The harness is in `ownframe-examples/css-preview`, and the numbers are in
+[PATCH_COST.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PATCH_COST.md). It uses the whole
 43 row catalog at 1908x999, the desktop window size, with the retained state
 on.
 
@@ -569,7 +569,7 @@ run and the allocation counts are the stable part.
 Run the real click walk from the repository root:
 
 ```sh
-CSS_PREVIEW_WALK=1 go run ./examples/css-preview -perf -width 1908 -height 999
+CSS_PREVIEW_WALK=1 go run ./css-preview -perf -width 1908 -height 999
 python3 scripts/css-preview-click-test.py --runs 3
 ```
 
@@ -586,7 +586,7 @@ use `--no-close` to keep the window open.
 Run the windowed benchmark that matches the fourth-pass column:
 
 ```sh
-go test ./examples/css-preview -run '^$' \
+go test ./css-preview -run '^$' \
   -bench '^BenchmarkWindowedPointerCycle$' \
   -benchtime=1x -count=5
 ```
@@ -600,16 +600,16 @@ go test -p 2 -run '^$' -bench 'BenchmarkCostClick' -benchtime 30x -count 5 ./css
 ```
 
 The historical patch-cost report is
-[PATCH_COST.md](../examples/css-preview/PATCH_COST.md). The run and profile
+[PATCH_COST.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PATCH_COST.md). The run and profile
 notes for the example are in
-[PROFILING.md](../examples/css-preview/PROFILING.md).
+[PROFILING.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PROFILING.md).
 
 Use `-benchtime=1x` for one 43-click pass per run, or a higher value for a
 longer run. The full-fixture benchmarks need at least `-benchtime=3x` before
 their numbers settle:
 
 ```sh
-go test ./examples/css-preview -run '^$' \
+go test ./css-preview -run '^$' \
   -bench 'BenchmarkClickRedraw|BenchmarkPointerCycleAll43' \
   -benchtime=3x -count=3
 ```
@@ -629,22 +629,22 @@ Ownframe:
 - `internal/page/draw/redraw.go` and `internal/page/draw/template.go` record the pending draw and template sizing.
 - `internal/page/page.go`, `internal/page/render.go`, and `internal/page/draw/key.go` store the batch and render key state.
 - `internal/window/pointer.go` (`pressAt`, `tapAt`), `internal/window/devtools_ops.go`, and `internal/web/click_http.go` wrap the pointer sequence.
-- `examples/css-preview/walk_trace.go`, `walk_step.go`, `walk_reset.go`, and `scripts/css-preview-click-test.py` drive and measure the walk.
-- `examples/css-preview/catalog_metrics.go` and `catalog_metrics_range.go` measure the full-page row geometry and pick the visible row range.
-- `examples/css-preview/catalog_window.go` installs the scroll window and updates the spacer rows.
-- `examples/css-preview/catalog_window_test.go` checks that the window keeps the full grid and metadata geometry.
-- `examples/css-preview/window_bench_test.go`, `window_bench_setup_test.go`, `window_bench_click_test.go`, and `window_bench_pass_test.go` run the windowed 43-click benchmark.
-- `examples/css-preview/catalog_target_cache.go` and `model.go` cache the immutable target list and its lookup maps.
-- `examples/css-preview/testdata/css-preview/styles.css` holds the flat card header and row styles.
+- `ownframe-examples/css-preview/walk_trace.go`, `walk_step.go`, `walk_reset.go`, and `scripts/css-preview-click-test.py` drive and measure the walk.
+- `ownframe-examples/css-preview/catalog_metrics.go` and `catalog_metrics_range.go` measure the full-page row geometry and pick the visible row range.
+- `ownframe-examples/css-preview/catalog_window.go` installs the scroll window and updates the spacer rows.
+- `ownframe-examples/css-preview/catalog_window_test.go` checks that the window keeps the full grid and metadata geometry.
+- `ownframe-examples/css-preview/window_bench_test.go`, `window_bench_setup_test.go`, `window_bench_click_test.go`, and `window_bench_pass_test.go` run the windowed 43-click benchmark.
+- `ownframe-examples/css-preview/catalog_target_cache.go` and `model.go` cache the immutable target list and its lookup maps.
+- `ownframe-examples/css-preview/testdata/css-preview/styles.css` holds the flat card header and row styles.
 - `internal/emoji/emoji_ascii.go` skips the replacement copy on ASCII pages.
 - `internal/page/form.go` and `internal/page/form/` (`scan.go`, `html.go`, `spans.go`) skip the control rewrite when only buttons are present.
 - `internal/page/hit/index.go` and `internal/page/motion_wire.go` (`boxIndexIn`) reuse the box index map.
-- `examples/css-preview/batch_click_test.go` covers the batched press through a real animation start.
+- `ownframe-examples/css-preview/batch_click_test.go` covers the batched press through a real animation start.
 - `internal/page/patch.go` and `internal/page/patch/element.go` patch one element of the retained display.
 - `internal/render/cache_edit.go` edits the cached tree and re-cascades it without replacing the cached styled document.
 - `internal/page/pointer.go` (`clickPainted`) and `internal/page/click/click.go` run the paint-only click handler and clear the redraw batch when the handler painted the frame.
-- `examples/css-preview/catalog_state.go`, `catalog_after_redraw.go`, and `catalog_click.go` keep the click state in the parsed tree and put it back after a rebuild.
-- `examples/css-preview/cost_*_test.go` and [PATCH_COST.md](../examples/css-preview/PATCH_COST.md) measure click and redraw cost.
+- `ownframe-examples/css-preview/catalog_state.go`, `catalog_after_redraw.go`, and `catalog_click.go` keep the click state in the parsed tree and put it back after a rebuild.
+- `ownframe-examples/css-preview/cost_*_test.go` and [PATCH_COST.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PATCH_COST.md) measure click and redraw cost.
 
 Blinkless:
 
@@ -663,6 +663,6 @@ paths and the element patch work. The 12.5 ms and 6.16 ms columns use the
 earlier pin, `e0c3c9c`, and the patch cost numbers use `c1054ff`. The main
 module has no replace, so the build and the module zip carry the same engine.
 The examples module uses the same Blinkless requirement as the root module.
-See [go.mod](../go.mod) and [examples/go.mod](../examples/go.mod) for the current
+See [go.mod](../go.mod) and [ownframe-examples/go.mod](https://github.com/chinmay-sawant/ownframe-examples/tree/master/go.mod) for the current
 pins. The local ownframe replacement in the examples module is removed when
 publishing its version tag.

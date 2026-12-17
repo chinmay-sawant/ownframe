@@ -22,9 +22,9 @@ Paths are under `internal/clipboard/`. iOS would also hit `clipboard_other.go`; 
 
 On X11, `Write` may read `$XAUTHORITY`, or `~/.Xauthority` when that variable is unset, to connect to the X server. It does not create or change that file. If the socket or the handshake fails, the OS write reports through its own path and a later `Read` returns `ErrUnavailable` with no text; no stale text is ever returned.
 
-Tests call `UseMemory(true)` before any `Write`, including `TestMain` in `internal/clipboard` and `examples/input-lab/inputlab/migrated_input_test.go`. They do not touch the desktop clipboard.
+Tests call `UseMemory(true)` before any `Write`, including `TestMain` in `internal/clipboard` and `ownframe-examples/input-lab/inputlab/migrated_input_test.go`. They do not touch the desktop clipboard.
 
-The [input-lab example](../examples/input-lab) covers copy, cut, paste, select-all, undo, and redo from buttons. Those buttons call `page.Edit()`. The Ctrl/Cmd chords run the same work on the inner screen. The Copy and Cut buttons write the OS clipboard, and the Paste button reads it.
+The [input-lab example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/input-lab) covers copy, cut, paste, select-all, undo, and redo from buttons. Those buttons call `page.Edit()`. The Ctrl/Cmd chords run the same work on the inner screen. The Copy and Cut buttons write the OS clipboard, and the Paste button reads it.
 
 ## Trust boundary
 

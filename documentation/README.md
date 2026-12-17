@@ -78,7 +78,7 @@ Build screens with HTML and CSS and handle data and actions in Go. Target native
 - [Feature-to-example index](features-examples.md)
 - [Blinkless HTML/CSS compatibility matrix](compatibility-matrix.md) (synced from upstream Blinkless; feeds `scripts/gen-ui-properties`)
 - [Performance baseline](performance-baseline.md)
-- [Browse all examples](../examples/readme.md)
+- [Browse all examples](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md)
 - [App showcase](../showcase.md)
 
 ### Framework comparisons

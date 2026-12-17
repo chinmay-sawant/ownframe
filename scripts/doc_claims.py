@@ -68,10 +68,9 @@ def check_relative_links(root, names):
 
 
 def validate(root):
-    for path in [root / 'README.md', *sorted((root / 'documentation').glob('*.md')),
-                 *sorted((root / 'examples').rglob('*.md'))]:
+    for path in [root / 'README.md', *sorted((root / 'documentation').glob('*.md'))]:
         check_current_options(path.read_text())
-    go_version, engine = check_versions([(root / name).read_text() for name in ('go.mod', 'examples/go.mod')])
+    go_version, engine = check_versions([(root / name).read_text() for name in ('go.mod',)])
     for name in ('AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'documentation/android-runtime.md'):
         check_doc_pins((root / name).read_text(), name, go_version, engine)
     check_relative_links(root, ('README.md', 'AGENTS.md', 'documentation/README.md', 'plans/README.md'))

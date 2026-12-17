@@ -24,7 +24,7 @@ A nil page passed to `Serve` or `BindMobile` still returns bare `ErrNilPage` fro
 
 A panic inside the Ebiten update loop is caught only when it unwinds through `Run` on that same goroutine.
 
-The [crash example](../examples/crash) sets the folder to `crashes/`, writes a manual report from one button, and panics from another.
+The [crash example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/crash) sets the folder to `crashes/`, writes a manual report from one button, and panics from another.
 
 ## Library log messages
 

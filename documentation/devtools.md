@@ -249,7 +249,7 @@ For a heap investigation on the Loglens dashboard, run the command from the
 repository root and leave the window open while pprof reads it:
 
 ```sh
-go run -tags ownframe_debug ./examples/builder/loglens -perf -debug-addr 127.0.0.1:8129
+go run -tags ownframe_debug ./builder/loglens -perf -debug-addr 127.0.0.1:8129
 go tool pprof -top http://127.0.0.1:8129/debug/pprof/heap
 ```
 

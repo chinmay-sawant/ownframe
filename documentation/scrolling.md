@@ -37,7 +37,7 @@ track paging, focused keyboard input, and native thumb dragging. The host
 measures the pane, clips and translates or windows its content, and routes
 its events. These inner scrollbars inherit theme properties independently of
 the window-owned page scrollbar. See the [component guide](../components/chadcn/README.md#host-owned-composites)
-and `examples/builder/jmap-mail` for two independent scroll panes.
+and `ownframe-examples/builder/jmap-mail` for two independent scroll panes.
 
 ## Page requests
 
@@ -61,4 +61,4 @@ For fixed-row virtualized lists with more than 200 rows (logs, chat threads, tab
 - Desktop and wheel scrolling keep their existing step behavior. Touch scroll
   inertia applies only to touch gestures.
 
-The [scrolling example](../examples/scrolling) is a column of 40 rows in a 360x480 window.
+The [scrolling example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/scrolling) is a column of 40 rows in a 360x480 window.

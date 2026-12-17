@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import mainSource from '../../examples/frontend/main.go?raw';
-import appSource from '../../examples/frontend/app.go?raw';
-import tasksSource from '../../examples/frontend/tasks.go?raw';
-import templateSource from '../../examples/frontend/template.html?raw';
-import styleSource from '../../examples/frontend/style.css?raw';
+import mainSource from '@examples/frontend/main.go?raw';
+import appSource from '@examples/frontend/app.go?raw';
+import tasksSource from '@examples/frontend/tasks.go?raw';
+import templateSource from '@examples/frontend/template.html?raw';
+import styleSource from '@examples/frontend/style.css?raw';
 import { highlightSource } from './highlight';
 
 const demoFiles = [
@@ -14,7 +14,7 @@ const demoFiles = [
   { name: 'style.css', language: 'css', source: styleSource },
 ].map(file => ({ ...file, html: highlightSource(file.source, file.language) }));
 
-export default function ExampleCode({ files = demoFiles, initialFile = 1, path = 'examples/frontend/' }) {
+export default function ExampleCode({ files = demoFiles, initialFile = 1, path = 'ownframe-examples/frontend/' }) {
   const [selected, setSelected] = useState(initialFile);
   const [copyStatus, setCopyStatus] = useState('Copy');
   const id = useId();

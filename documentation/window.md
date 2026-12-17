@@ -70,11 +70,11 @@ A tick callback that returns an error stops the window, and `Run` returns it. Ca
 
 ## Audio
 
-`Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context once, when one is not already running (`ensureAudio` in `run.go`; `WindowOptions.NoAudio` skips it for a window that never plays sound, because Ebiten ends the window when the machine has no sound device). The library has no audio API and no `<audio>` element. Go code plays sound through that context, and the examples do it with [examples/music](../examples/music) ([features.md](features.md)). In `-web` that sound comes out of this machine, not the browser tab.
+`Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context once, when one is not already running (`ensureAudio` in `run.go`; `WindowOptions.NoAudio` skips it for a window that never plays sound, because Ebiten ends the window when the machine has no sound device). The library has no audio API and no `<audio>` element. Go code plays sound through that context, and the examples do it with [ownframe-examples/music](https://github.com/chinmay-sawant/ownframe-examples/tree/master/music) ([features.md](features.md)). In `-web` that sound comes out of this machine, not the browser tab.
 
 `Page.SetAudio` and `SetAudioPlayback` are not a way to play sound in a window. They only store one encoded clip and a play and volume flag so the `-web` preview can serve the clip at `GET /audio` and the browser tab can play it ([web.md](web.md)). A native window ignores both.
 
-The blinkless-all example has an "Audio player" tab that plays a bundled CC0 clip through `examples/music`, with a progress bar that follows the sound, and a "Video player" tab that plays a bundled MPEG-1 clip decoded in the example. Both are example-side Go code; there is no `<video>` or `<audio>` element. [media-players.md](media-players.md) shows how they work.
+The blinkless-all example has an "Audio player" tab that plays a bundled CC0 clip through `ownframe-examples/music`, with a progress bar that follows the sound, and a "Video player" tab that plays a bundled MPEG-1 clip decoded in the example. Both are example-side Go code; there is no `<video>` or `<audio>` element. [media-players.md](media-players.md) shows how they work.
 
 ## Showing the page
 
@@ -197,7 +197,7 @@ stacking. Linux transparency requires a compositor. Desktop placement,
 stacking, decorations, and mouse passthrough do not apply to browser
 canvases or mobile views.
 
-The [desktop cat example](../examples/desktop-cat) combines these settings
+The [desktop cat example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/desktop-cat) combines these settings
 with animated transparent PNG artwork and an HTML/CSS speech bubble.
 
 ### Selective click-through
@@ -224,7 +224,7 @@ move the cursor. Browser canvases need their own DOM drag behavior.
 ### Overlay trust
 
 A transparent, always-on-top, click-through window (see
-[desktop cat](../examples/desktop-cat)) sits above other apps' prompts,
+[desktop cat](https://github.com/chinmay-sawant/ownframe-examples/tree/master/desktop-cat)) sits above other apps' prompts,
 so it earns extra rules:
 
 - Never accept input while fully click-through. `MousePassthrough`

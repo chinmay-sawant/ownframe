@@ -4,7 +4,7 @@ Prefer `ownframegen` (`cmd/ownframegen`) over raw `html/template` for ownframe a
 
 `cmd/ownframegen` compiles `.html` templates into plain Go source files before your binary builds. The generated code writes HTML directly into a `strings.Builder` without `html/template` reflection, exposes a fluent builder for your view struct, extracts static element IDs and `data-action` names as typed Go constants, and emits a fluent `PatchBuilder` for batched `Page.PatchElements` calls.
 
-A complete runnable app and benchmark suite live in [examples/codegen](../examples/codegen).
+A complete runnable app and benchmark suite live in [ownframe-examples/codegen](https://github.com/chinmay-sawant/ownframe-examples/tree/master/codegen).
 
 ## Quickstart: `counter.html` to Go in 4 steps
 
@@ -127,7 +127,7 @@ Compiling the template with `cmd/ownframegen` fixes both problems at build time:
 Run the benchmark suite yourself on any machine with no display server required:
 
 ```sh
-go test -run='^$' -bench=. -benchmem ./examples/codegen/...
+go test -run='^$' -bench=. -benchmem ./codegen/...
 ```
 
 Measured on Linux amd64 (13th Gen Intel Core i7-13700HX, Go 1.26.11):

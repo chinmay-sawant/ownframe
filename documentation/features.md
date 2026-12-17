@@ -4,11 +4,11 @@ OwnFrame renders HTML and CSS screens while your app logic runs in Go. Blinkless
 
 Target native hosts (currently in the `v0.0.x` preview cycle; no `v1.0` tag yet) are desktop `Run` and Android `BindMobile`, for an operator you control. Native means a compiled Go process and an Ebiten window or Activity, not OS widgets and not a screen reader. wasm is a canvas preview. `-web` / `Serve` is a PNG debugger for a machine you control: it binds loopback by default, has no authentication, and is not a release ship target. The Android deliverable is a signed arm64 APK for sideload; a Play Store listing is out of scope. See [platforms.md](platforms.md), [accessibility-native.md](accessibility-native.md), and [web.md](web.md).
 
-This page summarizes supported features and current limits. Use the linked guides for setup and examples. See [Android runtime limits](android-runtime.md) and [all examples](../examples/readme.md).
+This page summarizes supported features and current limits. Use the linked guides for setup and examples. See [Android runtime limits](android-runtime.md) and [all examples](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md).
 
 ## CSS and HTML support
 
-This matrix is the 1.0 language. Most holes are blinkless. The motion rows below name the ownframe phases that are still open. ownframe's workaround is `Page.SetScrollWindow` and `Page.Scroll().SetViewportPinZ`. Those are not tickets on ownframe. A long list is a slice window plus spacers, not `content-visibility`. See `examples/list`, `examples/ops-console`, and [tricks-tips.md](tricks-tips.md).
+This matrix is the 1.0 language. Most holes are blinkless. The motion rows below name the ownframe phases that are still open. ownframe's workaround is `Page.SetScrollWindow` and `Page.Scroll().SetViewportPinZ`. Those are not tickets on ownframe. A long list is a slice window plus spacers, not `content-visibility`. See `ownframe-examples/list`, `ownframe-examples/ops-console`, and [tricks-tips.md](tricks-tips.md).
 
 | Feature | 1.0 |
 |---|---|
@@ -84,15 +84,15 @@ Text set through a patch does not go through the emoji pass. The pass runs on th
 
 `page.Probe().SetAfterRedraw(fn)` registers a callback that runs after a committed redraw, so an app that keeps its state in the parsed tree can reapply it after the page rebuilt.
 
-`Page.PatchElements(ctx, patches...)` batches DOM-style edits (`ToggleClass`, `AddClass`, `RemoveClass`, `SetAttribute`, `RemoveAttribute`, `AppendHTML`, `InnerHTML`, `Remove`) in one relayout pass (`examples/retained-dom`).
+`Page.PatchElements(ctx, patches...)` batches DOM-style edits (`ToggleClass`, `AddClass`, `RemoveClass`, `SetAttribute`, `RemoveAttribute`, `AppendHTML`, `InnerHTML`, `Remove`) in one relayout pass (`ownframe-examples/retained-dom`).
 
 Detail is in [optimizations.md](optimizations.md). For compile-time HTML-to-Go code generation (`Config.Render` and typed `PatchBuilder` batches), see [codegen.md](codegen.md). The measured cost of an
 element patch against a full redraw is in
-[PATCH_COST.md](../examples/css-preview/PATCH_COST.md).
+[PATCH_COST.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PATCH_COST.md).
 
 ## Gradient text
 
-`fill-image: linear-gradient(...)` (also radial and conic, or a `url()` image) paints the glyphs of an HTML element with a gradient, and `stroke-image` does the same for the `-webkit-text-stroke` outline. `fill-break` says how a wrapped paragraph takes it: `bounding-box` (the initial value) is one gradient over the box that holds every line, `slice` lays the lines end to end in one strip so each line shows the next slice, and `clone` gives each line a whole gradient. `fill-color` and `stroke-color` give flat colors, and an ordinary `color` or `-webkit-text-stroke-color` that is closer wins over them. The `examples/blinkless-all` tab "SVG fill and stroke" has a row for each case.
+`fill-image: linear-gradient(...)` (also radial and conic, or a `url()` image) paints the glyphs of an HTML element with a gradient, and `stroke-image` does the same for the `-webkit-text-stroke` outline. `fill-break` says how a wrapped paragraph takes it: `bounding-box` (the initial value) is one gradient over the box that holds every line, `slice` lays the lines end to end in one strip so each line shows the next slice, and `clone` gives each line a whole gradient. `fill-color` and `stroke-color` give flat colors, and an ordinary `color` or `-webkit-text-stroke-color` that is closer wins over them. The `ownframe-examples/blinkless-all` tab "SVG fill and stroke" has a row for each case.
 
 How it is drawn:
 
@@ -102,10 +102,10 @@ How it is drawn:
 - A gradient that does not decode paints the run in its flat color.
 - A run with a CSS `transform` (rotate, scale, skew) takes the same machinery in the replay painter: the glyph mask and the gradient go through one matrix, so the gradient turns, scales and skews with the text, at any page zoom, and the overflow clip applies. `TestGPUTextFillTransformed` compares the picture with the software painter's. A run drawn through a 3D transform (`rotateX`, `rotateY`, `translateZ`, `perspective()`) takes the same path with the linear part of the projection about the projected baseline origin, so the run is foreshortened or grown as one piece (the engine gives no convergence inside a run) and the gradient runs along the projected axis; `TestGPUTextFillPerspective` compares the window painter with the software painter at 1x and 2x. A vertical-writing run (`writing-mode: vertical-rl` / `vertical-lr`, a quarter turn about the baseline origin) keeps its gradient in the run's own text space, so `linear-gradient(90deg)` runs down the column with the glyphs, and a `text-orientation: upright` stack keeps a page-space gradient; `TestGPUTextFillVertical` checks both painters, and that the run reads down inside its box. blinkless does not wrap vertical text or stack columns (a second line starts below the first, not in the next column), so `fill-break` has no columns to separate and the three modes draw one line alike.
 - A `text-shadow` does not split a gradient group: its shadow copies sit inside the group and are skipped when runs are grouped, so one gradient rectangle spans every line of a shadowed paragraph and `bounding-box`, `slice` and `clone` behave as for a plain one. Shadows paint in the plain shadow color, never in the gradient.
-- A `url()` image as `fill-image` or `stroke-image` takes the same path as a gradient: blinkless loads it through the resolver `background-image` uses (a page registers it with `Page.SetImage`), puts the encoded image on the text op with the rectangle of its `fill-break` group, and both painters stretch it to that rectangle under the glyph mask. `fill-size`, `fill-position`, `fill-repeat` and `fill-origin` (and the `stroke-` twins) size, place and tile the image or gradient inside that rectangle: blinkless composes the tiles into the PNG it hands over (one pixel per CSS px, over the flat color of the run so a glyph the tiles do not reach keeps its color), so neither painter does any tiling of its own. Every origin keyword means the rectangle, except `stroke-box`, which grows it by half the text stroke width. `fill-size` is `auto` (the natural size of a `url()` image, the whole rectangle for a gradient), lengths or percentages, `cover` or `contain`; only the first layer of a list paints, and a run that sets none of size, position and repeat keeps the stretched image. `examples/blinkless-all/html_text_fill_demo.go` has a cell for each (`TestHTMLTextFillTileRepeat`, `TestHTMLTextFillNoRepeatPosition`, `TestHTMLTextFillCoverContain`). A plain color as `fill-image` or `stroke-image` is not an image: it recolors the run like `fill-color`, under the same "closer `color` wins" rule. A `url()` that does not load paints its fallback color (`url(x) #rrggbb`) or the run color.
-- Colors on text take the syntaxes the engine reads for any color, space-separated `rgb(0 255 0 / 50%)` and `hsl(120 100% 50%)` included (blinkless `css.ParseColor` reads them for every color property). The alpha of `fill-color` and of a color `fill-image` (`rgba()`, `hsla()`, `#rrggbbaa`, `transparent`) is the op's `Alpha`, which both painters already fold into the glyph opacity through `Opacity()`, so the page behind shows through (`TestHTMLTextFillAlphaOverBackdrop` reads the pixels over a green box). A color under a gradient or image is only its fallback and does not fade the picture. The alpha of `stroke-color` and a color `stroke-image` reaches the display list as `Op.TextStrokeAlpha()`, and both painters apply it to the outline, not the fill's alpha. The outline is many shifted copies of the run, so a translucent one is drawn opaque on a scratch layer and laid down once at that alpha (in `skialess/ebiten/replay` and `skialess/bitmap`; `TestHTMLTextStrokeAlphaReachesTheDisplay` in `examples/blinkless-all` and the GPU stroke tests in `skialess` check the pixels). `color: rgba()` on ordinary text still drops its alpha, as before.
+- A `url()` image as `fill-image` or `stroke-image` takes the same path as a gradient: blinkless loads it through the resolver `background-image` uses (a page registers it with `Page.SetImage`), puts the encoded image on the text op with the rectangle of its `fill-break` group, and both painters stretch it to that rectangle under the glyph mask. `fill-size`, `fill-position`, `fill-repeat` and `fill-origin` (and the `stroke-` twins) size, place and tile the image or gradient inside that rectangle: blinkless composes the tiles into the PNG it hands over (one pixel per CSS px, over the flat color of the run so a glyph the tiles do not reach keeps its color), so neither painter does any tiling of its own. Every origin keyword means the rectangle, except `stroke-box`, which grows it by half the text stroke width. `fill-size` is `auto` (the natural size of a `url()` image, the whole rectangle for a gradient), lengths or percentages, `cover` or `contain`; only the first layer of a list paints, and a run that sets none of size, position and repeat keeps the stretched image. `ownframe-examples/blinkless-all/html_text_fill_demo.go` has a cell for each (`TestHTMLTextFillTileRepeat`, `TestHTMLTextFillNoRepeatPosition`, `TestHTMLTextFillCoverContain`). A plain color as `fill-image` or `stroke-image` is not an image: it recolors the run like `fill-color`, under the same "closer `color` wins" rule. A `url()` that does not load paints its fallback color (`url(x) #rrggbb`) or the run color.
+- Colors on text take the syntaxes the engine reads for any color, space-separated `rgb(0 255 0 / 50%)` and `hsl(120 100% 50%)` included (blinkless `css.ParseColor` reads them for every color property). The alpha of `fill-color` and of a color `fill-image` (`rgba()`, `hsla()`, `#rrggbbaa`, `transparent`) is the op's `Alpha`, which both painters already fold into the glyph opacity through `Opacity()`, so the page behind shows through (`TestHTMLTextFillAlphaOverBackdrop` reads the pixels over a green box). A color under a gradient or image is only its fallback and does not fade the picture. The alpha of `stroke-color` and a color `stroke-image` reaches the display list as `Op.TextStrokeAlpha()`, and both painters apply it to the outline, not the fill's alpha. The outline is many shifted copies of the run, so a translucent one is drawn opaque on a scratch layer and laid down once at that alpha (in `skialess/ebiten/replay` and `skialess/bitmap`; `TestHTMLTextStrokeAlphaReachesTheDisplay` in `ownframe-examples/blinkless-all` and the GPU stroke tests in `skialess` check the pixels). `color: rgba()` on ordinary text still drops its alpha, as before.
 
-Pictures that check this: `examples/blinkless-all/html_text_fill_test.go` (software painter on the whole demo), plus the replay GPU tests, benchmarks, and bitmap tests in `skialess` (`skialess/ebiten/replay` and `skialess/bitmap`).
+Pictures that check this: `ownframe-examples/blinkless-all/html_text_fill_test.go` (software painter on the whole demo), plus the replay GPU tests, benchmarks, and bitmap tests in `skialess` (`skialess/ebiten/replay` and `skialess/bitmap`).
 
 ## CSS masks
 
@@ -127,10 +127,10 @@ alpha channel.
 
 Values outside this first pass, including `content-box`, `padding-box`,
 `cover`, `contain`, `space`, and `round`, return a paint error. The
-[CSS masking example](../examples/css-masking) shows the ten standard
+[CSS masking example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/css-masking) shows the ten standard
 properties and checks the output pixels.
 
-Detail is in [../examples/css-masking/README.md](../examples/css-masking/README.md).
+Detail is in [../css-masking/README.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-masking/README.md).
 
 ## Theming
 
@@ -170,12 +170,12 @@ paint restyles through the engine, and `filter`/`backdrop-filter` stay at base
 paint and are listed in `Probe().Motion().Gaps`.
 
 The [CSS motion guide](css-motion.md) has the property tables, the counters, and
-the limits. The [animations example](../examples/animations) declares all of its
-motion in CSS. The [motion-conformance example](../examples/motion-conformance)
+the limits. The [animations example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/animations) declares all of its
+motion in CSS. The [motion-conformance example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/motion-conformance)
 has one sampled card per animation class and its three colour, opacity, and
-transform transition cards. The [CSS property catalog example](../examples/css-preview) keeps a
+transform transition cards. The [CSS property catalog example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/css-preview) keeps a
 manual Start button for each of its 43 motion properties. Its
-[profiling notes](../examples/css-preview/PROFILING.md) cover running the
+[profiling notes](https://github.com/chinmay-sawant/ownframe-examples/blob/master/css-preview/PROFILING.md) cover running the
 example and measuring a click.
 
 ## Hot reload
@@ -283,7 +283,7 @@ where its callback returns true, and `Draggable` reserves a region for moving
 the window. The zero value opens the same window as `Run`; placement,
 decorations, and passthrough do not apply to a browser canvas or a phone
 view.
-`examples/desktop-cat` uses the transparent, click-through settings. Detail
+`ownframe-examples/desktop-cat` uses the transparent, click-through settings. Detail
 is in [window.md](window.md).
 
 ## DevTools
@@ -320,23 +320,23 @@ Detail is in [devtools.md](devtools.md) and [ui-rendering-and-debugging.md](ui-r
 ## Performance
 
 The perf checklist lives in [performance.md](performance.md), with per release numbers in [performance-baseline.md](performance-baseline.md). The Frame tab carries PERFORMANCE, PIPELINE DETAIL, PACING, and MEMORY counters for frame stages, repaint work, idle pacing, and memory. `GET /debug/state` serves the page pipeline and runtime memory in web mode when the endpoint is
-enabled (`ServeOptions{InsecureAllowDebugState: true}`) and the build uses `-tags ownframe_debug`; it has no native frame ring. Sampling stays off while DevTools is closed unless `Config.Perf`, `ownframe.WithPerf(true)`, `WindowOptions.Perf`, or `Page.Window().SetPerf(true)` opts in. Opening DevTools automatically enables page timing, frame sampling, and runtime memory sampling. `ServeOptions{InsecureAllowPprof: true}` is separate: it adds `GET /debug/pprof/*` and the server runtime memory, not page timing. The three benchmark apps sit in `examples/perf-benchmarks`; `scripts/perf-idle.sh` prints a manual idle checklist, `scripts/perf-longrun.sh` samples a running debug endpoint, `scripts/perf-baseline.sh` records the baseline, and `make soak-check` runs the automated soak pass.
+enabled (`ServeOptions{InsecureAllowDebugState: true}`) and the build uses `-tags ownframe_debug`; it has no native frame ring. Sampling stays off while DevTools is closed unless `Config.Perf`, `ownframe.WithPerf(true)`, `WindowOptions.Perf`, or `Page.Window().SetPerf(true)` opts in. Opening DevTools automatically enables page timing, frame sampling, and runtime memory sampling. `ServeOptions{InsecureAllowPprof: true}` is separate: it adds `GET /debug/pprof/*` and the server runtime memory, not page timing. The three benchmark apps sit in `ownframe-examples/perf-benchmarks`; `scripts/perf-idle.sh` prints a manual idle checklist, `scripts/perf-longrun.sh` samples a running debug endpoint, `scripts/perf-baseline.sh` records the baseline, and `make soak-check` runs the automated soak pass.
 
 ## Still absent
 
 These Electron pieces are not in this branch. The scan that listed them is [../plans/v0.0.1/compare.md](../plans/v0.0.1/compare.md).
 
 - Chromium, V8, preload, `contextBridge`, and Node.
-- Cross-process IPC, native menus, tray, and more than one window. The library ships no notification API; `examples/desktop-cat` draws its own message bubble, takes agent messages over a local HTTP endpoint, and reads Chrome's media session on Windows. File dialogs exist on desktop `Run` and `RunWithOptions` only; wasm, mobile, and `-web` keep the typed name.
+- Cross-process IPC, native menus, tray, and more than one window. The library ships no notification API; `ownframe-examples/desktop-cat` draws its own message bubble, takes agent messages over a local HTTP endpoint, and reads Chrome's media session on Windows. File dialogs exist on desktop `Run` and `RunWithOptions` only; wasm, mobile, and `-web` keep the typed name.
 - Session, cookies, cache, and web storage.
 - An ownframe auto-updater, installer, and uploaded crash dump. Applications
   or their distribution channels own update checks and installation
   ([packaging.md](packaging.md#auto-update)).
-- Video, document canvas, WebGL, and a context menu were the v0.0.1 absences. The context menu shipped in v0.0.2 ([interaction.md](interaction.md)); video, document canvas, and WebGL are still out. There is no library audio API or `<audio>` element; the examples play audio through `examples/music`. `Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context. In `-web` that sound comes out of this machine, not the browser tab. `Page.SetAudio` is a separate `-web` preview hook: it stores one clip for `GET /audio` and plays nothing in a native window ([window.md](window.md#audio)). The blinkless-all example's "Audio player" tab plays a bundled clip through `examples/music`, and its "Video player" tab plays a bundled MPEG-1 clip decoded in the example; both are example-side, with no `<video>` or `<audio>` element.
+- Video, document canvas, WebGL, and a context menu were the v0.0.1 absences. The context menu shipped in v0.0.2 ([interaction.md](interaction.md)); video, document canvas, and WebGL are still out. There is no library audio API or `<audio>` element; the examples play audio through `ownframe-examples/music`. `Run`, `BindMobile`, and `Serve` create a 48 kHz Ebiten audio context. In `-web` that sound comes out of this machine, not the browser tab. `Page.SetAudio` is a separate `-web` preview hook: it stores one clip for `GET /audio` and plays nothing in a native window ([window.md](window.md#audio)). The blinkless-all example's "Audio player" tab plays a bundled clip through `ownframe-examples/music`, and its "Video player" tab plays a bundled MPEG-1 clip decoded in the example; both are example-side, with no `<video>` or `<audio>` element.
 - macOS VoiceOver (`NSAccessibility`) remains unshipped. Windows has a preview UI Automation provider
   ([accessibility-native.md](accessibility-native.md#windows-ui-automation)),
   Android ships a preview TalkBack bridge (`androidaccess`, `internal/a11ybridge`,
-  and `AccessibilityBridge` in `examples/android-host`), and Linux serves the Go
+  and `AccessibilityBridge` in `ownframe-examples/android-host`), and Linux serves the Go
   tree over a live AT-SPI bridge so Accerciser and Orca can inspect the window
   ([accessibility.md](accessibility.md), [atspi.md](atspi.md)). Native
   spellcheck and OS-global shortcuts are also out. The deep-link test helper

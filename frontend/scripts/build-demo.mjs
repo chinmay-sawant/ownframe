@@ -3,12 +3,21 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { examplesDir } from './examples-dir.mjs';
 import { gzipSync } from 'node:zlib';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const version = readFileSync(join(root, 'go.work'), 'utf8').match(/^go (\S+)/m)?.[1];
-if (!version) throw new Error('Could not locate the Go version in go.work');
-const env = { ...process.env, GOOS: 'js', GOARCH: 'wasm', GOTOOLCHAIN: `go${version}` };
+const version = readFileSync(join(root, 'go.mod'), 'utf8').match(/^go (\S+)/m)?.[1];
+if (!version) throw new Error('Could not locate the Go version in go.mod');
+// The demos live in the ownframe-examples repository. Build them against this
+// checkout of the library, not the tag the examples go.mod pins, through a
+// throwaway workspace.
+const examples = examplesDir();
+const workspace = mkdtempSync(join(tmpdir(), 'ownframe-work-'));
+const goWork = join(workspace, 'go.work');
+writeFileSync(goWork, `go ${version}\n\nuse (\n\t${root}\n\t${examples}\n)\n`);
+process.on('exit', () => rmSync(workspace, { recursive: true, force: true }));
+const env = { ...process.env, GOOS: 'js', GOARCH: 'wasm', GOTOOLCHAIN: `go${version}`, GOWORK: goWork };
 const goroot = execFileSync('go', ['env', 'GOROOT'], { cwd: root, env, encoding: 'utf8' }).trim();
 const runtime = ['lib/wasm/wasm_exec.js', 'misc/wasm/wasm_exec.js']
   .map((path) => join(goroot, path)).find(existsSync);
@@ -32,7 +41,7 @@ for (const [example, folder, binary] of [
   try {
     execFileSync('go', ['build', '-p', '1', '-trimpath', '-buildvcs=false',
       ...(compressed ? ['-ldflags=-s -w'] : []),
-      '-o', built, `./examples/${example}`], { cwd: root, env, stdio: 'inherit' });
+      '-o', built, `./${example}`], { cwd: examples, env, stdio: 'inherit' });
     if (compressed) {
       writeFileSync(join(output, `${binary}.gz`), gzipSync(readFileSync(built), { level: 9 }));
       // Remove the raw copy left by earlier versions of this builder.

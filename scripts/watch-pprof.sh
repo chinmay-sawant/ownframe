@@ -2,7 +2,7 @@
 # Watches a debug-enabled ownframe window for 30s: captures heap profiles
 # before/after, a 30s CPU profile, and one /debug/state snapshot per second
 # as JSON lines. Run the app with -tags ownframe_debug and -debug-addr first,
-# e.g. go run -tags ownframe_debug ./examples/builder/inventory -dev -perf -debug-addr 127.0.0.1:8129
+# e.g. go run -tags ownframe_debug ./builder/inventory (from ownframe-examples) -dev -perf -debug-addr 127.0.0.1:8129
 #
 # Usage: scripts/watch-pprof.sh [base-url] [output-dir]
 #   defaults: http://127.0.0.1:8129  /tmp/opencode

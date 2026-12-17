@@ -41,7 +41,6 @@ calls = Path(sys.argv[1]).read_text().splitlines()
 expected = [
     'go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0',
     'lint run ./...',
-    'lint run ./examples/...',
 ]
 if calls != expected:
     raise SystemExit(f"unexpected linter calls: {calls!r}")

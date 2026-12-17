@@ -94,7 +94,7 @@ generation advances the frame and pushes id-anchored patches, and only a
 tick that stages data without damage falls through to `Redraw`.
 
 A rotation can retarget operations in the tick instead of calling `Redraw`.
-The [departure board](../examples/departure-board) does: when the feed is due,
+The [departure board](https://github.com/chinmay-sawant/ownframe-examples/tree/master/departure-board) does: when the feed is due,
 the tick takes the next rows, updates each cell's target glyph by id, and
 starts the row bands with the same math the rebind uses after a redraw.
 Nothing is laid out. The same call stores the new rows with `SetData`, so the
@@ -110,7 +110,7 @@ the dump.
 A CSS declaration animates by itself. Every commit binds the element's
 `@keyframes` records to its retained operations, and the window tick samples
 them before the application callback, so `Page.SetTick` is not required and the
-[animations example](../examples/animations) registers none. The driver asks for
+[animations example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/animations) registers none. The driver asks for
 a frame while a player is active, writes only the fields its properties own, and
 reports damage for the boxes it changed. [css-motion.md](css-motion.md) has the
 property coverage, the counters, and the limits.
@@ -135,7 +135,7 @@ switch is page-wide, not per element.
 Changing an operation is cheap and can run every frame. A `Redraw` is not: the
 engine lays the page out again, and parses and cascades when the executed
 source changed. Redraw cost depends on the template and engine version. The
-[Spotify measurement report](../examples/spotify-player/PERFORMANCE.md)
+[Spotify measurement report](https://github.com/chinmay-sawant/ownframe-examples/blob/master/spotify-player/PERFORMANCE.md)
 records a specific comparison after SVG artwork was replaced with PNGs.
 Remeasure with the current benchmark before choosing an animation path.
 
@@ -157,12 +157,12 @@ Remeasure with the current benchmark before choosing an animation path.
   [CSS motion](css-motion.md) covers the automatic driver and the
   manual preview packages.
 
-The [Spotify player](../examples/spotify-player) example uses the tick for a
+The [Spotify player](https://github.com/chinmay-sawant/ownframe-examples/tree/master/spotify-player) example uses the tick for a
 moving seek bar and a running clock; its equalizer and hover motion are CSS
-declarations. It plays locally through [examples/music](../examples/music). The
-[dino](../examples/dino) and [flappy-bird](../examples/flappy-bird) examples
+declarations. It plays locally through [ownframe-examples/music](https://github.com/chinmay-sawant/ownframe-examples/tree/master/music). The
+[dino](https://github.com/chinmay-sawant/ownframe-examples/tree/master/dino) and [flappy-bird](https://github.com/chinmay-sawant/ownframe-examples/tree/master/flappy-bird) examples
 step their games and paint the scene from the tick. The
-[departure board](../examples/departure-board) example rotates its feed by
+[departure board](https://github.com/chinmay-sawant/ownframe-examples/tree/master/departure-board) example rotates its feed by
 retargeting operations in the tick, opts into `page.Probe().UseFrameDirty` with one row band
 per cascade frame and meters its refresh bar at 10 Hz.
 

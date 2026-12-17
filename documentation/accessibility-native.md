@@ -5,7 +5,7 @@ snapshot, an experimental Linux AT-SPI bridge (`internal/atspi`), a preview
 Windows UI Automation provider (`internal/uia` on `amd64` and `arm64`), and an
 Android TalkBack bridge (`androidaccess`, `internal/a11ybridge`,
 `internal/window/a11y_android.go`, and `dev.ownframe.android.AccessibilityBridge`
-in `examples/android-host`). On Linux, the window registers a live AT-SPI
+in `ownframe-examples/android-host`). On Linux, the window registers a live AT-SPI
 application, so Accerciser and Orca can inspect it. On Windows (`amd64` and
 `arm64`), the window answers UI Automation (see
 [Windows UI Automation](#windows-ui-automation)); NVDA and Narrator announce its
@@ -92,7 +92,7 @@ The platform APIs need different host code:
   (`internal/uia`).
 - Android publishes the snapshot through `androidaccess` (`internal/a11ybridge`)
   and serves a virtual tree from `dev.ownframe.android.AccessibilityBridge`
-  (`examples/android-host`).
+  (`ownframe-examples/android-host`).
 - macOS needs NSAccessibility elements associated with the native window or
   view.
 
@@ -183,7 +183,7 @@ Known limits:
   close, ours then keeps forwarding instead of unhooking.
 
 Validation recorded for this provider (Windows 11 under WSL interop, a
-cross-built `examples/accessibility`, probed with .NET `System.Windows.Automation`
+cross-built `ownframe-examples/accessibility`, probed with .NET `System.Windows.Automation`
 from PowerShell):
 
 - The raw tree matched the page: control types, names, automation IDs, enabled
@@ -197,7 +197,7 @@ from PowerShell):
   received the name-changed and focus-changed events of a standalone Win32
   window hosting the provider (`live_events_windows_test.go`). Before them it
   received none, although every raise call returned `S_OK`.
-- NVDA 2026.3 (debug log) on `examples/accessibility` announced the focused
+- NVDA 2026.3 (debug log) on `ownframe-examples/accessibility` announced the focused
   controls as the focus moved with Tab: "Display name, edit, Ada", "Private
   value, edit, protected" (the password text is not exposed), "Receive updates,
   check box, checked", and "Email, radio button, checked".
@@ -205,7 +205,7 @@ from PowerShell):
   NVDA's log.
 - Hit testing: `AutomationElement.FromPoint` at the center of every control
   rectangle UIA reported returned that control or one of its descendants for 44
-  of 44 elements on `examples/accessibility`, with no mismatches. At the center
+  of 44 elements on `ownframe-examples/accessibility`, with no mismatches. At the center
   of the checkbox and the radio button it returns the checkbox and the radio
   button, where it used to return the window.
 - DPI: on the 150 percent monitor (window DPI 144) the checkbox rectangle is
@@ -214,7 +214,7 @@ from PowerShell):
   checked box and of the selected radio button (229 and 195 pixels at 150
   percent, 116 and 94 at 100 percent). A rectangle of the same size shifted 150
   pixels to the right contains none, so the check can fail.
-- Narrator on Windows 11 read the controls of `examples/accessibility` as focus
+- Narrator on Windows 11 read the controls of `ownframe-examples/accessibility` as focus
   moved with Tab, confirmed by ear.
 - JAWS has not been tried. It reads the same UI Automation and MSAA views as
   NVDA and Narrator, so no JAWS-specific code exists, but its behavior has not
@@ -236,7 +236,7 @@ Windows layer with `GOOS=windows go vet ./internal/uia ./internal/window`.
 Run the accessibility demo to inspect the page tree and exercise its actions:
 
 ```sh
-go run ./examples/accessibility
+go run ./accessibility
 ```
 
 Run the page, mapping, and demo tests:

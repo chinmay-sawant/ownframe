@@ -1,13 +1,13 @@
 # CSS Property Profiling & Dump Guide
 
-This guide explains how to benchmark all 688 CSS properties in `examples/blinkless-all` individually and in combination, generate structured performance dumps, compare runs with `scripts/cmd/benchscore`, and attribute slow paths to `blinkless` or `ownframe` functions.
+This guide explains how to benchmark all 688 CSS properties in `ownframe-examples/blinkless-all` individually and in combination, generate structured performance dumps, compare runs with `scripts/cmd/benchscore`, and attribute slow paths to `blinkless` or `ownframe` functions.
 
 ## Quick start
 
 Run the full property and combination matrix with `pprof`:
 
 ```sh
-sh scripts/perf-props-dump.sh
+sh ownframe-examples/scripts/perf-props-dump.sh
 ```
 
 By default, output lands in `temp/perf-dumps/props-<YYYYMMDD-HHMMSS>/` (untracked scratch space under `temp/`).
@@ -15,7 +15,7 @@ By default, output lands in `temp/perf-dumps/props-<YYYYMMDD-HHMMSS>/` (untracke
 For a targeted subset (for example, while optimizing filters, shadows, and masks):
 
 ```sh
-sh scripts/perf-props-dump.sh --filter '^(filter|backdrop-filter|box-shadow|text-shadow|mask|clip-path)' --iters 7 --top-pairs 8 --fuzz 0 --pprof-top 6
+sh ownframe-examples/scripts/perf-props-dump.sh --filter '^(filter|backdrop-filter|box-shadow|text-shadow|mask|clip-path)' --iters 7 --top-pairs 8 --fuzz 0 --pprof-top 6
 ```
 
 ## Compare two revisions
@@ -26,10 +26,10 @@ Generate the baseline in the baseline checkout. Generate the candidate in the ca
 
 ```sh
 # Baseline checkout
-GOMAXPROCS=1 sh scripts/perf-props-dump.sh --out /tmp/ownframe-props-before
+GOMAXPROCS=1 sh ownframe-examples/scripts/perf-props-dump.sh --out /tmp/ownframe-props-before
 
 # Candidate checkout
-GOMAXPROCS=1 sh scripts/perf-props-dump.sh --out /tmp/ownframe-props-after \
+GOMAXPROCS=1 sh ownframe-examples/scripts/perf-props-dump.sh --out /tmp/ownframe-props-after \
   --reference /tmp/ownframe-props-before
 
 make bench-gate BENCH_REF=/tmp/ownframe-props-before/props-bench.txt \
@@ -53,7 +53,7 @@ $env:OWNFRAME_PROP_ITERS = "5"
 $env:OWNFRAME_PROP_TOP_PAIRS = "10"
 $env:OWNFRAME_PROP_FUZZ = "25"
 $env:OWNFRAME_PROP_PPROF_TOP = "9"
-go test -v -count=1 -timeout=20m ./examples/blinkless-all -run '^TestPropPerfDump$'
+go test -v -count=1 -timeout=20m ./blinkless-all -run '^TestPropPerfDump$'
 ```
 
 Then compare the WSL2 and Windows benchmark dumps (or before/after runs on either OS) with:
@@ -64,7 +64,7 @@ make bench-gate BENCH_REF=temp/perf-dumps/props-wsl2/props-bench.txt BENCH_CAND=
 
 ## Flags and environment variables
 
-| Flag (`scripts/perf-props-dump.sh`) | Environment variable | Default | Purpose |
+| Flag (`ownframe-examples/scripts/perf-props-dump.sh`) | Environment variable | Default | Purpose |
 |---|---|---:|---|
 | `--out DIR` | `OWNFRAME_PROP_DUMP_DIR` | `temp/perf-dumps/props-<ts>` | Output directory. The test skips when the environment variable is unset. |
 | `--reference DIR` | `OWNFRAME_PROP_REFERENCE_DIR` | *(unset)* | Version 3 dump with a matching `manifest.json` that supplies the combination selection and refinement choices |
@@ -78,7 +78,7 @@ make bench-gate BENCH_REF=temp/perf-dumps/props-wsl2/props-bench.txt BENCH_CAND=
 
 ## Measurement method
 
-The property sweep in `examples/blinkless-all` takes one sample per workload. Refinement selects rows across phase rankings, then takes repeated samples. Scale and raster refinement use half the requested iterations, rounded down to at least one.
+The property sweep in `ownframe-examples/blinkless-all` takes one sample per workload. Refinement selects rows across phase rankings, then takes repeated samples. Scale and raster refinement use half the requested iterations, rounded down to at least one.
 
 1. **Paired controls.** Cold build, hover, resize, 64-node build, and PNG timing each use the same fixture with and without the property. The timer alternates which workload runs first. Combination measurements use shared controls.
 2. **Timing and allocations.** Each timed loop disables garbage collection. Refined pairs share an explicit garbage collection boundary before timing. The harness samples allocations separately. Use the full sweep to find candidates and repeat the relevant cases before attributing small timing changes.
@@ -131,7 +131,7 @@ The `bottleneck_layer` tag is a starting point for profiling. Verify the attribu
 
 Recommended loop:
 
-1. Capture a baseline dump with `sh scripts/perf-props-dump.sh --out temp/perf-dumps/props-base`.
+1. Capture a baseline dump with `sh ownframe-examples/scripts/perf-props-dump.sh --out temp/perf-dumps/props-base`.
 2. Open `summary.md`, pick one root cause shared by several top offenders, and inspect the attached `pprof` frames (or open `go tool pprof -http=:0 temp/perf-dumps/props-base/profiles/<name>.cpu.pprof`).
 3. Land the fix in `ownframe` or `blinkless` with a focused regression test.
 4. Capture the candidate with `--reference temp/perf-dumps/props-base --out temp/perf-dumps/props-after`. Compare the results with `make bench-gate`.

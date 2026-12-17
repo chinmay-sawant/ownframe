@@ -91,4 +91,4 @@ Redraw pushes. `SetData` stores the data. The next `Redraw` reads every bound fi
 - Binding follows the most recent `SetData`. The next `Redraw` reads the struct that call stored.
 - A disabled control cannot be edited, so it never writes through.
 
-The worked examples are [examples/bind](../examples/bind) (text, checkbox, radio, and select controls with `Change`), [examples/input-lab](../examples/input-lab) (`BeforeEdit`, `Change`, and clipboard/editing demos), and [examples/login](../examples/login) (`BeforeEdit` snapshots fields for undo).
+The worked examples are [ownframe-examples/bind](https://github.com/chinmay-sawant/ownframe-examples/tree/master/bind) (text, checkbox, radio, and select controls with `Change`), [ownframe-examples/input-lab](https://github.com/chinmay-sawant/ownframe-examples/tree/master/input-lab) (`BeforeEdit`, `Change`, and clipboard/editing demos), and [ownframe-examples/login](https://github.com/chinmay-sawant/ownframe-examples/tree/master/login) (`BeforeEdit` snapshots fields for undo).

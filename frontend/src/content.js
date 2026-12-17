@@ -6,8 +6,8 @@ const sources = import.meta.glob('../../documentation/*.md', {
   query: '?raw', import: 'default', eager: true,
 });
 const extras = import.meta.glob([
-  '../../examples/readme.md', '../../examples/desktop-cat/readme.md',
-  '../../examples/telegram/android/README.md',
+  '@examples/readme.md', '@examples/desktop-cat/readme.md',
+  '@examples/telegram/android/README.md',
 ], { query: '?raw', import: 'default', eager: true });
 
 const labels = {
@@ -71,11 +71,12 @@ function splitCodegenDocuments(entry) {
 }
 
 const markdownDocuments = Object.entries({ ...sources, ...extras }).map(([path, text]) => {
+  // Example docs keep their old slugs (examples-readme, examples-desktop-cat-readme).
   const slug = path.startsWith('../../documentation/')
     ? path.split('/').pop().replace('.md', '').toLowerCase()
-    : path.replace('../../', '').replace(/\.md$/, '').replaceAll('/', '-').toLowerCase();
+    : path.replace('@examples/', 'examples/').replace(/\.md$/, '').replaceAll('/', '-').toLowerCase();
   return {
-    path: path.replace('../../', ''),
+    path: path.replace('../../', '').replace('@examples/', 'examples/'),
     slug,
     title: text.match(/^# (.+)/m)?.[1] ?? path,
     text: displayTextForDocument(slug, text),

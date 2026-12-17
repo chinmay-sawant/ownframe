@@ -120,7 +120,7 @@ resize or a locked fitted view scales the complete fallback picture. The
 application-specific `SetViewportPinZ` counter-scroll policy requires the replay
 path. A preview Android TalkBack accessibility bridge (`androidaccess`,
 `internal/a11ybridge`, `internal/window/a11y_android.go`, and `AccessibilityBridge`
-in `examples/android-host`) exposes virtual nodes to TalkBack; durable storage
+in `ownframe-examples/android-host`) exposes virtual nodes to TalkBack; durable storage
 remains outside this runtime. The page-level semantic tree is available to Go hosts. Read
 [accessibility.md](accessibility.md) for its API and limits. Desktop IME is
 implemented in the window package and tracked in the
@@ -128,7 +128,7 @@ implemented in the window package and tracked in the
 
 The [validation record](../plans/v0.0.2/android-runtime-validation.md) lists
 actual checks and profiling results. The [Android build guide](android-build.md)
-has commands, and the [Telegram setup guide](../examples/telegram/android/README.md)
+has commands, and the [Telegram setup guide](https://github.com/chinmay-sawant/ownframe-examples/blob/master/telegram/android/README.md)
 has SDK and NDK installation steps.
 
 The [Android app creation guide](android-app-creation.md) shows how to bind a

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ExampleCode from './ExampleCode';
 import { builderFiles, codegenFiles, helloBuilderFiles, helloFiles, starterFiles } from './starter';
-import { repository } from './project';
+import { repository, examplesRepository, codeViewerRepository } from './project';
 import gopher from '../../assets/brand/gopher.webp';
 import telegramPreview from '../../assets/screenshots/android/telegram/telegram-thread.webp';
 import telegramPreviewDark from '../../assets/screenshots/android/telegram/telegram-thread-dark.webp';
@@ -14,7 +14,7 @@ const showcases = [
     description: 'Browse a workspace, inspect commit history, and compare word-level diffs in a native Go window.',
     image: `${import.meta.env.BASE_URL}demos/code-view.png`,
     alt: 'Code Review application showing git commit graph, file tree, and syntax-highlighted editor.',
-    href: `${repository}/tree/master/examples/code-view`,
+    href: codeViewerRepository,
     link: 'View the Go example',
   },
   {
@@ -37,7 +37,7 @@ const showcases = [
     description: 'Play bundled audio, browse your library, and watch CSS animations respond to playback.',
     image: `${import.meta.env.BASE_URL}demos/spotify-still.webp`,
     alt: 'Spotify Player desktop demo with a sidebar and music library.',
-    href: `${repository}/tree/master/examples/spotify-player`,
+    href: `${examplesRepository}/tree/master/spotify-player`,
     link: 'View the Go example',
     liveHref: `${import.meta.env.BASE_URL}demos/spotify-player/index.html`,
     liveLink: 'Try the live demo (includes bundled audio)',
@@ -65,8 +65,8 @@ function exampleFiles(pattern, starter) {
 }
 
 function exampleCommand(pattern, starter) {
-  if (pattern === 'codegen') return 'go run ./examples/codegen';
-  if (pattern === 'builder' && starter === 'hello') return 'go run ./examples/frontend/hello-builder';
+  if (pattern === 'codegen') return 'go run ./codegen';
+  if (pattern === 'builder' && starter === 'hello') return 'go run ./frontend/hello-builder';
   return 'go run .';
 }
 
@@ -213,7 +213,7 @@ export default function Home() {
       </div>
       <div className="h-demo-grid">
         <div className="h-source">
-          <ExampleCode key={`${starter}-${pattern}`} files={exampleFiles(pattern, starter)} initialFile={0} path={pattern === 'codegen' ? 'examples/codegen/' : ''} />
+          <ExampleCode key={`${starter}-${pattern}`} files={exampleFiles(pattern, starter)} initialFile={0} path={pattern === 'codegen' ? 'ownframe-examples/codegen/' : ''} />
         </div>
         <div className="h-preview">
           <div className="h-preview-bar">

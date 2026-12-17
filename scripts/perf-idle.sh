@@ -4,7 +4,8 @@
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
-example=examples/perf-benchmarks/normal
+# Examples live in the ownframe-examples repository.
+example=${OWNFRAME_EXAMPLES_DIR:-$root/../ownframe-examples}/perf-benchmarks/normal
 web=0
 seconds=60
 url=http://127.0.0.1:8128/debug/state
@@ -34,7 +35,7 @@ printf 'Manual desktop checklist. This command does not launch or measure a proc
 '
 printf 'Build the named app once and run that binary, so the PID belongs to the window:
 '
-printf '  go build -o temp/idle-window ./%s
+printf '  (cd %s && go build -o "$OLDPWD/temp/idle-window" .)
 ' "$example"
 printf '  temp/idle-window &
   window_pid=$!

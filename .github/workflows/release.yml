@@ -7,7 +7,6 @@ on:
       - "validation/release-candidate"
     tags:
       - "v*"
-      - "examples/v*"
 
 # GEN-9: least privilege; tagging a release must not grant write beyond
 # what the release job needs. Never switch this to pull_request_target.
@@ -24,40 +23,27 @@ jobs:
   gates:
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] -- use the widely supported local reusable-workflow syntax
 
-  examples-boundary:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version: "1.26.12"
-          cache: false
-      - name: Install native compile dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev
-      - name: Validate examples release boundary
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          case "$RELEASE_TAG" in
-            examples/*) cd scripts && GOWORK=off go run ./cmd/module-check -root .. -examples-tag "$RELEASE_TAG" ;;
-          esac
-
   # GEN-12/GEN-13: every tag ships an SBOM with a SLSA attestation and a
   # keyless cosign signature, so downstream users can verify what is in
   # the release and that CI built it. See documentation/supply-chain.md.
   supply-chain:
-    needs: [gates, examples-boundary]
+    needs: [gates]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
       attestations: write
+    env:
+      OWNFRAME_EXAMPLES_DIR: ${{ github.workspace }}/ownframe-examples
     steps:
       # Pinned by full SHA (GEN-9); comments name the source tag.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: chinmay-sawant/ownframe-examples
+          path: ownframe-examples
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
@@ -66,9 +52,9 @@ jobs:
       - name: Populate module caches for offline packaging
         run: |
           go mod download
-          cd examples && go mod download
+          (cd ownframe-examples && go mod download)
       - run: go mod verify
-      - run: cd examples && go mod verify
+      - run: cd ownframe-examples && go mod verify
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
       - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
@@ -135,8 +121,7 @@ jobs:
             sbom.spdx.json.pem
             dist/
 
-  # Publish library tags only. examples/v* still runs gates and
-  # supply-chain, and this job does not publish those tags.
+  # Publish library tags only.
   publish:
     needs: supply-chain
     if: startsWith(github.ref, 'refs/tags/v')

@@ -18,7 +18,7 @@ make graphics-check
 
 `make plans-check` checks the distinct states and evidence fields in [the current ledger](../plans/README.md). Its rejection tests cover ambiguous states, duplicate identifiers, missing evidence, and disabled Python assertions. The checks use explicit validation, so `PYTHONOPTIMIZE=1` cannot bypass them. It cannot establish whether prose evidence is true; reviewers must inspect the referenced result. Superseded production-readiness checklists are not proof of completion.
 
-`make examples-check` requires every example root to have a maintenance classification in [maintenance.json](../examples/maintenance.json). The maintained teaching set is `bind`, `desktop-cat`, `frontend`, `forms`, `list`, `login`, and `telegram`. Other examples remain in the compatibility suite. Classification is a scope decision, not a claim that Android or desktop behavior was validated on every platform.
+`make examples-check` requires every example root to have a maintenance classification in [maintenance.json](https://github.com/chinmay-sawant/ownframe-examples/blob/master/maintenance.json). The maintained teaching set is `bind`, `desktop-cat`, `frontend`, `forms`, `list`, `login`, and `telegram`. Other examples remain in the compatibility suite. Classification is a scope decision, not a claim that Android or desktop behavior was validated on every platform.
 
 `make lint` prints one result per gate and includes complete diagnostics for any failed gate. Use `make lint VERBOSE=1` to see successful tool output, including each excluded third-party illustration. Every gate still runs after a failure. `make tools-check` tests the output runner and the Go consolidation tool. The output regression tests cover success suppression, failure diagnostics, missing tools, and verbose output.
 
@@ -43,7 +43,7 @@ make graphics-check
   while the real window loop is idle and checks that it paints the changed
   pixels before a later page deadline. The test also requires a completed
   action reply. Live D-Bus delivery is checked separately by
-  `scripts/check-atspi-actions.py`.
+  `ownframe-examples/scripts/check-atspi-actions.py`.
 - `TestWindowDevToolsIdle` compares cached dock pixels with direct rendering, requires the open dock to allow idle pacing, and checks scheduled metric refreshes without continuous drawing.
 - `TestSidebarHoverPixels` moves hover between Loglens sidebar controls, the header, and the content panel with a scrolled page and an open dock, then checks the sidebar text remains painted on the native framebuffer.
 - `TestDrawPaintsVerticalThumb` checks visible scrollbar pixels inside the running game.
@@ -76,7 +76,7 @@ There is no character cap. Keep related implementation and test scenarios togeth
 
 ## Distribution and website checks
 
-`make module-check` builds a module zip with Go's archive rules, including library fixtures and excluding nested example and tooling modules. It compiles a separate public-API consumer with `GOWORK=off` and rejects replacements in the resolved library graph. Dependencies may come from the existing module cache or the public proxy; this is not an empty-cache offline test. Before an examples tag, run `cd scripts && GOWORK=off go run ./cmd/module-check -root .. -examples-tag examples/vX.Y.Z`. It rejects local filesystem replacements and checks the examples against their published library requirement.
+`make module-check` builds a module zip with Go's archive rules, including library fixtures and excluding nested example and tooling modules. It compiles a separate public-API consumer with `GOWORK=off` and rejects replacements in the resolved library graph. Dependencies may come from the existing module cache or the public proxy; this is not an empty-cache offline test. Before an examples tag, run `cd scripts && GOWORK=off go run ./cmd/module-check -root .. -examples-tag ownframe-examples/vX.Y.Z`. It rejects local filesystem replacements and checks the examples against their published library requirement.
 
 `make site-check` runs website unit tests, rebuilds the site and rejects stale tracked output, then checks browser layouts. Refresh intentional changes with `npm --prefix frontend run build` first. CI runs this gate alongside module and graphics checks.
 
@@ -89,7 +89,7 @@ There is no character cap. Keep related implementation and test scenarios togeth
 
 ## Review regression coverage
 
-CI now shards example race tests with `scripts/test-examples-race.sh`, runs the
+CI now shards example race tests with `ownframe-examples/scripts/test-examples-race.sh`, runs the
 `ownframe_debug` web tests and a 60-second page soak, and compares repeated
 parent/candidate benchmarks on the same runner. The release workflow reuses
 these gates. Workflow definitions are not evidence that their native jobs have
@@ -107,7 +107,7 @@ helpers retain a default renderer for existing internal callers and tests.
 
 ## Testing an app by driving it (click, scroll, drag, hover)
 
-Use this when you must check that an app's screens match what they say they do: a demo app, a showcase, or any page with descriptions next to pictures. It works from a terminal with no mouse, so any agent harness can follow it. The worked example is `examples/blinkless-all`.
+Use this when you must check that an app's screens match what they say they do: a demo app, a showcase, or any page with descriptions next to pictures. It works from a terminal with no mouse, so any agent harness can follow it. The worked example is `ownframe-examples/blinkless-all`.
 
 ### Three things to compare
 
@@ -128,14 +128,14 @@ This is the cheapest way to click, hover, drag and type, and it runs under `make
 - `ownframe.New(...)` then `page.Click(ctx, x, y)`. Find the box first with `page.Probe().Display().Boxes` (fields `ID`, `X`, `Y`, `W`, `H`) and click its center.
 - `page.Probe().Display()` returns the painted display list. Assert on that, not on a readout string. `page.Probe().PNG()` returns the picture.
 - `pagetest/` has box lookup and click helpers.
-- `examples/blinkless-all/nav_scripted.go` defines `liveRig`, a manual-clock rig with `tap`, `press`, `dragTo`, `release`, `key`, `typ`, `pointAt` (hover), `idle(d)` (advance time without a window), `box`, `textOf`, and `writeFrame` (one PNG per step). `nav_live_test.go` shows each used in a test.
+- `ownframe-examples/blinkless-all/nav_scripted.go` defines `liveRig`, a manual-clock rig with `tap`, `press`, `dragTo`, `release`, `key`, `typ`, `pointAt` (hover), `idle(d)` (advance time without a window), `box`, `textOf`, and `writeFrame` (one PNG per step). `nav_live_test.go` shows each used in a test.
 - `page_paint_test.go` in the same folder shows the painted-page pattern: build the page with `NewPage`, read `Display()`, assert on box and text positions.
 
 When you fix a bug, write the test first and watch it fail without the fix. The `shape-image-threshold` test was checked by removing the one-line fix and confirming the test went red.
 
 ### Level 2: serve the page and read pictures over HTTP
 
-Build the example into the scratchpad with `go build -o <scratch>/app ./examples/<name>`. Do not run a bare `go build` in an example folder: it leaves a binary there.
+Build the example into the scratchpad with `go build -o <scratch>/app ./<name>`. Do not run a bare `go build` in an example folder: it leaves a binary there.
 
 `-web ADDR` serves the page with no window. Routes are in [web.md](web.md). The ones that matter here:
 
@@ -162,7 +162,7 @@ Run the app in a window with `-snapshot ADDR` (the `blinkless-all` flag). It ser
 `scripts/gui-drive.sh` sends real mouse and keyboard input to that window and saves its picture. It needs `xdotool`. Without root, `scripts/gui-drive.sh setup` downloads the package with `apt-get download` and unpacks it into a local folder, and the script finds it there. No `sudo` is needed. It was written and tested in WSL2 with WSLg, where the window is an XWayland window on `DISPLAY=:0`.
 
 ```sh
-go build -o "$TMPDIR/app" ./examples/blinkless-all
+go build -o "$TMPDIR/app" ./blinkless-all
 "$TMPDIR/app" -tab nav -snapshot 127.0.0.1:8120 -height 800 &
 scripts/gui-drive.sh info                 # window id, position, where page pixel 0,0 is
 scripts/gui-drive.sh click 90 238         # page pixels, not screen pixels
@@ -206,4 +206,4 @@ Do each of these where the row has the control, and report any that you could no
 
 - Start servers in the background and stop them when done. Stop by process name with `pgrep -x <name>`. Do not use `pkill -f <text>`: the pattern matches your own shell command line and kills your shell.
 - Put binaries, screenshots and scratch tools in the scratchpad directory, not in the repo.
-- Run `go test ./examples/<name>` for the example you touched. Run `make test` and `make lint` before you call the work done.
+- Run `go test ./<name>` for the example you touched. Run `make test` and `make lint` before you call the work done.

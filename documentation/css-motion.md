@@ -471,16 +471,16 @@ workspace_dir="$(mktemp -d)"
 cd "$workspace_dir"
 go work init /path/to/blinkless /path/to/ownframe /path/to/ownframe/examples
 cd /path/to/ownframe
-GOWORK="$workspace_dir/go.work" go run ./examples/css-preview
+GOWORK="$workspace_dir/go.work" go run ./css-preview
 ```
 
 The example builds the page, registers its click handler, and opens the window
-(`examples/css-preview/run.go`). Each of the 43 numbered property cards has its
+(`ownframe-examples/css-preview/run.go`). Each of the 43 numbered property cards has its
 own Start button. The Start click publishes the card's class change with one
 `SetData` and `Redraw`; the automatic driver samples the animations, timelines,
 and paint transitions. The few cards the runtime does not sample yet keep an
-isolated preview player (`examples/css-preview/manual_motion.go`), and the page
-stops ticking when no sample is active (`examples/css-preview/demo.go`).
+isolated preview player (`ownframe-examples/css-preview/manual_motion.go`), and the page
+stops ticking when no sample is active (`ownframe-examples/css-preview/demo.go`).
 
 Cross-repository validation uses the same local Blinkless source: run
 `make catalog-ownframe-check` from the Blinkless root. That target creates a
