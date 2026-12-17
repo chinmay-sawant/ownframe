@@ -18,7 +18,6 @@ import (
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
-	"golang.org/x/mod/semver"
 	modzip "golang.org/x/mod/zip"
 )
 
@@ -206,47 +205,9 @@ func App(ctx context.Context) error {
 	return nil
 }
 
-func validateExamples(tag string, data []byte) error {
-	if !strings.HasPrefix(tag, "examples/") || !semver.IsValid(strings.TrimPrefix(tag, "examples/")) {
-		return fmt.Errorf("invalid examples tag: %s", tag)
-	}
-	parsed, err := modfile.Parse("examples/go.mod", data, nil)
-	if err != nil {
-		return err
-	}
-	for _, replacement := range parsed.Replace {
-		if replacement.New.Version == "" {
-			return fmt.Errorf("tagged examples cannot use filesystem replace: %s", replacement.New.Path)
-		}
-	}
-	for _, requirement := range parsed.Require {
-		if requirement.Mod.Path == "github.com/chinmay-sawant/ownframe" && semver.IsValid(requirement.Mod.Version) {
-			return nil
-		}
-	}
-	return fmt.Errorf("examples must require a published library version")
-}
-
 func main() {
 	root := flag.String("root", "..", "repository root")
-	examplesTag := flag.String("examples-tag", "", "validate a candidate examples/vX.Y.Z tag")
 	flag.Parse()
-	if *examplesTag != "" {
-		data, err := os.ReadFile(filepath.Join(*root, "examples/go.mod"))
-		if err == nil {
-			err = validateExamples(*examplesTag, data)
-		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		defer cancel()
-		if _, err := command(ctx, filepath.Join(*root, "examples"), append(os.Environ(), "GOWORK=off"), "go", "vet", "-mod=readonly", "-p", "1", "./..."); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-	}
 	if err := run(*root); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

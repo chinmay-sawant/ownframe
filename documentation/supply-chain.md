@@ -21,7 +21,7 @@ default branch are `protek`, not that classic endpoint.
 A single compromised session must not be able to push to `master` or
 move a tag. `protek` leaves the settings below unset or incomplete. In
 repository Settings > Rules, protect `master` and the `v*` and
-`examples/v*` tag patterns with:
+`ownframe-examples/v*` tag patterns with:
 
 - Required status checks: the `gates` job (`make test`, `make lint`),
   the `reproducible` job, CodeQL, Semgrep, and the secret scan.
@@ -58,7 +58,7 @@ gh api repos/{owner}/{repo}/rulesets/24325297
 
 Verify provenance with `gh attestation verify <file> --repo <owner>/<repo>`. Verify cosign blobs against the expected repository workflow identity and OIDC issuer, as well as their certificate and signature. A matching checksum alone is insufficient.
 
-The `publish` job runs only for `v*` tags, after `supply-chain`, and attaches the candidate files to a GitHub Release. It does not publish `examples/v*` tags. Those tags still run `gates` and `supply-chain`. Local `make release-check` verifies archive structure and bytes, does not talk to GitHub, and does not exercise GitHub OIDC signing. APKs use their separate Android signing and device-validation path.
+The `publish` job runs only for `v*` tags, after `supply-chain`, and attaches the candidate files to a GitHub Release. It does not publish `ownframe-examples/v*` tags. Those tags still run `gates` and `supply-chain`. Local `make release-check` verifies archive structure and bytes, does not talk to GitHub, and does not exercise GitHub OIDC signing. APKs use their separate Android signing and device-validation path.
 
 For a local archive the same signature step is opt-in:
 
@@ -74,7 +74,7 @@ an unsigned file and calling it signed.
 ## SBOM per release
 
 Downstream users need to know what is inside the desktop, wasm, and
-APK artifacts. The workflow scans the checkout, including both Go modules, into SPDX JSON. It uploads the SBOM, signatures, certificates, and desktop/wasm archives as `release-candidate`. A repository SBOM is not a claim that a separately built APK was inspected. The `publish` job attaches those candidate files to the GitHub Release for a `v*` tag and does not publish an `examples/v*` tag. To reproduce the SBOM
+APK artifacts. The workflow scans the checkout, including both Go modules, into SPDX JSON. It uploads the SBOM, signatures, certificates, and desktop/wasm archives as `release-candidate`. A repository SBOM is not a claim that a separately built APK was inspected. The `publish` job attaches those candidate files to the GitHub Release for a `v*` tag and does not publish an `ownframe-examples/v*` tag. To reproduce the SBOM
 locally without the workflow:
 
 ```
@@ -89,7 +89,7 @@ go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@latest app -outp
 
 ## Reproducible builds
 
-`sh scripts/reproducible-check.sh` builds `./examples/login` twice
+`sh scripts/reproducible-check.sh` builds `./login` twice
 with `-trimpath -buildvcs=true`, `-ldflags "-s -w"`, and a fixed
 `SOURCE_DATE_EPOCH`, then fails when the two binaries differ by even
 one byte. The `reproducible` CI job runs it on every push. A mismatch
@@ -116,7 +116,7 @@ The `ownframe_debug` build tag controls it:
   the overlay has no network path. Its network-observable effects are
   what the tag removes.
 
-Build a debug binary with `go run -tags ownframe_debug ./examples/login`
+Build a debug binary with `go run -tags ownframe_debug ./login`
 or `go test -tags ownframe_debug ./internal/web/`. The
 `TestDebugRoutesAbsentWithoutTag` test pins the 404s in a default
 build and `TestDebugRoutesPresentWithTag` pins the 200s with the tag.

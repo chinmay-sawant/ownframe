@@ -82,7 +82,7 @@ Why porting 777 CSS properties one by one is unnecessary:
 
 1. **Over 450 layout and cascade properties resolve before draw.** Properties like `display: flex`, `grid-template-columns`, `justify-content`, `margin`, `padding`, `gap`, `position`, `calc()`, `var()`, `@media`, and `:hover` turn into plain coordinates and paint attributes (`X, Y, W, H, R, G, B, Alpha, Radius, Width, Transform`) inside Blinkless. The GPU only receives positioned boxes. Property support itself is unchanged by this work.
 2. **Text, images, blend modes, and backdrop blur already run on the GPU,** but not through the batcher. `skialess/ebiten/replay` uses Ebiten's glyph atlas for text, GPU textures for images, and `group_blend.kage` / `backdrop_blur.kage` Kage shaders. They cost one or more draw calls per op.
-3. **Upgrading the rect, border and line cases in `skialess/ebiten/replay` speeds up every property that produces a box, card, pill, border or divider,** so those enter the batched stream automatically. Pages dominated by text, images or layers gain less: on `examples/motion-conformance`, text between boxes still leaves about 22 flushes and 41 legacy-painted ops per frame (Windows, 144 Hz).
+3. **Upgrading the rect, border and line cases in `skialess/ebiten/replay` speeds up every property that produces a box, card, pill, border or divider,** so those enter the batched stream automatically. Pages dominated by text, images or layers gain less: on `ownframe-examples/motion-conformance`, text between boxes still leaves about 22 flushes and 41 legacy-painted ops per frame (Windows, 144 Hz).
 
 The next steps are tracked in [plans/v0.0.13/gpu-batched-coverage/README.md](../plans/v0.0.13/gpu-batched-coverage/README.md).
 

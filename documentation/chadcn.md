@@ -99,7 +99,7 @@ The component supplies structure and paint; the application supplies behavior.
 
 ## Gallery
 
-`examples/builder/ui-builder` is the component gallery. It switches between the
+`ownframe-examples/builder/ui-builder` is the component gallery. It switches between the
 ChadCN light and dark palettes and shows the controls in a native window.
 
 ## Limits

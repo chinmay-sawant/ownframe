@@ -1,4 +1,0 @@
-rootProject.name = 'digital-wellbeing'
-include ':app', ':digital-wellbeing'
-include ':android-host'
-project(':android-host').projectDir = file('../../android-host')

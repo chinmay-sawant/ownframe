@@ -99,7 +99,7 @@ export default function Benchmarks() {
             <h2 className="p-bench-title">Compile-time codegen (ownframegen)</h2>
             <a className="p-bench-ref" href={codegenDoc}>documentation/codegen.md <span aria-hidden="true">↗</span></a>
           </div>
-          <p className="p-bench-desc">Measured via <code>go test -run=&apos;^$&apos; -bench=. -benchmem ./examples/codegen/...</code> comparing runtime <code>html/template</code> against generated Go renderers and typed <code>PatchBuilder</code> batches.</p>
+          <p className="p-bench-desc">Measured via <code>go test -run=&apos;^$&apos; -bench=. -benchmem ./codegen/...</code> comparing runtime <code>html/template</code> against generated Go renderers and typed <code>PatchBuilder</code> batches.</p>
           <div className="p-table-wrap" role="region" aria-label="ownframegen benchmarks" tabIndex="0">
             <table className="p-table">
               <thead>

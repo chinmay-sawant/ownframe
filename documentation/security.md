@@ -53,7 +53,7 @@ for that frame. See [drag-drop.md](drag-drop.md).
 
 ## Mobile captured images
 
-Examples that accept camera or gallery images (such as `examples/telegram`)
+Examples that accept camera or gallery images (such as `ownframe-examples/telegram`)
 decode them inside `addPhoto` before allocation. Callers should bound image
 dimensions before decoding and reject oversized or malformed payloads rather
 than allocating from an untrusted source. Photos are queued on a bounded
@@ -113,7 +113,7 @@ served interfaces.
 
 ## Local notification endpoints
 
-`examples/desktop-cat` listens for `POST /notify` on a Unix socket by default (`-notify-addr` is `auto`). TCP `127.0.0.1:6969` is opt-in with `-notify-addr=127.0.0.1:6969`.
+`ownframe-examples/desktop-cat` listens for `POST /notify` on a Unix socket by default (`-notify-addr` is `auto`). TCP `127.0.0.1:6969` is opt-in with `-notify-addr=127.0.0.1:6969`.
 `POST /notify` and `GET /state` require a matching `Origin` against the
 request scheme and host; a missing `Origin` returns 403, and curl callers
 send `Origin` explicitly. The handler sets `nosniff`, `X-Frame-Options: DENY`,
@@ -176,10 +176,10 @@ Frontend: CI installs with `npm ci --ignore-scripts` (lockfile-only, no
 install-time code execution) and runs `npm audit signatures`.
 
 Android: Maven artifacts are trusted on TLS only. Run
-`sh scripts/gen-gradle-verification.sh` from a provisioned machine and
-commit `examples/telegram/android/gradle/verification-metadata.xml`;
+`sh ownframe-examples/scripts/gen-gradle-verification.sh` from a provisioned machine and
+commit `ownframe-examples/telegram/android/gradle/verification-metadata.xml`;
 unsigned or mismatched artifacts then fail the build. Re-run after any
-AGP or dependency bump. See `examples/telegram/android/README.md`.
+AGP or dependency bump. See `ownframe-examples/telegram/android/README.md`.
 
 Dependencies on PRs: `dependency-review.yml` fails on high-severity
 CVEs and non-allowlisted licenses, and the `go-licenses check` step

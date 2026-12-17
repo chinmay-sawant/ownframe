@@ -36,22 +36,22 @@ Library (8):
 
 Examples (22):
 
-- `examples/css-preview/cost_play_test.go:27`: `costStartAll`
-- `examples/css-preview/cost_report_test.go:49`: `costSpan`
-- `examples/css-preview/paint.go:14,20`: `inside`, `write`
+- `ownframe-examples/css-preview/cost_play_test.go:27`: `costStartAll`
+- `ownframe-examples/css-preview/cost_report_test.go:49`: `costSpan`
+- `ownframe-examples/css-preview/paint.go:14,20`: `inside`, `write`
 - `examples/{dino,eyes,lg-remote,telegram}/mobile/page_profile_other.go:7`: `setAndroidPageProfile` (4 copies)
-- `examples/flappy-bird/flappy/flappy.go:29`: `point`
-- `examples/flappy-bird/flappy/helpers_test.go:64`: `release`
-- `examples/live-log-viewer/ui/fake_test.go:48`: `(*fakeFeed).count`
-- `examples/live-log-viewer/ui/format.go:64`: `elapsedText`
-- `examples/pet-care/mobile/start_other.go:5`: `start`
-- `examples/spotify-player/player/seek_animate.go:11`: `(*App).animateSeek`
-- `examples/spreadsheet/ui/worker.go:47`: field `text`
-- `examples/system-monitor/collector/live.go:15,17,19`: `unsupported` and its methods
-- `examples/system-monitor/storage/errors.go:39`: `errNotImplemented`
-- `examples/teams/files/filter.go:6`: `clone`
-- `examples/telegram/telegram/box_test.go:51`: `boxText`
-- `examples/tetris/game/helpers_test.go:21`: `boardFrom`
+- `ownframe-examples/flappy-bird/flappy/flappy.go:29`: `point`
+- `ownframe-examples/flappy-bird/flappy/helpers_test.go:64`: `release`
+- `ownframe-examples/live-log-viewer/ui/fake_test.go:48`: `(*fakeFeed).count`
+- `ownframe-examples/live-log-viewer/ui/format.go:64`: `elapsedText`
+- `ownframe-examples/pet-care/mobile/start_other.go:5`: `start`
+- `ownframe-examples/spotify-player/player/seek_animate.go:11`: `(*App).animateSeek`
+- `ownframe-examples/spreadsheet/ui/worker.go:47`: field `text`
+- `ownframe-examples/system-monitor/collector/live.go:15,17,19`: `unsupported` and its methods
+- `ownframe-examples/system-monitor/storage/errors.go:39`: `errNotImplemented`
+- `ownframe-examples/teams/files/filter.go:6`: `clone`
+- `ownframe-examples/telegram/telegram/box_test.go:51`: `boxText`
+- `ownframe-examples/tetris/game/helpers_test.go:21`: `boardFrom`
 
 ## Magic numbers (`mnd`)
 
@@ -61,10 +61,10 @@ pixel math: `internal/window` (89), `internal/clipboard` (40, the X11 wire
 format), `internal/replay` (24), `internal/bitmap` (20), `internal/page`
 (14), `internal/masking` (11).
 
-The examples ones cluster in the demo renderers: `examples/eyes/eyes` (158),
-`examples/spotify-player/player` (67), `examples/system-monitor/collector`
-(52), `examples/lg-remote/remote` (52), `examples/spreadsheet/ui` (36),
-`examples/dino/dino` (34), `examples/telegram/telegram` (33).
+The examples ones cluster in the demo renderers: `ownframe-examples/eyes/eyes` (158),
+`ownframe-examples/spotify-player/player` (67), `ownframe-examples/system-monitor/collector`
+(52), `ownframe-examples/lg-remote/remote` (52), `ownframe-examples/spreadsheet/ui` (36),
+`ownframe-examples/dino/dino` (34), `ownframe-examples/telegram/telegram` (33).
 
 ## Other high-impact findings
 

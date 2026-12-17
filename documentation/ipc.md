@@ -32,7 +32,7 @@ These calls fail closed:
 | `Request` whose handler panics | `ErrHandlerPanicked`; the panic is recovered |
 The calls are safe to use from several goroutines. They do not open a socket, and the `-web` host does not expose them.
 
-The example in [examples/ipc](../examples/ipc) shows both patterns: two listeners on one channel, one handler on another, the registered state of each, and the cancel that removes them.
+The example in [ownframe-examples/ipc](https://github.com/chinmay-sawant/ownframe-examples/tree/master/ipc) shows both patterns: two listeners on one channel, one handler on another, the registered state of each, and the cancel that removes them.
 
 ## Trust boundary
 

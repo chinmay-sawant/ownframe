@@ -1,6 +1,6 @@
 # Forms
 
-The template may contain `input`, `textarea`, and `select`. Each control needs an id. A control with no id is ignored. The library stores the value. `examples/forms` reads the stored values when the send control is clicked.
+The template may contain `input`, `textarea`, and `select`. Each control needs an id. A control with no id is ignored. The library stores the value. `ownframe-examples/forms` reads the stored values when the send control is clicked.
 
 ```go
 page.Handle(ownframe.Handlers{

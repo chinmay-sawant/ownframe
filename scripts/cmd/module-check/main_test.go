@@ -175,20 +175,3 @@ func zipFixture(t *testing.T, names ...string) *zip.Reader {
 	}
 	return reader
 }
-
-func TestExamplesReleaseRejectsFilesystemReplacements(t *testing.T) {
-	base := "module github.com/chinmay-sawant/ownframe/examples\n\ngo 1.26.10\nrequire github.com/chinmay-sawant/ownframe v0.0.3\n"
-	if err := validateExamples("examples/v0.0.3", []byte(base)); err != nil {
-		t.Fatal(err)
-	}
-	for _, test := range []struct{ tag, manifest string }{
-		{"v0.0.3", base},
-		{"examples/not-a-version", base},
-		{"examples/v0.0.3", base + "replace github.com/chinmay-sawant/ownframe => ../\n"},
-		{"examples/v0.0.3", "module example.org/empty\n"},
-	} {
-		if err := validateExamples(test.tag, []byte(test.manifest)); err == nil {
-			t.Fatalf("accepted invalid examples release: %+v", test)
-		}
-	}
-}

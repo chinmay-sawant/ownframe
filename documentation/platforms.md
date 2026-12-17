@@ -13,7 +13,7 @@ TalkBack. VoiceOver cannot inspect an ownframe window because the macOS
 VoiceOver (`NSAccessibility`) adapter is not shipped. Native does not mean OS
 widgets or a complete screen-reader adapter.
 
-`scripts/browser.sh` is a wasm canvas preview. `-web` / `Serve` is a loopback
+`ownframe-examples/scripts/browser.sh` is a wasm canvas preview. `-web` / `Serve` is a loopback
 browser preview and debugger (live HTML document with a `?dom=0` PNG shell), not
 a release host. iOS has no Xcode project and is not a planned `v1.0` target.
 
@@ -33,7 +33,7 @@ can do is not the same. Use the matrix below.
 ## Desktop window
 
 ```
-go run ./examples/login
+go run ./login
 ```
 
 `Run` opens a window with a title bar. Drag an edge to resize it; the page is
@@ -64,7 +64,7 @@ from inside the update loop crashes the window.
 
 `BindMobile` registers the page with Ebitengine's mobile view. Call it from
 the package that `ebitenmobile bind` compiles, and do not call `Run` from that
-package. [examples/login/mobile](../examples/login/mobile) is the pattern:
+package. [ownframe-examples/login/mobile](https://github.com/chinmay-sawant/ownframe-examples/tree/master/login/mobile) is the pattern:
 
 - `mobile.go` holds an `init` that calls `start` and an exported `Dummy` so
   the bind tool compiles the package.
@@ -73,11 +73,11 @@ package. [examples/login/mobile](../examples/login/mobile) is the pattern:
 - `start_other.go`, behind the opposite tag, returns nil so desktop builds
   still compile.
 
-[examples/android-host](../examples/android-host) is the shared Activity
+[ownframe-examples/android-host](https://github.com/chinmay-sawant/ownframe-examples/tree/master/android-host) is the shared Activity
 helper: insets, Back, lifecycle, and `TouchCancellation`. Release APKs are
-listed in [examples/android-host/APPS.md](../examples/android-host/APPS.md)
+listed in [ownframe-examples/android-host/APPS.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/android-host/APPS.md)
 (login, platform, dino, lg-remote, telegram, eyes, depth-alert, digital-wellbeing). Build with
-`scripts/android-release.sh`. Unset `GOWORK` for the bind: gomobile copies
+`ownframe-examples/scripts/android-release.sh`. Unset `GOWORK` for the bind: gomobile copies
 packages into a temporary module. Setup steps are in
 [android-app-creation.md](android-app-creation.md).
 
@@ -94,18 +94,18 @@ virtual node tree to TalkBack ([accessibility-native.md](accessibility-native.md
 A file-backed page reads its file once at startup
 ([hot-reload.md](hot-reload.md)).
 
-Telegram and eyes are the 1.0 exhibits ([examples/readme.md](../examples/readme.md)).
+Telegram and eyes are the 1.0 exhibits ([ownframe-examples/readme.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md)).
 
 ## Wasm canvas preview
 
 ```
-sh scripts/browser.sh
+sh ownframe-examples/scripts/browser.sh
 ```
 
-The script builds `./examples/login` with `GOOS=js GOARCH=wasm`, copies
+The script builds `./login` with `GOOS=js GOARCH=wasm`, copies
 `wasm_exec.js` and `browser/index.html`, and serves the folder at
 http://127.0.0.1:8092/. A first argument picks another example:
-`sh scripts/browser.sh drop` serves the drag-and-drop example, where a file
+`sh ownframe-examples/scripts/browser.sh drop` serves the drag-and-drop example, where a file
 dropped on the canvas prints the entry name. `Run` is the same call; on wasm
 the browser canvas is the window. Resizing the browser lays the page out at
 the new size.
@@ -127,10 +127,10 @@ debugger, not a release host. Start it with `-web` and change the address with
 `-addr`:
 
 ```
-go run ./examples/login -web
+go run ./login -web
 ```
 
-Every example has a default port; [examples/readme.md](../examples/readme.md)
+Every example has a default port; [ownframe-examples/readme.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md)
 lists them all. login defaults to 8091, web to 8110, and platform to 8115.
 [web.md](web.md) has the routes, the click map, and what the mode drops. A
 file-backed page is polled before `GET /` and `GET /frame.png`. When the page
@@ -154,7 +154,7 @@ App Store listing. `BindMobile` is the Android host today. The mobile
 package already compiles under `//go:build android || ios`, so an iOS bind
 would reuse that Go entry. Next work, if anyone starts it, is
 `ebitenmobile bind -target ios`, an Xcode host that owns insets, Back, IME,
-and lifecycle the way `examples/android-host` does on Android, then signing
+and lifecycle the way `ownframe-examples/android-host` does on Android, then signing
 and App Store review. None of that is in this repo.
 
 ## Capability matrix
@@ -166,7 +166,7 @@ and App Store review. None of that is in this repo.
 | Files | desktop dialog (`internal/filepick`) | typed name; no file dialog. Telegram camera/gallery is app Java | typed name | typed name |
 | IME | Composer path with preedit; Linux and Windows (Microsoft Japanese IME) validated, macOS unverified ([interaction.md](interaction.md)) | `exp/textinput` | canvas text | browser input via `/change` (`/type` in PNG shell) |
 | A11y | Go snapshot, experimental live Linux AT-SPI bridge (read, focus, activation, and `EditableText` on enabled non-password text controls) for Orca and Accerciser, and preview Windows UIA provider (`amd64`/`arm64`) validated with NVDA and Narrator. No macOS `NSAccessibility` adapter ([accessibility.md](accessibility.md), [accessibility-native.md](accessibility-native.md), [atspi.md](atspi.md)) | Go snapshot + TalkBack virtual node provider via `androidaccess` and `AccessibilityBridge` ([accessibility-native.md](accessibility-native.md)) | Go snapshot | snapshot on the page object; no AT |
-| Packaging | unsigned `scripts/package.sh` ([packaging.md](packaging.md)) | `scripts/android-release.sh` sideload APK; Play is not 1.0 ([play-store.md](play-store.md), [APPS.md](../examples/android-host/APPS.md)) | wasm zip preview | not a ship target |
+| Packaging | unsigned `scripts/package.sh` ([packaging.md](packaging.md)) | `ownframe-examples/scripts/android-release.sh` sideload APK; Play is not 1.0 ([play-store.md](play-store.md), [APPS.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/android-host/APPS.md)) | wasm zip preview | not a ship target |
 | Idle | desktop park after clean frames (`idle_supported.go`) | off (`idle_supported_other.go`) | off | none |
 | Tick | yes ([frames.md](frames.md)) | yes | yes | yes (about 60 Hz via `internal/web/tick_loop.go`, [web.md](web.md)) |
 | Hot reload | file watch, 250 ms poll ([hot-reload.md](hot-reload.md)) | none; file read once | none; file read once | poll per `GET /` and `/frame.png`, push over `/events` |
@@ -174,7 +174,7 @@ and App Store review. None of that is in this repo.
 | Resize | window drag relayouts ([window.md](window.md)) | rotation and split relayout | browser canvas resize | no; Go layout stays at `Page.Size()` |
 
 Audio: `Run`, `BindMobile`, and `Serve` create the 48 kHz Ebiten audio context,
-and examples play through it with `examples/music`. There is no audio API and no
+and examples play through it with `ownframe-examples/music`. There is no audio API and no
 `<audio>` element. In `-web`, that sound plays on the host machine. `SetAudio`
 only stores one clip so the `-web` browser tab can play it via `GET /audio` and
 `/state`; a native window plays nothing from it

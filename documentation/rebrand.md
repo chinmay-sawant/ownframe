@@ -23,7 +23,7 @@ update their imports and selectors when adopting the renamed release. Go
 imports under the two module paths are separate package identities; keep one
 version of the library in an application.
 
-The committed `go.work` joins both local modules. `examples/go.mod` requires
+The committed `go.work` joins both local modules. `ownframe-examples/go.mod` requires
 `github.com/chinmay-sawant/ownframe` at the last published tag (`v0.0.2`)
 until `v0.0.3` is tagged, and `replace`s it with `../` so local `make test`,
 `make build`, and example commands use this checkout. Existing release tags
@@ -69,7 +69,7 @@ Check the live repository settings and release state before acting.
    ```
 
 4. Publish a new root release containing the renamed module declaration.
-   Update `examples/go.mod` to require that version, then remove the parent
+   Update `ownframe-examples/go.mod` to require that version, then remove the parent
    `replace` after the version is available. Keep earlier tags
    intact and publish the examples tag for the corresponding release.
 5. Build the website with `npm --prefix frontend run build`. The Pages workflow

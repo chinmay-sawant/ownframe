@@ -27,8 +27,7 @@ def snippets():
             for name in door_names:
                 door_methods[name].update(re.findall(
                     r'func \([A-Za-z0-9]+ ' + name + r'\) (\w+)\(', text))
-    for path in [ROOT / 'README.md', *sorted((ROOT / 'documentation').glob('*.md')),
-                 *sorted((ROOT / 'examples').rglob('*.md'))]:
+    for path in [ROOT / 'README.md', *sorted((ROOT / 'documentation').glob('*.md'))]:
         text = path.read_text()
         unknown = set(re.findall(r'\bPage\.([A-Z]\w*)', text)) - methods
         unknown_testing = set(re.findall(r'\bPage\.Testing\(\)\.([A-Z]\w*)', text)) - testing_methods
@@ -45,15 +44,9 @@ def snippets():
                 f'unknown Probe methods {sorted(unknown_probe)}; '
                 + '; '.join(unknown_door)
             )
-        if path.is_relative_to(ROOT / 'examples'):
-            continue
         for index, match in enumerate(re.finditer(r'^```go[^\n]*\n(.*?)^```', path.read_text(), re.M | re.S), 1):
             key = f'{path.relative_to(ROOT)}#{index}'
             found[key] = (match.group(1), path, path.read_text()[:match.start(1)].count('\n') + 1)
-    path = ROOT / 'examples/frontend/workspace/main.go'
-    found['examples/frontend/workspace/main.go#starter'] = (path.read_text(), path, 1)
-    path = ROOT / 'examples/frontend/budget/main.go'
-    found['examples/frontend/budget/main.go#starter'] = (path.read_text(), path, 1)
     return found
 
 

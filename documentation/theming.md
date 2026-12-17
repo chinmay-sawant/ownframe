@@ -44,7 +44,7 @@ window resize re-evaluates them at the new frame, like the template's own
 media queries. A theme can set `background-image: url(name)`; `Page.SetImage` resolves
 that name like a template source.
 
-The [theme example](../examples/theme) opens a page, applies a light
+The [theme example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/theme) opens a page, applies a light
 stylesheet through `Config.Theme`, and swaps in a dark one on a click. Both
 of its sheets keep the same geometry, so the switch does not move the page.
 Keep geometry in the template and let a theme change paint: two themes that

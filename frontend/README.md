@@ -18,7 +18,7 @@ Open the `/ownframe/` address Vite prints. The site supports dark and light them
 ## Edit the site
 
 - `src/Home.jsx` contains the homepage copy, code sample, and demo cards.
-- `src/starter.js` loads Hello World from `examples/frontend/hello/`, Split with friends from `examples/frontend/budget/`, and Builder basics from `examples/frontend/builder/`. The start section has an HTML template / Builder toggle. In template mode, its Live demo tab embeds the WASM app, followed by `main.go`, `template.html`, and `style.css` source tabs. Builder mode shows Hello World from `examples/frontend/hello-builder/main.go` and Builder basics from `examples/frontend/builder-mount/main.go`. Split with friends stays a template.
+- `src/starter.js` loads Hello World from `ownframe-examples/frontend/hello/`, Split with friends from `ownframe-examples/frontend/budget/`, and Builder basics from `ownframe-examples/frontend/builder/`. The start section has an HTML template / Builder toggle. In template mode, its Live demo tab embeds the WASM app, followed by `main.go`, `template.html`, and `style.css` source tabs. Builder mode shows Hello World from `ownframe-examples/frontend/hello-builder/main.go` and Builder basics from `ownframe-examples/frontend/builder-mount/main.go`. Split with friends stays a template.
 - `src/Documentation.jsx` renders the example and comparison pages and handles documentation navigation.
 - `src/showcase.js` defines the website's Example apps content and media dimensions.
 - `src/content.js` groups the example and comparison Markdown documents and resolves their links and images.
@@ -30,7 +30,7 @@ Open the `/ownframe/` address Vite prints. The site supports dark and light them
 
 The docs section shows About, Examples, and Comparisons. The About page is sourced from `../documentation/why-ownframe.md`. Guides use one page scroll. Scrollbar rails are hidden, while wheel, touch, and keyboard scrolling remain available.
 
-Example and comparison pages come from `../documentation/compare-*.md` and `../examples/readme.md`. The website's Example apps page uses `src/showcase.js`; `../showcase.md` remains a separate repository document and does not set the website media sizes. Relative guide links stay on the site; source links open GitHub. Existing `#docs/<slug>/<heading>` links for examples and comparisons still work.
+Example and comparison pages come from `../documentation/compare-*.md` and `../readme.md`. The website's Example apps page uses `src/showcase.js`; `../showcase.md` remains a separate repository document and does not set the website media sizes. Relative guide links stay on the site; source links open GitHub. Existing `#docs/<slug>/<heading>` links for examples and comparisons still work.
 
 Keep the engine roles clear in the copy. Blinkless parses HTML, applies CSS, and calculates layout. OwnFrame renders its display list and connects the page to Ebitengine's window and input loop. This is an app UI engine with a supported HTML and CSS subset. It does not run website JavaScript.
 
@@ -76,4 +76,8 @@ The default asset base is `/ownframe/`. For a domain hosted at its root, use `np
 
 Repository links default to `chinmay-sawant/ownframe`. `VITE_GITHUB_REPOSITORY` overrides that path. The optional GitHub star count uses the stable repository ID, caches successful responses for six hours, and backs off after failures. It retains the previous count when GitHub is unavailable.
 
-Run the examples locally from the repository root with `go run ./examples/frontend`, `go run ./examples/frontend/hello`, `go run ./examples/frontend/budget`, or `go run ./examples/frontend/builder`. Each directory contains the Go source and its HTML and CSS.
+Run the examples locally from the repository root with `go run ./frontend`, `go run ./frontend/hello`, `go run ./frontend/budget`, or `go run ./frontend/builder`. Each directory contains the Go source and its HTML and CSS.
+
+## Example sources
+
+The example readmes, starter sources and WebAssembly demos come from the separate [ownframe-examples](https://github.com/chinmay-sawant/ownframe-examples) repository. `scripts/examples-dir.mjs` finds it in this order: `OWNFRAME_EXAMPLES_DIR`, a sibling `../ownframe-examples` checkout, then a shallow clone into `frontend/.examples` at the ref in `examples-ref.txt` (`master` by default; pin a tag or commit there for a reproducible site). `vite.config.js` exposes it as the `@examples` alias, and `build-demo.mjs` builds each demo through a throwaway `go.work` that joins this checkout of the library with the examples, so the site always shows the current library.

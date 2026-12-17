@@ -42,7 +42,7 @@ A finger that lifts without moving sends press, click, and release as a tap. A f
 
 `Handlers.DragStart(ctx, box)` can return `true` to claim a mouse or single-finger gesture that begins inside that box. `DragMove(ctx, dx, dy)` then receives movement in CSS pixels as the pointer moves, including movement outside the starting box. `DragEnd(ctx)` ends the capture on release or when a second finger appears. These callbacks do not automatically redraw after movement; redraw explicitly when they change the page.
 
-A captured drag suppresses page scrolling and long press. A stationary press still clicks on release. An unclaimed gesture keeps the normal selection and scrolling behavior. `examples/lg-remote` uses capture only inside its Wi-Fi pointer pad. `Handlers.Swipe` remains the whole-page callback for a completed touch swipe.
+A captured drag suppresses page scrolling and long press. A stationary press still clicks on release. An unclaimed gesture keeps the normal selection and scrolling behavior. `ownframe-examples/lg-remote` uses capture only inside its Wi-Fi pointer pad. `Handlers.Swipe` remains the whole-page callback for a completed touch swipe.
 
 ## Programmatic scroll
 

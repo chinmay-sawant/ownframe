@@ -1,7 +1,7 @@
 # Create an Android app from an ownframe example
 
 Use this guide when you add an Android app for an ownframe page. The shared
-Java helpers live in `examples/android-host`. App navigation and data stay in
+Java helpers live in `ownframe-examples/android-host`. App navigation and data stay in
 the Go example.
 
 ## 1.0 native Android
@@ -12,12 +12,12 @@ TalkBack accessibility is in preview via `androidaccess` and `AccessibilityBridg
 
 - `ownframe.BindMobile` registers the page. Call it from the `mobile/`
   package that `ebitenmobile bind` compiles.
-- `examples/android-host` owns insets, Back, lifecycle (`onResume` /
+- `ownframe-examples/android-host` owns insets, Back, lifecycle (`onResume` /
   `onPause`), `AccessibilityBridge`, and `TouchCancellation`.
 - Unset `GOWORK` for the bind. Gomobile copies packages into a temporary
   module.
-- `scripts/android-release.sh` binds, assembles, and signs an arm64 APK.
-- The APK index is [examples/android-host/APPS.md](../examples/android-host/APPS.md):
+- `ownframe-examples/scripts/android-release.sh` binds, assembles, and signs an arm64 APK.
+- The APK index is [ownframe-examples/android-host/APPS.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/android-host/APPS.md):
   login, platform, dino, lg-remote, telegram, eyes, depth-alert, and digital-wellbeing.
 
 1.0 limits on this host:
@@ -31,7 +31,7 @@ TalkBack accessibility is in preview via `androidaccess` and `AccessibilityBridg
 - The APK is a large `.so` inside the package.
 
 Play Store restore and TalkBack stay out of 1.0. Telegram and eyes are the
-exhibits ([examples/readme.md](../examples/readme.md)). The remaining Play
+exhibits ([ownframe-examples/readme.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md)). The remaining Play
 gaps (TalkBack, process death, IME contract, `GOWORK` unset for bind,
 signing) are listed in [play-store.md](play-store.md).
 
@@ -56,7 +56,7 @@ Write the generated AAR under the example's Android project. Do not commit it.
 ## Connect the shared Android host
 
 Add `:android-host` to the Android project's Gradle settings and depend on it
-from the application module. Use `examples/pet-care/android` as a working
+from the application module. Use `ownframe-examples/pet-care/android` as a working
 project layout. Add
 `android:enableOnBackInvokedCallback="true"` to the application manifest.
 
@@ -160,7 +160,7 @@ not disable touch scrolling. Read [scrolling](scrolling.md) and
 ## Build and install the APK
 
 Use the app's build script to bind Go, assemble the debug APK, and copy it to
-`temp`. Follow `scripts/pet-care-android.sh` when you add a new script. Pass
+`temp`. Follow `ownframe-examples/scripts/pet-care-android.sh` when you add a new script. Pass
 `install` only when the script also has access to ADB:
 
 ```sh

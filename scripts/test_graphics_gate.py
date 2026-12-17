@@ -20,12 +20,8 @@ REQUIRED_TESTS = {
     "TestWindowStaticEvents",
     "TestWindowIdleDeadline",
     "TestWindowDevToolsIdle",
-    "TestSidebarHoverPixels",
-    "TestCommandBackdropPixelsStableAcrossFrames",
-    "TestThemeToggleMidTransitionPixels",
     "TestManagedInteractionsNative",
     "TestDrawPaintsVerticalThumb",
-    "TestScrollbarThumbStaysOnePiece",
     "TestWindowSharedHeaderPixels",
     "TestWindowZoomedFramePixels",
 }

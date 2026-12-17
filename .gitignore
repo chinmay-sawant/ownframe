@@ -51,3 +51,9 @@ examples/builder/loglens-rust
 
 # Source recording for the Trade demo; the site ships trade.webp
 frontend/public/demos/Trade.mp4
+
+# Clone of ownframe-examples when no sibling checkout exists
+/frontend/.examples/
+
+# Leftover local build output from before the examples moved out
+/examples/

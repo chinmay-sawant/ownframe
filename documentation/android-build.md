@@ -1,6 +1,6 @@
 # Build and check the Android application
 
-The [Android example download guide](../examples/android-host/APPS.md) lists the eight signed reference APKs and their SHA-256 checksums.
+The [Android example download guide](https://github.com/chinmay-sawant/ownframe-examples/blob/master/android-host/APPS.md) lists the eight signed reference APKs and their SHA-256 checksums.
 
 Run these commands from the repository root. Keep `go.work` in place and leave
 `GOWORK` unset for the mobile bind, because gomobile builds a temporary module.
@@ -17,18 +17,18 @@ Run these commands from the repository root. Keep `go.work` in place and leave
 2. Build Telegram with the existing mobile pipeline.
 
    ```sh
-   sh scripts/android.sh
+   sh ownframe-examples/scripts/android.sh
    ```
 
    The script binds all Android ABIs by default and writes
-   `examples/telegram/android/app/build/outputs/apk/debug/app-debug.apk`.
-   For an arm64 device, use `ANDROID_TARGET=android/arm64 sh scripts/android.sh`.
+   `ownframe-examples/telegram/android/app/build/outputs/apk/debug/app-debug.apk`.
+   For an arm64 device, use `ANDROID_TARGET=android/arm64 sh ownframe-examples/scripts/android.sh`.
 
 3. Check that a device is connected, then install the debug application.
 
    ```sh
    adb devices
-   sh scripts/android.sh install
+   sh ownframe-examples/scripts/android.sh install
    ```
 
 4. Check the login form, a dashboard, a long settings page, and a modal on the

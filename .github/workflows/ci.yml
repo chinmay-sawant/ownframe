@@ -34,14 +34,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Heavy jobs (examples-race, cross, native-package) skip pull_request events.
+# Heavy jobs (cross, native-package) skip pull_request events.
 # Run them from a feature branch with a "[ci only=<job>]" push or the manual
 # workflow_dispatch trigger.
 #
 # One-gate validation: a push whose message contains "[ci only=<job>]"
 # runs just that job, where <job> is one of test, lint, graphics, module,
 # site, test-race, sec, cross, secrets, lint-actions, reproducible,
-# examples-race, native-package, windows-arm64, performance, or android-bind. The gates
+# native-package, windows-arm64, or performance. The gates
 # aggregator stays skipped on those runs and the single job reports for
 # itself. Example: git commit -m "[ci only=site] debug CDP startup".
 
@@ -68,10 +68,8 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # GEN-1: fail the build when the module cache disagrees with go.sum.
       - run: go mod verify
-      - run: cd examples && go mod verify
       - name: Install graphics test dependencies
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dri libx11-dev xauth xvfb
       - run: xvfb-run -a make test
@@ -95,7 +93,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -141,7 +138,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       - name: Install graphics test dependencies
         run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dri libx11-dev xauth xvfb
       - run: make graphics-check
@@ -165,7 +161,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # module-check compiles a public-API consumer against the library,
       # which pulls in internal/window and its linux cgo X11 headers.
       - name: Install native compile dependencies
@@ -180,18 +175,24 @@ jobs:
       (!contains(github.event.head_commit.message, '[ci only=') &&
       github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
+    env:
+      OWNFRAME_EXAMPLES_DIR: ${{ github.workspace }}/ownframe-examples
     steps:
       # Pinned by full SHA (GEN-9); the trailing comment names the tag the
       # SHA was resolved from so bumps stay reviewable.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: chinmay-sawant/ownframe-examples
+          path: ownframe-examples
+          persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -231,7 +232,7 @@ jobs:
           done
           exit "$fail"
 
-  # Library race detector; examples run in independent shards below.
+  # Library race detector. The examples repository runs its own race shards.
   test-race:
     if: >
       github.event_name != 'push' ||
@@ -249,7 +250,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # test-race and the soak check build internal/window, whose linux
       # cgo file needs X11 headers.
       - name: Install native compile dependencies
@@ -277,12 +277,11 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # The Sec suite builds every package including internal/window,
       # whose linux cgo file needs X11 headers.
       - name: Install native compile dependencies
         run: sudo apt-get update && sudo apt-get install -y libx11-dev
-      - run: go test -p 1 -count=1 -run Sec ./... ./examples/...
+      - run: go test -p 1 -count=1 -run Sec ./...
       # GEN-24: short fuzz smoke per target; sustained runs belong to
       # continuous fuzzing, not to this gate.
       - run: go test -count=1 -run=NONE -fuzz=FuzzReplace -fuzztime=15s ./internal/emoji/
@@ -318,7 +317,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # The checkptr run builds internal/window natively, whose linux
       # cgo file needs X11 headers.
       - name: Install native compile dependencies
@@ -376,7 +374,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # GEN-9: actionlint from the pinned Go module (checksum-db verified) plus
       # zizmor (pinned PyPI version) keep new workflow edits honest. The
       # release tarball download moved to the Go proxy because the GitHub
@@ -398,64 +395,42 @@ jobs:
       (!contains(github.event.head_commit.message, '[ci only=') &&
       github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
+    env:
+      OWNFRAME_EXAMPLES_DIR: ${{ github.workspace }}/ownframe-examples
     steps:
       # Pinned by full SHA (GEN-9); the trailing comment names the tag the
       # SHA was resolved from so bumps stay reviewable.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version: "1.26.12"
-          cache-dependency-path: |
-            go.sum
-            examples/go.sum
-      - run: go mod verify
-      - name: Download both module graphs
-        run: |
-          for dir in . examples; do
-            for attempt in 1 2 3; do
-              if (cd "$dir" && go mod download); then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-              sleep $((attempt * 5))
-            done
-          done
-      - run: bash scripts/reproducible-check.sh
-
-  examples-race:
-    if: >
-      github.event_name != 'pull_request' && (
-        github.event_name != 'push' ||
-        (contains(github.event.head_commit.message, '[ci only=') &&
-        contains(github.event.head_commit.message, '[ci only=examples-race]')) ||
-        (!contains(github.event.head_commit.message, '[ci only=') &&
-        github.ref == 'refs/heads/master')
-      )
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          repository: chinmay-sawant/ownframe-examples
+          path: ownframe-examples
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
-      - name: Install graphics test dependencies
-        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dri libx11-dev xauth xvfb
-      - name: Run examples race shard
-        env:
-          RACE_SHARD: ${{ matrix.shard }}
-        run: xvfb-run -a bash scripts/test-examples-race.sh "$RACE_SHARD" 4
+      - run: go mod verify
+      - run: cd ownframe-examples && GOWORK=off go mod verify
+      - name: Download the library and examples module graphs
+        run: |
+          # The checkout sits inside this repository, so a plain download in
+          # it would use this repository's go.work. Download through the same
+          # workspace scripts/package.sh builds with.
+          printf 'go 1.26.12\n\nuse (\n\t%s\n\t%s\n)\n' "$GITHUB_WORKSPACE" "$OWNFRAME_EXAMPLES_DIR" > "$RUNNER_TEMP/go.work"
+          for attempt in 1 2 3; do
+            if GOWORK="$RUNNER_TEMP/go.work" go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+      - run: bash scripts/reproducible-check.sh
 
   native-package:
     if: >
@@ -474,26 +449,35 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      OWNFRAME_EXAMPLES_DIR: ${{ github.workspace }}/ownframe-examples
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: chinmay-sawant/ownframe-examples
+          path: ownframe-examples
           persist-credentials: false
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: "1.26.12"
           cache: false
-      - name: Download both module graphs
+      - name: Download the library and examples module graphs
         run: |
-          for dir in . examples; do
-            for attempt in 1 2 3; do
-              if (cd "$dir" && go mod download); then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-              sleep $((attempt * 5))
-            done
+          # The checkout sits inside this repository, so a plain download in
+          # it would use this repository's go.work. Download through the same
+          # workspace scripts/package.sh builds with.
+          printf 'go 1.26.12\n\nuse (\n\t%s\n\t%s\n)\n' "$GITHUB_WORKSPACE" "$OWNFRAME_EXAMPLES_DIR" > "$RUNNER_TEMP/go.work"
+          for attempt in 1 2 3; do
+            if GOWORK="$RUNNER_TEMP/go.work" go mod download; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
           done
       - name: Compile native cgo code and test clipboard with memory fixtures
         env:
@@ -580,7 +564,6 @@ jobs:
           go-version: "1.26.12"
           cache-dependency-path: |
             go.sum
-            examples/go.sum
       # perf-baseline.sh builds and runs benchmarks, which compile
       # internal/window and need its linux cgo X11 headers.
       - name: Install native compile dependencies
@@ -603,45 +586,4 @@ jobs:
           path: |
             temp/performance/*.txt
             temp/performance/*.json
-          if-no-files-found: error
-
-  android-bind:
-    if: >
-      github.event_name != 'push' ||
-      (contains(github.event.head_commit.message, '[ci only=') &&
-      contains(github.event.head_commit.message, '[ci only=android-bind]')) ||
-      (!contains(github.event.head_commit.message, '[ci only=') &&
-      github.ref == 'refs/heads/master')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version: "1.26.12"
-          cache-dependency-path: |
-            go.sum
-            examples/go.sum
-      # ebitenmobile/gobind host tools build against the desktop ebiten
-      # backend, which needs X11 headers on Linux.
-      - name: Install native compile dependencies
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-      - name: Install pinned Android binding tools and NDK
-        run: |
-          sdkmanager "platforms;android-34" "ndk;27.2.12479018"
-          go install github.com/hajimehoshi/ebiten/v2/cmd/ebitenmobile@v2.10.6
-          go install github.com/ebitengine/gomobile/cmd/gobind@v0.0.0-20260820040257-d11f821a26a6
-      - name: Compile Android arm64 binding
-        run: |
-          unset GOWORK
-          mkdir -p temp/android-ci
-          ebitenmobile bind -trimpath -target android/arm64 -javapkg com.chinmaysawant.telegram -o temp/android-ci/telegram.aar ./examples/telegram/mobile
-          git rev-parse HEAD > temp/android-ci/source-commit.txt
-          go list -m github.com/chinmay-sawant/blinkless > temp/android-ci/engine.txt
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: android-arm64-binding
-          path: temp/android-ci/
           if-no-files-found: error

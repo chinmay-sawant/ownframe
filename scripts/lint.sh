@@ -43,5 +43,4 @@ if [ "${1:-}" = --version ]; then
 fi
 status=0
 "$runner" run ./... || status=1
-"$runner" run ./examples/... || status=1
 exit "$status"

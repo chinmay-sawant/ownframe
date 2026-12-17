@@ -46,4 +46,4 @@ through the accessibility snapshot ([accessibility.md](accessibility.md)).
 
 ## Undo and Redo
 
-`page.Edit().Undo` and `page.Edit().Redo` call `Handlers.Undo` and `Handlers.Redo`, then draw. A nil handler is a no-op. The library keeps no undo history, so the app owns the stack. The usual shape snapshots the fields in `BeforeEdit` and restores them with `page.Form().SetFormValue`: [examples/login](../examples/login) does that, and [examples/input-lab](../examples/input-lab) wires its edit and clipboard buttons to the methods.
+`page.Edit().Undo` and `page.Edit().Redo` call `Handlers.Undo` and `Handlers.Redo`, then draw. A nil handler is a no-op. The library keeps no undo history, so the app owns the stack. The usual shape snapshots the fields in `BeforeEdit` and restores them with `page.Form().SetFormValue`: [ownframe-examples/login](https://github.com/chinmay-sawant/ownframe-examples/tree/master/login) does that, and [ownframe-examples/input-lab](https://github.com/chinmay-sawant/ownframe-examples/tree/master/input-lab) wires its edit and clipboard buttons to the methods.

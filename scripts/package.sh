@@ -47,10 +47,20 @@ esac
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-[ -f "examples/$example/main.go" ] || {
-	echo "package.sh: no example examples/$example/main.go" >&2
+# Examples live in the ownframe-examples repository. Point
+# OWNFRAME_EXAMPLES_DIR at a checkout; the default is a sibling folder.
+examples_dir=${OWNFRAME_EXAMPLES_DIR:-"$root/../ownframe-examples"}
+[ -f "$examples_dir/$example/main.go" ] || {
+	echo "package.sh: no example $examples_dir/$example/main.go (set OWNFRAME_EXAMPLES_DIR)" >&2
 	exit 1
 }
+examples_dir=$(CDPATH= cd -- "$examples_dir" && pwd)
+
+# Build the example against this checkout of the library, not the tag its
+# go.mod pins, through a throwaway workspace.
+work_dir=$(mktemp -d)
+trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
+printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$root" "$examples_dir" > "$work_dir/go.work"
 
 target_os=$(go env GOOS)
 target_arch=$(go env GOARCH)
@@ -122,7 +132,7 @@ build() { # $1 output, rest source packages
 	env GOOS="$target_os" GOARCH="$target_arch" \
 		CGO_CFLAGS="-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
 		CGO_LDFLAGS="$link_hardening" \
-		go build -C "$root" -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./examples/$example"
+		GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./$example"
 }
 
 desktop_entry() {
@@ -154,7 +164,7 @@ EOF
 
 mkdir -p "$dist"
 staging=$(mktemp -d)
-trap 'rm -rf "$staging"' EXIT
+trap 'rm -rf "$staging" "$work_dir"' EXIT
 
 case $target_os in
 linux)
@@ -186,7 +196,7 @@ wasm_stage="$staging/wasm"
 mkdir -p "$wasm_stage"
 # js/wasm has no cgo; the job-level CGO_ENABLED=1 would break os/user.
 env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
-	go build -C "$root" -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./examples/$example"
+	GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./$example"
 
 goroot=$(go env GOROOT)
 if [ -f "$goroot/lib/wasm/wasm_exec.js" ]; then

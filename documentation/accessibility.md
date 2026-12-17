@@ -42,7 +42,7 @@ not ship a screen reader.
 
 ## Try the example
 
-Run `go run ./examples/accessibility` to open the desktop API lab. Its semantic
+Run `go run ./accessibility` to open the desktop API lab. Its semantic
 fixtures cover every exported role. The snapshot prints tree identity and
 revision, parent and child links, names, descriptions, values, bounds, state
 flags, and available actions. Password values are displayed as `[redacted]`.
@@ -57,7 +57,7 @@ Automated example tests guard role, metadata, action, password, and error
 coverage:
 
 ```sh
-go test ./examples/accessibility/...
+go test ./accessibility/...
 ```
 
 The demo is an API inspector. Linux also registers the same snapshot as a live

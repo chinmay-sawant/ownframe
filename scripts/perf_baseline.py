@@ -15,10 +15,6 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = (
     ('./internal/page', 'BenchmarkRedrawStages|BenchmarkRedrawWarm|BenchmarkRedrawCold|BenchmarkRedrawHeavyWarm'),
-    ('./examples/platform/...', 'BenchmarkClickCount'),
-    ('./examples/perf-benchmarks', 'BenchmarkNormalRedraw|BenchmarkLargeRedraw|BenchmarkFlappyTick'),
-    ('./examples/perf-benchmarks', 'BenchmarkRetainedMutations|BenchmarkListPatchVsRebuild'),
-    ('./examples/perf-benchmarks', '^BenchmarkListWorkloads$/^PerfOff$'),
     ('./test', 'BenchmarkFrame_(WarmRedraw|Dirty|Click)'),
 )
 
@@ -91,18 +87,14 @@ def main():
     parser.add_argument('--count', type=int, default=5)
     parser.add_argument('--benchtime', default='1s')
     parser.add_argument('--max-ratio', type=float, default=1.3)
-    parser.add_argument('--suite', choices=('baseline', 'list'), default='baseline')
+    parser.add_argument('--suite', choices=('baseline',), default='baseline',
+                        help='the list suite moved to ownframe-examples (scripts/perf_baseline.py)')
     parser.add_argument('--conditions', default='', help='record concurrent workloads and machine conditions')
-    parser.add_argument('--profiles', action='store_true', help='capture a separate list resize CPU and allocation profile')
     args = parser.parse_args()
     root = args.root.resolve()
     exclude = re.compile(args.exclude) if args.exclude else None
     if args.count < 2 or not math.isfinite(args.max_ratio) or args.max_ratio <= 1:
         parser.error('count must be at least 2 and max-ratio must be finite and greater than 1')
-    if args.suite == 'list' and not args.conditions.strip():
-        parser.error('--suite list requires --conditions describing concurrent workloads')
-    if args.profiles and args.suite != 'list':
-        parser.error('--profiles requires --suite list')
     args.out.parent.mkdir(parents=True, exist_ok=True)
     metadata = args.out.with_suffix('.json')
     if metadata.resolve() == args.out.resolve():
@@ -112,13 +104,6 @@ def main():
               'excluded_benchmarks': args.exclude, 'raw_output': str(args.out), 'benchmarks': {},
               'suite': args.suite, 'conditions': args.conditions, 'commands': []}
     groups = GROUPS
-    if args.suite == 'list':
-        groups = (('./examples/perf-benchmarks', '^BenchmarkListWorkloads$'),)
-        report['fixture'] = {'rows': 1000, 'row_height_css_px': 40, 'header_height_css_px': 40,
-                             'viewport': [800, 600], 'resize_widths': [800, 801],
-                             'scroll_offsets': [4000, 8000], 'cache': 'initial committed frame before timing',
-                             'instrumentation': ['PerfOff', 'PerfOn'], 'windowed_overscan_rows': 4,
-                             'scroll_scope': 'host offset submission and retained row geometry; no GPU presentation'}
     if args.baseline and args.baseline.resolve() == metadata.resolve():
         parser.error('baseline and output report must be different files')
     try:
@@ -140,27 +125,12 @@ def main():
             raise ValueError('no benchmarks remain after exclusions')
         if any(metric['ns/op']['count'] != args.count for metric in report['benchmarks'].values()):
             raise ValueError('benchmark sample count does not match requested count')
-        if args.suite == 'list':
-            validate_list_inventory(report['benchmarks'])
         report['cpu_model'] = sorted(set(re.findall(r'^cpu: (.+)$', args.out.read_text(), re.M)))
         if args.baseline:
             baseline = json.loads(args.baseline.read_text())
             if baseline.get('status') != 'passed':
                 raise ValueError('baseline did not pass')
             compare(report, baseline, args.max_ratio)
-        if args.profiles:
-            prefix = args.out.with_suffix('').resolve()
-            profile_command = ['go', 'test', '-p', '1', './examples/perf-benchmarks', '-run', '^$',
-                               '-bench', '^BenchmarkListWorkloads$/^PerfOff$/^Resize$', '-benchtime', '2s',
-                               '-cpuprofile', str(prefix) + '.cpu', '-memprofile', str(prefix) + '.alloc',
-                               '-o', str(prefix) + '.test']
-            report['commands'].append(profile_command)
-            profile_log = Path(str(prefix) + '.profiles.txt')
-            with profile_log.open('w') as output:
-                subprocess.run(profile_command, cwd=root, stdout=output, stderr=subprocess.STDOUT, check=True)
-            report['profiles'] = {'cpu': str(prefix) + '.cpu', 'allocations': str(prefix) + '.alloc',
-                                  'binary': str(prefix) + '.test', 'log': str(profile_log),
-                                  'scope': 'separate instrumented profile capture; excluded from timing medians'}
         report['status'] = 'passed'
         print(args.out.read_text(), end='')
         print(f'Wrote {metadata}')
@@ -170,14 +140,6 @@ def main():
     finally:
         report['finished_at'] = datetime.now(timezone.utc).isoformat()
         metadata.write_text(json.dumps(report, indent=2) + '\n')
-
-
-def validate_list_inventory(benchmarks):
-    expected = {f'github.com/chinmay-sawant/ownframe/examples/perf-benchmarks/BenchmarkListWorkloads/{mode}/{workload}'
-                for mode in ('PerfOff', 'PerfOn')
-                for workload in ('Unchanged', 'TextUpdate', 'ScrollOffset', 'Resize', 'WindowedScroll')}
-    if set(benchmarks) != expected:
-        raise ValueError('list workload inventory differs from the ten required variants')
 
 
 def interrupted(signum, _frame):

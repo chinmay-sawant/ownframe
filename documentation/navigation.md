@@ -24,7 +24,7 @@ page.Route("inbox", `<h1 id="in">Inbox</h1>`)
 
 `SetData` still applies to whichever template is current. `Load` does not change the data. `Load`, `Back`, and `Forward` reset form state, because the current document changed ([forms.md](forms.md)). The theme is untouched, and the window keeps the scroll offset, pulled back inside a page that got shorter.
 
-The [history example](../examples/history) drives `Load`, `Back`, `Forward`, `HTML`, and `Route` from toolbar boxes.
+The [history example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/history) drives `Load`, `Back`, `Forward`, `HTML`, and `Route` from toolbar boxes.
 
 ## Load literal HTML
 

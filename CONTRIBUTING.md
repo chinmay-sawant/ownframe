@@ -38,7 +38,7 @@ Split code when responsibilities diverge. Consolidate files that were split only
 
 `make docs-check` compiles the Go snippets extracted from the guides against the public API. `make plans-check` checks the current status ledger. `make graphics-check` runs window pixel checks and replay parity in isolated Xvfb sessions. See [testing.md](documentation/testing.md) for scope and prerequisites.
 
-The maintained teaching examples are listed in `examples/maintenance.json`. Other examples are experiments and remain in the compatibility suite; new library features need a focused example rather than another app clone.
+The maintained teaching examples are listed in `ownframe-examples/maintenance.json`. Other examples are experiments and remain in the compatibility suite; new library features need a focused example rather than another app clone.
 
 ## Public API after the Page wrap
 
@@ -57,26 +57,26 @@ The longer list is [plans/v0.0.3/prod-ready-task/field-go-practices.md](plans/v0
 
 ## Tagging the library and the examples module
 
-`examples/go.mod` pins the latest published `github.com/chinmay-sawant/ownframe` tag for standalone builds. The repository's `go.work` uses the root module during in-repo development, so do not add a local path replacement. Keep the blinkless version in `examples/go.mod` equal to the root `go.mod`.
+`ownframe-examples/go.mod` pins the latest published `github.com/chinmay-sawant/ownframe` tag for standalone builds. The repository's `go.work` uses the root module during in-repo development, so do not add a local path replacement. Keep the blinkless version in `ownframe-examples/go.mod` equal to the root `go.mod`.
 
 Two-step tag:
 
 1. Tag the library `vX.Y.Z`.
-2. Bump the examples require to that tag, run `GOWORK=off go -C examples mod tidy`, and tag `examples/vX.Y.Z`.
+2. Bump the examples require to that tag, run `GOWORK=off go -C examples mod tidy`, and tag `ownframe-examples/vX.Y.Z`.
 
 Keep local path replacements out of both module manifests. The workspace supplies the root module during in-repo development.
 
 ## Features and demos
 
-A new feature, or a new demo of one (something like `examples/forms` or `examples/bind`), carries three things:
+A new feature, or a new demo of one (something like `ownframe-examples/forms` or `ownframe-examples/bind`), carries three things:
 
 1. A runnable example under `examples/` that exercises the feature. Make it detailed enough that a reader can see the feature work without reading the library. Most examples accept `-web`; keep that path working when the feature allows it.
 2. A guide under `documentation/`. Add a page for a new feature, or extend the existing page.
-3. Index updates: a row in [documentation/README.md](documentation/README.md), a section in [documentation/features.md](documentation/features.md), and a row in [examples/readme.md](examples/readme.md).
+3. Index updates: a row in [documentation/README.md](documentation/README.md), a section in [documentation/features.md](documentation/features.md), and a row in [ownframe-examples/readme.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md).
 
 When the feature changes behavior that an existing guide describes, edit that guide in the same change.
 
-Do not add a new example whose primary purpose is resembling Telegram, Teams, Spotify, Wispr, Netflix, or another product clone. Feature demos stay small (`examples/bind`, `examples/forms`). Existing clones stay; they are not a template for new apps.
+Do not add a new example whose primary purpose is resembling Telegram, Teams, Spotify, Wispr, Netflix, or another product clone. Feature demos stay small (`ownframe-examples/bind`, `ownframe-examples/forms`). Existing clones stay; they are not a template for new apps.
 
 ## Playground examples
 
@@ -110,7 +110,7 @@ ownframe is accelerated using an AI-assisted development cycle, and AI-assisted 
   fails without the fix. Name it after the finding when one exists.
 - Do not paste secrets, signing keys, or customer data into prompts or
   fixtures. The gitleaks pre-commit hook and CI job scan for them; the
-  `secret`/`secret` demo credentials in `examples/login` are the only
+  `secret`/`secret` demo credentials in `ownframe-examples/login` are the only
   sanctioned placeholder.
 
 For a separate maintainer assessment, use the [review prompt and handoff exercise](documentation/maintenance-review.md). Record what the new maintainer actually ran.

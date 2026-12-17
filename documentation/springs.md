@@ -26,7 +26,7 @@ springs.SkewTo("tag", 12, 0)                       // lean 12 degrees
 springs.BackgroundTo("chip", color.RGBA{R: 245, G: 158, B: 11, A: 255})
 ```
 
-The [springs example](../examples/springs) shows a toggle, a drawer, a bottom
+The [springs example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/springs) shows a toggle, a drawer, a bottom
 sheet, two balls that retarget with different physics, and a lane for each of
 translate (a diagonal move in a taller lane), rotation, scale and opacity plus one
 element that moves, turns, scales and fades at once, then width, height, skew and color.
@@ -400,7 +400,7 @@ Per-step CPU, measured with no rendering:
 
 Live window, measured on 2026-12-10 on WSL2 under WSLg (Xwayland, software
 rendering, a 2560 x 1600 monitor that reports 59.99 Hz). The
-[springs example](../examples/springs) ran built with `-tags ownframe_debug` and
+[springs example](https://github.com/chinmay-sawant/ownframe-examples/tree/master/springs) ran built with `-tags ownframe_debug` and
 `-perf`, as a 1920 x 1080 page on that monitor. One xdotool click sent two balls
 on a spring trip that moved for about 5 seconds. Present counts, frame
 percentiles and RSS come from `/debug/state`, CPU from `/proc`. Moving rows are
@@ -416,7 +416,7 @@ the steady seconds after the first.
   second with a core near saturation, so this machine cannot reach 60, 120 or
   144 at 1920 x 1080, and these runs do not show a cap being met. They show the
   loop stays on the active path and does not exceed the cap.
-- The CSS keyframe example (`examples/animations`) at the same size and a 60
+- The CSS keyframe example (`ownframe-examples/animations`) at the same size and a 60
   cap ran at 40-47 presents a second with 90-106% CPU, p95 11-18 ms, p99
   16-25 ms and 213-221 MB RSS. Its content differs, so this is a ceiling check
   and not a comparison: the limit here is the renderer, not springs.

@@ -10,7 +10,7 @@ Native hosts are in [platforms.md](platforms.md).
 ## Starting it
 
 ```
-go run ./examples/login -web
+go run ./login -web
 ```
 
 `-web` calls `Serve` instead of `Run`, and `-addr` changes the listen address.
@@ -22,7 +22,7 @@ go run ./examples/login -web
 | web | 127.0.0.1:8110 |
 | platform | 127.0.0.1:8115 |
 
-[examples/web](../examples/web) is the web mode example: a counter, a note
+[ownframe-examples/web](https://github.com/chinmay-sawant/ownframe-examples/tree/master/web) is the web mode example: a counter, a note
 field, and a reset button on one page.
 
 ## Routes
@@ -98,7 +98,7 @@ bus) sets `ServeOptions{PollFunc: fn}`. The server calls `fn` under the same
 mutex before each `/`, `/frame.png`, `/dom` and `/state` response, so the app
 can update and `Redraw` its page without racing a click. An error is logged once
 per distinct message and the request still succeeds. `PollFunc` also keeps the
-shell refreshing. `examples/desktop-cat` is the reference use.
+shell refreshing. `ownframe-examples/desktop-cat` is the reference use.
 
 When the screen implements `host.Ticker`, `Serve` starts a loop at about 60 Hz.
 It locks the same mutex, calls `Tick`, drains the damage with

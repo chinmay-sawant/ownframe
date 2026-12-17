@@ -60,7 +60,7 @@ Stage benches from `scripts/perf-baseline.sh`: TemplateExecute 578 ns, HTMLParse
 
 ## v0.0.2 demo apps after the perf pass
 
-Measured 2026-10-13 on commit `de786e6`, machine Chinmay (WSL2, Mesa software rasterizer, 24 cores). These rows cover the three demos that take `-perf` (departure-board, spotify-player, wispr-flow-dashboard), not the three benchmark apps in the sections above. Panel rows (Go heap, RSS, alloc, frame, FPS) were read from the devtools Frame tab in a 1908x999 window with the dock open; idle CPU and the RSS means come from `scripts/perf-apps.sh` with the dock closed, 20 one-second samples per app. The before column is the same tree before this pass: the original Frame tab capture for the panel rows, the pre-pacing loop for idle CPU.
+Measured 2026-10-13 on commit `de786e6`, machine Chinmay (WSL2, Mesa software rasterizer, 24 cores). These rows cover the three demos that take `-perf` (departure-board, spotify-player, wispr-flow-dashboard), not the three benchmark apps in the sections above. Panel rows (Go heap, RSS, alloc, frame, FPS) were read from the devtools Frame tab in a 1908x999 window with the dock open; idle CPU and the RSS means come from `ownframe-examples/scripts/perf-apps.sh` with the dock closed, 20 one-second samples per app. The before column is the same tree before this pass: the original Frame tab capture for the panel rows, the pre-pacing loop for idle CPU.
 
 | Metric | departure-board | spotify-player | wispr-flow-dashboard |
 |---|---|---|---|
@@ -151,11 +151,11 @@ Commands run sequentially:
 ```sh
 sh scripts/perf-baseline.sh --count 3 --benchtime 500ms --out perf-baseline.txt
 sh scripts/perf-baseline.sh --suite list --conditions "sequential isolated run" --count 3 --benchtime 500ms --out perf-list.txt
-go test -p 1 -run '^$' -bench '^BenchmarkAnimationTick$' -benchmem -count 3 -benchtime 500ms ./examples/animations
+go test -p 1 -run '^$' -bench '^BenchmarkAnimationTick$' -benchmem -count 3 -benchtime 500ms ./animations
 go test -p 1 -run '^$' -bench '^BenchmarkFrame_' -benchmem -benchtime 300ms ./test
 go test -p 1 -run '^$' -bench . -benchmem -benchtime 300ms ./internal/motion ./internal/frame ./internal/textrun ./internal/page/patch
 go test -p 1 -run '^$' -bench '^(BenchmarkScaleStages|BenchmarkLayoutModels)$' -benchmem -benchtime 500ms ./internal/page
-go test -p 1 -run '^$' -bench '^BenchmarkListPatchVsRebuild$' -benchmem -count 3 -benchtime 500ms ./examples/perf-benchmarks
+go test -p 1 -run '^$' -bench '^BenchmarkListPatchVsRebuild$' -benchmem -count 3 -benchtime 500ms ./perf-benchmarks
 ```
 
 ### Core pipeline and page (`scripts/perf-baseline.sh`, median of 3)
@@ -173,7 +173,7 @@ go test -p 1 -run '^$' -bench '^BenchmarkListPatchVsRebuild$' -benchmem -count 3
 | `BenchmarkRedrawStages/CSSApply` | **2.24 µs** | 3.18 KB | 37 | Blinkless CSS selector match/apply |
 | `BenchmarkRedrawStages/DisplayList` | **36.8 µs** | 33.9 KB | 110 | Layout, text measure, and display-list emit |
 | `BenchmarkRedrawCold` | **65.7 µs** | 64.8 KB | 204 | Full cold parse, style, and layout (`1.000 parses/op`) |
-| `BenchmarkClickCount` | **221 µs** | 118 KB | 532 | Click handler plus full redraw (`examples/platform`) |
+| `BenchmarkClickCount` | **221 µs** | 118 KB | 532 | Click handler plus full redraw (`ownframe-examples/platform`) |
 | `BenchmarkLargeRedraw` | **17.14 ms** | 2.79 MB | 7,234 | Large unwindowed full rebuild |
 
 ### 1,000-row list workloads (`--suite list`, median of 3)
@@ -229,7 +229,7 @@ go test -p 1 -run '^$' -bench '^BenchmarkListPatchVsRebuild$' -benchmem -count 3
 | `BenchmarkFrame_WarmRedraw_Card` | **499 ns** | 0 B | 0 | `test` |
 | `BenchmarkFrame_WarmRedraw_Dashboard` | **512 ns** | 0 B | 0 | `test` |
 | `BenchmarkFrame_Click_Dispatch` | **2.19 µs** | 496 B | 5 | `test` |
-| `BenchmarkAnimationTick` | **97.7 µs** | 16.6 KB | 38 | `examples/animations` |
+| `BenchmarkAnimationTick` | **97.7 µs** | 16.6 KB | 38 | `ownframe-examples/animations` |
 
 ## Latest native Windows GPU baseline (2026-11-25)
 

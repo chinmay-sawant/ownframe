@@ -6,7 +6,7 @@ Go library that renders HTML and CSS screens through [blinkless](https://github.
 
 - **Public API (module root `ownframe`):** Keep the public API at the module root (do not move it into `api/`). `ownframe.Page` wraps an unexported `*page.Page` behind an explicit delegated method set (`api.go`, `page.go`, `page_*.go`, `run.go`, `serve.go`, `elements.go`, `events.go`, `clipboard.go`, `crash.go`, `fetch.go`, `ipc.go`). `NewGame` returns the Ebiten game for tests without calling `Run`.
 - **Target native hosts:** Currently in the `v0.0.x` preview cycle (no `v1.0` tag yet). Target native hosts are desktop `Run` (Linux, Windows, macOS) and Android `BindMobile`. Wasm (`scripts/browser.sh`, `browser/index.html`) and `-web` (`Serve`, `internal/web`) are previews/debuggers, not release hosts. See `documentation/platforms.md`.
-- **Modules & workspace:** `examples/` is its own Go module (`github.com/chinmay-sawant/ownframe/examples`) joined by `go.work` so library module zips carry no examples. `examples/go.mod` pins the latest published `ownframe` tag for standalone builds. In-repo development uses the root module listed in `go.work`, so module manifests need no local `replace` directives. Keep the `blinkless` pin in `examples/go.mod` equal to root `go.mod`. For a release, tag `vX.Y.Z`, bump `examples/go.mod` to that tag, and tag `examples/vX.Y.Z`.
+- **Modules & examples:** The examples live in the separate repository [ownframe-examples](https://github.com/chinmay-sawant/ownframe-examples) (module `github.com/chinmay-sawant/ownframe-examples`), so library module zips carry no examples. Its `go.mod` pins the latest published `ownframe` tag. To test a library change against the examples, put an untracked `go.work` in a sibling checkout (`use . ../ownframe`). Examples may only use the public API: Go refuses `ownframe/internal/` imports from outside this module, so export what an example needs. Keep the `blinkless` pin in the examples `go.mod` equal to the root `go.mod`. For a release, tag `vX.Y.Z` here, then bump the examples `go.mod` to that tag in ownframe-examples (no separate examples tag). Release packaging (`scripts/package.sh login`) and the website demo build read a checkout through `OWNFRAME_EXAMPLES_DIR`.
 - **Core internal packages:**
   - `internal/page`: Page state, template execution, `Load`/`Back`/`Forward`/`Route`, form values, caret/selection, focus order, dirty regions (`Probe().TakeDirty`), hot reload (`PollReload`), perf opt-in (`WithPerf`), and accessibility snapshots.
   - `internal/render`: Cached parsed HTML + styled CSS document; size/state changes relayout via `css.Relayout` without reparsing.
@@ -17,11 +17,11 @@ Go library that renders HTML and CSS screens through [blinkless](https://github.
   - `internal/host`: Unexported `Screen` and optional host interfaces (`Ticker`, `Inspector`, `Reloader`, `Dropper`, `Focuser`, `Hoverer`, `ContextMenu`, `CursorShape`, `ScrollRequester`, `IME`, `LongPresser`). Never imports root `ownframe`.
   - `internal/atspi`: Linux AT-SPI accessibility bridge (`internal/window/a11y_atspi.go`). Password values stay empty; macOS VoiceOver is not shipped (`documentation/atspi.md`, `documentation/accessibility-native.md`).
   - `internal/uia`: Windows (amd64, arm64) UI Automation provider (`internal/window/a11y_uia_windows.go`). Validated with NVDA and Narrator; JAWS untested. Two details decide whether any event reaches a client (`ProviderOptions_ServerSideProvider`, and answering every `WM_GETOBJECT` object ID), and hit testing needs the assembly thunks in `hit_windows_*.s` (`documentation/accessibility-native.md`).
-  - `androidaccess` (+ `internal/a11ybridge`, `internal/window/a11y_android.go`): Android TalkBack accessibility bridge paired with `dev.ownframe.android.AccessibilityBridge` in `examples/android-host`.
+  - `androidaccess` (+ `internal/a11ybridge`, `internal/window/a11y_android.go`): Android TalkBack accessibility bridge paired with `dev.ownframe.android.AccessibilityBridge` in `android-host` in ownframe-examples.
   - `internal/clipboard`, `internal/filepick`, `internal/crash`, `internal/fetch`, `internal/ipc`, `internal/textrun`, `internal/web`: Platform and utility subsystems. `Serve` exposes no clipboard route; `ServeWithOptions` gates debug/pprof behind explicit `InsecureAllow*` flags.
-- **Engine (`blinkless`):** Pinned in `go.mod` and mirrored in `examples/go.mod` (no `replace`). Text replay requires Ebiten v2.10.4+ (`go-text/typesetting` v0.3.4+ lookup cache).
-- **Components & UI:** `ui/` + `components/chadcn` (chart skins live under `examples/builder/charts/`). See `documentation/components.md` and `documentation/chadcn.md`.
-- **Examples & Android:** See `examples/readme.md` for all examples (`login` accepts `secret`/`secret`, `code-view`, `telegram`, `spotify-player`, `desktop-cat`, `wispr-flow-dashboard`, `examples/builder/ui-builder`, `examples/builder/loglens`, etc.). For Android `ebitenmobile bind` (`scripts/android.sh`, `scripts/android-release.sh`), **do not export `GOWORK`**: gomobile copies packages into a temporary module that `go.work` would disown.
+- **Engine (`blinkless`):** Pinned in `go.mod` and mirrored in the ownframe-examples `go.mod` (no `replace`). Text replay requires Ebiten v2.10.4+ (`go-text/typesetting` v0.3.4+ lookup cache).
+- **Components & UI:** `ui/` + `components/chadcn` (chart skins live under `builder/charts/` in ownframe-examples). See `documentation/components.md` and `documentation/chadcn.md`.
+- **Examples & Android:** See ownframe-examples `readme.md` for all examples (`login` accepts `secret`/`secret`, `telegram`, `spotify-player`, `desktop-cat`, `wispr-flow-dashboard`, `builder/ui-builder`, `builder/loglens`, etc.). The code viewer is the separate [own-code](https://github.com/chinmay-sawant/own-code) repository. Android build scripts (`scripts/android.sh`, `scripts/android-release.sh`) live in ownframe-examples. For Android `ebitenmobile bind`, **do not export `GOWORK`**: gomobile copies packages into a temporary module that `go.work` would disown.
 - **Standalone CLI preview tools:** `cmd/animation-preview`, `cmd/transition-preview`, `cmd/internal/`, and the `scripts/` module tool `scripts/cmd/benchscore` (it carries `golang.org/x/perf` and the `govulncheck` tool so the library module does not).
 
 Read `documentation/features.md` before changing paint, theming, frames, IPC, navigation, crash reports, fetch, clipboard, drag and drop, or DevTools.
@@ -33,7 +33,6 @@ Read `documentation/features.md` before changing paint, theming, frames, IPC, na
 - No new `type X =` alias at module root except documented allowlisted re-exports (`alias_allow_test.go`).
 - No new `func (p *Page)` on `internal/page` added solely to grow `ownframe.Page`.
 - Public `Page` delegates domain doors: `Form()`, `Edit()`, `Scroll()`, `Window()`, `Access()`, `Probe()`, and `Testing()`. `Page.Testing()` is for `*_test.go` files only (`api_testing_test.go`).
-- No new example imports of `github.com/chinmay-sawant/ownframe/internal/` (`make internal-import-check`).
 - Do not scan or inspect files outside the ownframe repository unless explicitly requested.
 
 ## Package and file cohesion
@@ -44,7 +43,7 @@ Keep related test scenarios and fixtures together. Do not split files solely to 
 
 ## Lint
 
-`make lint` is the lint gate (`scripts/run-lint.py`). It runs `make tools-check`, `scripts/lint_test.sh`, pinned `golangci-lint` (`GOLANGCI_LINT_VERSION` in `Makefile`) over both Go modules, `make docs-check`, `make plans-check`, `make repo-size-check`, `make examples-check`, `make internal-import-check`, and `npm --prefix frontend run lint` (ESLint 10).
+`make lint` is the lint gate (`scripts/run-lint.py`). It runs `make tools-check`, `scripts/lint_test.sh`, pinned `golangci-lint` (`GOLANGCI_LINT_VERSION` in `Makefile`) over the library module, `make docs-check`, `make plans-check`, `make repo-size-check`, and `npm --prefix frontend run lint` (ESLint 10).
 
 Policy lives in `.golangci.yml` (curated enable list, not `enable-all`). `//nolint` is a last resort and requires a written reason.
 
@@ -57,7 +56,7 @@ CI (`.github/workflows/ci.yml`) runs `make test`, `make lint`, `make test-race` 
 
 ## Builds
 
-Do not run `go build ./...` (it links every example and leaves binaries in the repo root). Use `make build` (`go vet -p 1 ./... ./examples/...`, or `make build BUILD_P=4`). For one example: `go vet -p 1 ./examples/login`.
+Do not run `go build ./...` (it links every command and leaves binaries in the repo root). Use `make build` (`go vet -p 1 ./...`, or `make build BUILD_P=4`). For one example, run `go vet -p 1 ./login` inside ownframe-examples.
 
 - **Website:** `npm --prefix frontend run build` builds the site and nine WebAssembly demos into `frontend/dist/`. GitHub Actions publishes that directory. Commit website sources and preview images. Generated WebAssembly and Android APKs stay out of Git.
 
@@ -65,15 +64,15 @@ Do not run `go build ./...` (it links every example and leaves binaries in the r
 
 Follow `documentation/testing.md` ("Testing an app by driving it"):
 1. Compare three things per row: description, painted picture, and readout. Assert on `page.Probe().Display()`, not readout text alone.
-2. Prefer headless Go tests first (`liveRig` in `examples/blinkless-all/nav_scripted.go`). Write the failing test, then fix.
+2. Prefer headless Go tests first (`liveRig` in `blinkless-all/nav_scripted.go` of ownframe-examples). Write the failing test, then fix.
 3. For static pictures, serve with `-web ADDR` and read `/frame.png`, `/click`, `/wheel` via `curl` (matching `Origin`; negative `dy` scrolls down).
 4. For live state, run with `-snapshot ADDR`, drive via `scripts/gui-drive.sh`, and inspect `/frame.png`. Park pointer off scrollable boxes before scrolling. If the window cannot be reached, report it as untested.
 5. Inspect screenshots directly; report mismatches as web-only, window, or both.
-6. Put scratch binaries/screenshots in scratch directories (`go build -o <scratch>/app ./examples/<name>`); stop servers with `pgrep -x <name>`, never `pkill -f <text>`.
+6. Put scratch binaries/screenshots in scratch directories (`go build -o <scratch>/app ./<name>` run inside ownframe-examples); stop servers with `pgrep -x <name>`, never `pkill -f <text>`.
 
 ## Before you finish
 
-- For docs or maintenance tooling: run `make docs-check plans-check examples-check tools-check repo-size-check`.
+- For docs or maintenance tooling: run `make docs-check plans-check tools-check repo-size-check`.
 - For paint or window changes: also run `make graphics-check`.
 - Run `gofmt` on every edited Go file and run `make test` (`make test TEST_P=1` if memory-constrained).
 - Leave `~/.Xauthority` untouched.

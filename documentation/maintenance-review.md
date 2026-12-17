@@ -8,7 +8,7 @@ Give the prompt below to a reviewer who has not implemented the changes. Record 
 
 Review OwnFrame as a Go library maintained by someone who may disappear. Be opinionated and substantiate every finding with current source, a reproducible command, or an observed artifact.
 
-Start with `AGENTS.md`, `CONTRIBUTING.md`, `go.mod`, `examples/go.mod`, `Makefile`, `.golangci.yml`, and the last 20 commits. Read `documentation/features.md`, `documentation/platforms.md`, and `plans/README.md`. Distinguish implementation, deferred scope, superseded plans, and behavior that still needs validation.
+Start with `AGENTS.md`, `CONTRIBUTING.md`, `go.mod`, `ownframe-examples/go.mod`, `Makefile`, `.golangci.yml`, and the last 20 commits. Read `documentation/features.md`, `documentation/platforms.md`, and `plans/README.md`. Distinguish implementation, deferred scope, superseded plans, and behavior that still needs validation.
 
 Investigate these questions:
 

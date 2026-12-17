@@ -89,7 +89,7 @@ Fix (merged on `master` in blinkless and ownframe):
 ## Dependency state
 
 The text-clip fix and debug routes are merged on `master` and included in the
-pinned `blinkless` version in `go.mod` and `examples/go.mod` (kept equal; `make
+pinned `blinkless` version in `go.mod` and `ownframe-examples/go.mod` (kept equal; `make
 docs-check` enforces that parity, and module manifests carry no `replace` directives).
 
 ## Known gaps

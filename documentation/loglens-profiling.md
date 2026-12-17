@@ -1,6 +1,6 @@
 # Profile Loglens on Windows
 
-> **Status:** Point-in-time profiling runbook for `examples/builder/loglens` on Windows (recorded during `v0.0.3`). See [performance.md](performance.md) for current library profiling guides.
+> **Status:** Point-in-time profiling runbook for `ownframe-examples/builder/loglens` on Windows (recorded during `v0.0.3`). See [performance.md](performance.md) for current library profiling guides.
 
 Use a fresh process for each repetition. Keep the executable, content viewport,
 phase durations, warmup, and DevTools setting in the capture metadata. The
@@ -17,7 +17,7 @@ From the OwnFrame checkout, build the named example in WSL:
 
 ```sh
 GOOS=windows GOARCH=amd64 go build -p 1 -tags ownframe_debug \
-  -o temp/loglens.exe ./examples/builder/loglens
+  -o temp/loglens.exe ./builder/loglens
 go version -m temp/loglens.exe > temp/loglens-build-info.txt
 ```
 
@@ -53,7 +53,7 @@ The collector never sets a Go memory limit or calls `FreeOSMemory`.
 Analyze the timestamped folder in WSL:
 
 ```sh
-python3 scripts/loglens-report.py /mnt/c/Users/<you>/Downloads/loglens-dumps/TIMESTAMP \
+python3 ownframe-examples/scripts/loglens-report.py /mnt/c/Users/<you>/Downloads/loglens-dumps/TIMESTAMP \
   --out temp/loglens-report.json
 ```
 
@@ -73,7 +73,7 @@ go tool pprof -inuse_space -top CAPTURE/run-1/navigation/heap-after.pb.gz
 go tool pprof -alloc_space -top \
   -base CAPTURE/run-1/navigation/allocs-before.pb.gz \
   CAPTURE/run-1/navigation/allocs-after.pb.gz
-bash scripts/loglens-phase-allocs.sh CAPTURE
+bash ownframe-examples/scripts/loglens-phase-allocs.sh CAPTURE
 ```
 
 The phase command prints separate allocation diffs for hover and resize. It
@@ -115,10 +115,10 @@ or the driver's internal allocation owners.
 ## Local regression checks
 
 ```sh
-go test -p 1 ./examples/builder/loglens \
+go test -p 1 ./builder/loglens \
   -run 'TestButtonHoverUsesScopedLayout|TestNavigationRetainedHeapPlateaus' -count=1 -v
 go test -p 1 ./internal/page -run TestHoverSelectorsMatchFullLayout -count=1
-go test -p 1 ./examples/builder/loglens -run '^$' \
+go test -p 1 ./builder/loglens -run '^$' \
   -bench 'BenchmarkLoglensResize|BenchmarkLoglensPointerHover' \
   -benchmem -benchtime=30x -count=3
 python3 -m unittest discover -s scripts -p test_loglens_report.py

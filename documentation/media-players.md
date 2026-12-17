@@ -3,19 +3,19 @@
 ownframe has no `<audio>` or `<video>` element and no audio API. A page can still run
 a real player: plain boxes for the controls and the bars, and Go code that plays the
 sound and paints the picture. The **Audio player** and **Video player** tabs of
-`examples/blinkless-all` do exactly that, and this page records how they work and what
-they run into. The player code is example-side (`examples/music`, `examples/video`);
+`ownframe-examples/blinkless-all` do exactly that, and this page records how they work and what
+they run into. The player code is example-side (`ownframe-examples/music`, `ownframe-examples/video`);
 package `ownframe` imports neither.
 
 ## What each tab plays
 
 | Tab | Clip | Decoded by | Files |
 |---|---|---|---|
-| **Audio player** | "3 AM Echoes", btahir, Open Lo-Fi, **CC0**, 97 s, MP3, 1.1 MB | `examples/music` (Ebiten MP3 decoder) | `tab_audio.go`, `audio_session.go`, `audio_tick.go`, `audio_seek.go` |
-| **Video player** | Big Buck Bunny seconds 22 to 38, Blender Foundation, **CC BY 3.0**, 16 s, 320x180 at 24 fps, MPEG-1 video and MP2 audio, 1.5 MB | `examples/video` over `github.com/gen2brain/mpeg` (pure Go, no cgo) | `tab_video.go`, `video_session.go`, `video_tick.go`, `examples/video/` |
+| **Audio player** | "3 AM Echoes", btahir, Open Lo-Fi, **CC0**, 97 s, MP3, 1.1 MB | `ownframe-examples/music` (Ebiten MP3 decoder) | `tab_audio.go`, `audio_session.go`, `audio_tick.go`, `audio_seek.go` |
+| **Video player** | Big Buck Bunny seconds 22 to 38, Blender Foundation, **CC BY 3.0**, 16 s, 320x180 at 24 fps, MPEG-1 video and MP2 audio, 1.5 MB | `ownframe-examples/video` over `github.com/gen2brain/mpeg` (pure Go, no cgo) | `tab_video.go`, `video_session.go`, `video_tick.go`, `ownframe-examples/video/` |
 
 Attribution for both clips is shown on the tab. The video clip's source URL and the
-`ffmpeg` command that made it are in `examples/video/assets/ATTRIBUTION`.
+`ffmpeg` command that made it are in `ownframe-examples/video/assets/ATTRIBUTION`.
 
 ## Audio context
 
@@ -97,10 +97,10 @@ drag does not.
 
 ## Tests
 
-- `go test -run Audio ./examples/blinkless-all` and `go test -run Video ./examples/blinkless-all`
+- `go test -run Audio ./blinkless-all` and `go test -run Video ./blinkless-all`
   play each tab against a fake voice and a fake audio context, so no sound card is needed.
   They read the painted fill width and the video surface from `Probe().Display()`.
-- `go test ./examples/video` covers the decoder (frame count, size, duration), the player
+- `go test ./video` covers the decoder (frame count, size, duration), the player
   clock, seek, and the no-device paths.
 - Audible output is not tested. Check it by hand in a window on a machine with a sound device.
 

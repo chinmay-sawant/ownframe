@@ -286,7 +286,7 @@ whole content once. On the same board the single union rect replayed 630 of
 percent of the worst-frame operation count. The `rotate` row takes the tick's
 retarget path: `page.Probe().Generation()` does not move, `RedrawNS` stays the initial
 draw, and no frame after the first is full-content. The full tables and the
-command lines are in `examples/departure-board/PERFORMANCE.md`.
+command lines are in `ownframe-examples/departure-board/PERFORMANCE.md`.
 
 ## Proving it with counters
 

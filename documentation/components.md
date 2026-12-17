@@ -198,9 +198,9 @@ view, err := ui.Mount(config, chadcn.Screen(
 
 ## Gallery
 
-Run `go run ./examples/builder/ui-builder` from the repo root, and open the wasm preview, which is not a 1.0 host, at [UI builder preview](../frontend/public/demos/ui-builder/index.html).
+Run `go run ./builder/ui-builder` from the repo root, and open the wasm preview, which is not a 1.0 host, at [UI builder preview](../frontend/public/demos/ui-builder/index.html).
 
-`examples/builder/loglens` is the dashboard that uses the set.
+`ownframe-examples/builder/loglens` is the dashboard that uses the set.
 
 ## Limits
 

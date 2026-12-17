@@ -90,7 +90,7 @@ Run the live action check on a Linux desktop with `gdbus`, `DISPLAY`, and a
 working accessibility bus:
 
 ```sh
-python3 scripts/check-atspi-actions.py --out temp/atspi-actions.json
+python3 ownframe-examples/scripts/check-atspi-actions.py --out temp/atspi-actions.json
 ```
 
 The script opens the accessibility example, focuses its field through AT-SPI,
@@ -106,7 +106,7 @@ and Orca use):
 
 ```sh
 # Terminal 1: start a desktop app. The login example is small.
-go run ./examples/login
+go run ./login
 
 # Terminal 2: read the desktop tree.
 /usr/bin/python3.10 - <<'PY'

@@ -6,8 +6,8 @@ const sources = import.meta.glob('../../documentation/*.md', {
   query: '?raw', import: 'default', eager: true,
 });
 const extras = import.meta.glob([
-  '../../examples/readme.md', '../../examples/desktop-cat/readme.md',
-  '../../examples/telegram/android/README.md',
+  '@examples/readme.md', '@examples/desktop-cat/readme.md',
+  '@examples/telegram/android/README.md',
 ], { query: '?raw', import: 'default', eager: true });
 
 const labels = {
@@ -70,12 +70,19 @@ function splitCodegenDocuments(entry) {
   }).filter(Boolean);
 }
 
+// import.meta.glob keys an aliased pattern by its resolved path, which depends
+// on where the examples checkout sits. Match the known files by suffix instead.
+const exampleFiles = ['telegram/android/README.md', 'desktop-cat/readme.md', 'readme.md'];
+const exampleRelative = (path) => exampleFiles.find((file) => path.endsWith(`/${file}`));
+
 const markdownDocuments = Object.entries({ ...sources, ...extras }).map(([path, text]) => {
-  const slug = path.startsWith('../../documentation/')
-    ? path.split('/').pop().replace('.md', '').toLowerCase()
-    : path.replace('../../', '').replace(/\.md$/, '').replaceAll('/', '-').toLowerCase();
+  const example = path.startsWith('../../documentation/') ? null : exampleRelative(path);
+  // Example docs keep their old slugs (examples-readme, examples-desktop-cat-readme).
+  const slug = example
+    ? `examples/${example}`.replace(/\.md$/, '').replaceAll('/', '-').toLowerCase()
+    : path.split('/').pop().replace('.md', '').toLowerCase();
   return {
-    path: path.replace('../../', ''),
+    path: example ? `examples/${example}` : path.replace('../../', ''),
     slug,
     title: text.match(/^# (.+)/m)?.[1] ?? path,
     text: displayTextForDocument(slug, text),

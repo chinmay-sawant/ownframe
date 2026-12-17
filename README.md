@@ -14,7 +14,7 @@ Target native hosts (currently in the `v0.0.x` preview cycle; no `v1.0` tag yet)
 
 The Pages workflow builds the [website and its nine WebAssembly demos](https://chinmay-sawant.github.io/ownframe/). See the [website build instructions](frontend/README.md) for a local preview and the publishing steps.
 
-`scripts/browser.sh` builds a wasm canvas preview. `-web` is a loopback PNG debugger. The capability matrix is in [documentation/platforms.md](documentation/platforms.md).
+`scripts/browser.sh` in ownframe-examples builds a wasm canvas preview. `-web` is a loopback PNG debugger. The capability matrix is in [documentation/platforms.md](documentation/platforms.md).
 
 ## Why ownframe exists
 
@@ -91,28 +91,29 @@ go run github.com/chinmay-sawant/ownframe/cmd/ownframegen \
   -in view.html -out view_gen.go -pkg main -type AppView
 ```
 
-See the [ownframegen guide](documentation/codegen.md) and [examples/codegen](examples/codegen) for the full setup, including `-bind` mode for existing Go view structs.
+See the [ownframegen guide](documentation/codegen.md) and [ownframe-examples/codegen](https://github.com/chinmay-sawant/ownframe-examples/tree/master/codegen) for the full setup, including `-bind` mode for existing Go view structs.
 
 On Wayland, copy and paste use a built-in client for `ext-data-control` / `wlr-data-control` where the compositor offers them (for example wlroots-based compositors). Compositors that do not advertise them, such as GNOME Mutter and Weston in WSLg, fall back to `wl-copy` and `wl-paste` from `wl-clipboard` on PATH. X11, Windows, and macOS with cgo use the OS clipboard. Tests call `UseMemory`. See [clipboard.md](documentation/clipboard.md).
 
 ## Run the demos
 
-From this checkout:
+The examples live in [ownframe-examples](https://github.com/chinmay-sawant/ownframe-examples). Clone it next to this checkout:
 
 ```sh
-go run ./examples/login              # desktop native
-go run ./examples/ops-console        # five-screen yard ops
-go run ./examples/builder/ui-builder # component gallery
+git clone https://github.com/chinmay-sawant/ownframe-examples
+cd ownframe-examples
+go run ./login              # desktop native
+go run ./ops-console        # five-screen yard ops
+go run ./builder/ui-builder # component gallery
+go run ./login -web         # PNG debugger preview
+go run ./desktop-cat        # desktop native overlay
 sh scripts/android-release.sh login  # Android native APK
-sh scripts/android-eyes.sh           # Android native (eyes)
-go run ./examples/login -web         # PNG debugger preview
 sh scripts/browser.sh                # wasm canvas preview
-go run ./examples/desktop-cat        # desktop native overlay
 ```
 
-Start with login and ops-console, and try ui-builder for the component set. The login demo accepts `secret` for both fields. Brand-inspired demos are unofficial skins listed in [showcase.md](showcase.md). [All examples](examples/readme.md), [desktop cat setup](examples/desktop-cat/readme.md), and [Android setup](documentation/android-app-creation.md) have the details.
+Start with login and ops-console, and try ui-builder for the component set. The login demo accepts `secret` for both fields. Brand-inspired demos are unofficial skins listed in [showcase.md](showcase.md). [All examples](https://github.com/chinmay-sawant/ownframe-examples/blob/master/readme.md), [desktop cat setup](https://github.com/chinmay-sawant/ownframe-examples/blob/master/desktop-cat/readme.md), and [Android setup](documentation/android-app-creation.md) have the details.
 
-Nested module markers keep the website, generated site, screenshots, and development folders out of the library module archive. The examples remain in their own module.
+Nested module markers keep the website, generated site, screenshots, and development folders out of the library module archive. The examples live in their own repository.
 
 ## Documentation
 

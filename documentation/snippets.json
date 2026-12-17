@@ -371,20 +371,6 @@
     "params": "ctx context.Context, page *ownframe.Page",
     "after": "return err"
   },
-  "examples/frontend/workspace/main.go#starter": {
-    "mode": "file",
-    "assets": [
-      "template.html",
-      "style.css"
-    ]
-  },
-  "examples/frontend/budget/main.go#starter": {
-    "mode": "file",
-    "assets": [
-      "template.html",
-      "style.css"
-    ]
-  },
   "documentation/chadcn.md#1": {
     "mode": "body",
     "after": "return nil",

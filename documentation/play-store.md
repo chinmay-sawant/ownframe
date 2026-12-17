@@ -1,14 +1,14 @@
 # Play Store
 
 Android `BindMobile` is a 1.0 native host. A Play Store listing is not.
-`scripts/android-release.sh` builds a signed arm64 APK for sideload. It does
+`ownframe-examples/scripts/android-release.sh` builds a signed arm64 APK for sideload. It does
 not upload anything. Telegram and eyes are the exhibits, not store products.
 
 ## Remaining gaps
 
 **TalkBack.** A preview TalkBack bridge (`androidaccess`, `internal/a11ybridge`,
 `internal/window/a11y_android.go`, and `dev.ownframe.android.AccessibilityBridge`
-in `examples/android-host`) serves `AccessibilityNodeProvider` virtual views,
+in `ownframe-examples/android-host`) serves `AccessibilityNodeProvider` virtual views,
 without a Play Store accessibility audit or broad action/pattern coverage.
 `Page.Access().AccessibilityTree` remains the underlying Go snapshot.
 
@@ -21,7 +21,7 @@ path in use, not a Play-supported IME contract. Preedit, rotation during
 edit, and Back-to-dismiss need device checks on each app.
 
 **GOWORK.** `ebitenmobile bind` copies packages into a temporary module.
-The bind must run with `GOWORK` unset. `scripts/android-release.sh` unsets
+The bind must run with `GOWORK` unset. `ownframe-examples/scripts/android-release.sh` unsets
 it. Do not export `GOWORK` from the shell that runs the script.
 
 **Signing.** The script reads `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS`,
@@ -32,4 +32,4 @@ listing, privacy policy, and store screenshots are still the publisher's
 job.
 
 Build and host setup is in [android-app-creation.md](android-app-creation.md).
-The APK index is [examples/android-host/APPS.md](../examples/android-host/APPS.md).
+The APK index is [ownframe-examples/android-host/APPS.md](https://github.com/chinmay-sawant/ownframe-examples/blob/master/android-host/APPS.md).
