@@ -206,6 +206,24 @@ func styleStaged(ctx context.Context, p *Page,
 		return doc, nil
 	}
 
+	if !changed && p.committedSource != "" && p.committedSource != source {
+		if doc, plan, ok := tryPrepareSubtreeReuse(ctx, p, track, source, state); ok {
+			p.pendingSubtree = plan
+			return doc, nil
+		}
+	}
+
+	return styleStagedFull(ctx, p, track, source, state, changed)
+}
+
+func styleStagedFull(
+	ctx context.Context,
+	p *Page,
+	track bool,
+	source string,
+	state render.State,
+	changed bool,
+) (*css.Document, error) {
 	styled, err := draw.StyleDocument(
 		ctx,
 		track,
@@ -291,9 +309,45 @@ func drawStaged(ctx context.Context, p *Page,
 	state render.State,
 	executed string) error {
 	drawStart := draw.Clock(true)
+	if plan := p.pendingSubtree; plan != nil {
+		p.pendingSubtree = nil
+		ds := draw.Clock(track)
+		patched, err := render.RelayoutElements(
+			ctx, styled, p.draw.Display, plan.relayouts, layout.Options{Images: state.Images, RetainState: true},
+		)
+		draw.Note(track, &p.stats.layoutTime, ds)
+		if err == nil && patched != nil {
+			p.cache.SetStyled(styled)
+			p.statePseudos = p.cache.StatePseudos()
+			noteCacheSource(p)
+			p.committedSource = plan.source
+			noteRelayed(p, state)
+			commitSubtreeRedrawDisplay(p, patched, plan.relayouts, executed, drawStart, state)
+			return nil
+		}
+		if ctx.Err() != nil {
+			return err
+		}
+		// Relayout refused: roll back the mutated cache and fall back seamlessly
+		// to a full parse, cascade, and layout.
+		rollbackPatch(p)
+		prevStyle := p.stats.styleTime
+		styled, err = styleStagedFull(ctx, p, track, plan.source, state, false)
+		if track {
+			p.stats.styleTime += prevStyle
+		}
+		if err != nil {
+			return err
+		}
+	}
+
+	prevLayout := p.stats.layoutTime
 	ds := draw.Clock(track)
 	display, err := layoutStaged(ctx, p, styled, state)
 	draw.Note(track, &p.stats.layoutTime, ds)
+	if track {
+		p.stats.layoutTime += prevLayout
+	}
 	if err != nil {
 		return err
 	}
@@ -328,6 +382,9 @@ func commitDisplay(p *Page, display *Display, executed string, drawStart time.Ti
 		p.layerGen++
 	}
 	p.generation++
+	if p.cache != nil {
+		p.committedSource = p.source
+	}
 	bindMotion(p, previous, display)
 	bindTransitions(p, captures)
 	releaseReplacedDisplays(p, display, previous, previousFallback)
@@ -376,6 +433,7 @@ func paintFallback(p *Page, display *Display, drawStart time.Time, track bool, s
 	bindTransitions(p, nil)
 	releaseReplacedDisplays(p, display, previous, previousFallback)
 	remember(p, state)
+	p.committedSource = ""
 	markFull(p)
 	p.lastPatch = DisplayPatch{
 		Changed: bitmap.Changed,
@@ -575,6 +633,15 @@ type renderTrack struct {
 	// either the template is static or the form is clean and the cached
 	// body was reused. The SyncForm adapter consumes it.
 	execSkipped bool
+	// committedSource records the synced HTML that both p.cache and the
+	// committed PathList display represent, enabling ID-subtree reuse on Redraw.
+	committedSource  string
+	subtreeRiskRev   uint64
+	subtreeRiskHash  uint64
+	subtreeRiskLen   int
+	subtreeRiskTheme string
+	subtreeRisky     bool
+	pendingSubtree   *subtreePatchPlan
 }
 
 func viewport(p *Page) draw.Viewport {
@@ -699,6 +766,9 @@ func noteCacheSource(p *Page) {
 	p.cacheRev = p.sourceRev
 	p.cacheHash = p.sourceHash
 	p.cacheLen = p.sourceLen
+	if p.draw.Display != nil && p.draw.FallbackDisplay == nil {
+		p.committedSource = p.source
+	}
 }
 
 // cacheFresh reports that the style cache reflects the current source memo,
@@ -750,6 +820,8 @@ func relayedDoc(p *Page, state render.State) (*css.Document, bool) {
 func invalidateCache(p *Page) {
 	p.cache = nil
 	p.relayedOK = false
+	p.committedSource = ""
+	p.pendingSubtree = nil
 	forgetBoxes(p)
 	p.motionIndex = nil
 	// Unknown sheets keep every state redraw until the next Redraw reports

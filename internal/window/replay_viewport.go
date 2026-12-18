@@ -283,6 +283,7 @@ func (s *shell) prewarmViewport(d *layout.Display, bounds image.Rectangle) bool 
 		return false
 	}
 	contentW, contentH := s.contentSize()
+	s.ensureViewportSpare(contentW, contentH, bounds)
 	w := &s.viewport.warmup
 	r := w.take(
 		image.Pt(contentW, contentH),
@@ -292,10 +293,6 @@ func (s *shell) prewarmViewport(d *layout.Display, bounds image.Rectangle) bool 
 		s.windowing(),
 	)
 	if r.Empty() {
-		if w.scratch != nil {
-			w.scratch.Deallocate()
-			w.scratch = nil
-		}
 		return false
 	}
 	size := image.Pt(min(contentW, bounds.Dx()), prewarmBandHeight)
@@ -315,4 +312,19 @@ func (s *shell) prewarmViewport(d *layout.Display, bounds image.Rectangle) bool 
 	fillBackground(clip, s.pageBackground())
 	s.renderer.DrawVisibleUnfixedZBackground(clip, d, -float64(r.Min.X), -float64(r.Min.Y), s.viewportPinZ())
 	return true
+}
+
+// ensureViewportSpare pre-allocates the swap buffer when the page can scroll
+// so the first overscan scroll in moveViewport never pays a cold allocation.
+func (s *shell) ensureViewportSpare(contentW, contentH int, bounds image.Rectangle) {
+	v := &s.viewport
+	if v.buf == nil || v.spare != nil {
+		return
+	}
+	if contentH <= bounds.Dy() && contentW <= bounds.Dx() && !s.windowing() {
+		return
+	}
+	v.spare = ebiten.NewImageWithOptions(
+		v.buf.Bounds(), &ebiten.NewImageOptions{Unmanaged: true},
+	)
 }

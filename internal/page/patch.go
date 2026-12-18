@@ -184,6 +184,7 @@ func commitPatchedDisplay(p *Page, d *Display, roots []string, refreshA11y func(
 // finishPatchedCommit updates the cached pseudo-state, relay memo, and
 // committed frame key after a subtree patch commits.
 func finishPatchedCommit(p *Page, state render.State) {
+	p.committedSource = ""
 	p.statePseudos = p.cache.StatePseudos()
 	noteRelayed(p, state)
 	// The patched display is now the committed frame for the patched subtrees.
