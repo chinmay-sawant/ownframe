@@ -476,6 +476,67 @@ func BenchmarkRedrawCold(b *testing.B) {
 	}
 }
 
+// BenchmarkRedrawSubtreeReuse1000Rows compares SetData+Redraw on a 1,000-row
+// list when only the selected row class and #status text change each frame.
+func BenchmarkRedrawSubtreeReuse1000Rows(b *testing.B) {
+	const rowCount = 1000
+	const tpl = `<style>` +
+		`#app{width:600px;margin:0 auto;font-family:sans-serif}` +
+		`.row{height:20px;padding:6px 12px;border-bottom:1px solid #dddddd;background:#ffffff}` +
+		`.on{background:#eef4ff}` +
+		`.muted{height:20px;color:#666666}` +
+		`</style><div id="app"><h1>Inbox</h1>` +
+		`{{ $sel := .Selected }}<p id="status" class="muted">selected {{$sel}}</p>{{range .Rows}}` +
+		`<div id="row-{{.ID}}" class="row{{if eq $sel .ID}} on{{end}}">{{.Title}}</div>` +
+		`{{end}}</div>`
+
+	rows := make([]idleRow, rowCount)
+	for i := range rows {
+		rows[i] = idleRow{ID: i, Title: "Message " + strconv.Itoa(i)}
+	}
+
+	runBench := func(b *testing.B, retain bool) {
+		ctx := context.Background()
+		view := idleView{Selected: 0, Rows: rows}
+		screen, err := page.New(page.Config{
+			HTML:        tpl,
+			Width:       idleWidth,
+			Height:      idleHeight,
+			RetainState: retain,
+		})
+		if err != nil {
+			b.Fatal(err)
+		}
+		screen.SetData(view)
+		if err := screen.Redraw(ctx); err != nil {
+			b.Fatal(err)
+		}
+
+		parses := screen.Stats().Parses
+		fullLayouts := screen.Stats().FullLayouts
+		for i := 0; b.Loop(); i++ {
+			view.Selected = (i + 1) % rowCount
+			screen.SetData(view)
+			if err := screen.Redraw(ctx); err != nil {
+				b.Fatal(err)
+			}
+		}
+		after := screen.Stats()
+		b.ReportMetric(float64(after.Parses-parses)/float64(b.N), "parses/op")
+		b.ReportMetric(float64(after.FullLayouts-fullLayouts)/float64(b.N), "fullLayouts/op")
+		if retain && after.Parses != parses {
+			b.Fatalf("subtree reuse reparsed %d times", after.Parses-parses)
+		}
+	}
+
+	b.Run("FullRedraw", func(b *testing.B) {
+		runBench(b, false)
+	})
+	b.Run("SubtreeReuse", func(b *testing.B) {
+		runBench(b, true)
+	})
+}
+
 func TestSetDataChangingOutputRebuildsCache(t *testing.T) {
 	t.Parallel()
 

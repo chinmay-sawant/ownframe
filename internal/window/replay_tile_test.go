@@ -483,6 +483,64 @@ func TestViewportSpareRetainedAcrossScrollPause(t *testing.T) {
 	}
 }
 
+func TestViewportWarmupRetainsScratchAndPreallocatesSpare(t *testing.T) {
+	app := &dirtyScreen{fakeScreen: &fakeScreen{width: 1000, height: 600}, gen: 1}
+	app.display = partialDisplay(2000, 100000)
+	s := newDirtyShell(app)
+	taker := &viewportTaker{}
+	dst := partialBuf(1000, 600)
+
+	// Initial frame preallocates spare for scrollable content and starts warmup scratch.
+	s.drawViewport(dst, app.display, taker)
+	initialBuf := s.viewport.buf
+	initialSpare := s.viewport.spare
+	if initialBuf == nil || initialSpare == nil {
+		t.Fatalf("expected buf and preallocated spare after initial draw, got buf=%v spare=%v", initialBuf, initialSpare)
+	}
+	if initialSpare.Bounds() != initialBuf.Bounds() {
+		t.Fatalf("spare bounds = %v, want %v", initialSpare.Bounds(), initialBuf.Bounds())
+	}
+	initialScratch := s.viewport.warmup.scratch
+	if initialScratch == nil {
+		t.Fatal("expected warmup scratch after initial draw")
+	}
+
+	// Overscan scroll crosses the 256px bottom band (area.Max.Y = 600 + 512 = 1112)
+	// and swaps preallocated spare and buf without allocating a new image.
+	s.scrollY = 600
+	s.drawViewport(dst, app.display, taker)
+	if s.viewport.buf != initialSpare || s.viewport.spare != initialBuf {
+		t.Fatal("first overscan scroll allocated instead of swapping preallocated spare and buf")
+	}
+
+	// Complete the current warmup sweep; scratch stays retained and frame turns blitOnly.
+	for range 200 {
+		s.drawViewport(dst, app.display, taker)
+		if s.viewport.blitOnly {
+			break
+		}
+	}
+	if !s.viewport.blitOnly {
+		t.Fatal("viewport did not settle to blitOnly after warmup sweep finished")
+	}
+	if s.viewport.warmup.scratch != initialScratch {
+		t.Fatal("warmup scratch was dropped or replaced when sweep completed")
+	}
+
+	// Scroll outside the warmed budget to trigger a new sweep; scratch must be reused.
+	s.scrollY = 90000
+	s.drawViewport(dst, app.display, taker)
+	if s.viewport.warmup.scratch != initialScratch {
+		t.Fatal("warmup scratch was reallocated instead of reused on subsequent sweep")
+	}
+
+	// Disposing the viewport releases buf, spare, and warmup scratch.
+	s.disposeViewport()
+	if s.viewport.buf != nil || s.viewport.spare != nil || s.viewport.warmup.scratch != nil {
+		t.Fatal("disposeViewport did not release all viewport offscreen buffers")
+	}
+}
+
 // This isolated 100px fixture has no DevTools and never closes a dock.
 func TestViewportAnimatedReturnPixels(t *testing.T) {
 	runAnimatedReturnTest(t, true)
