@@ -65,13 +65,16 @@ type Page struct {
 	// boxCache holds the lazy kid index and motion declaration verdict for
 	// the committed box list (dirty.go). It lives on the page so a
 	// discarded page releases it with everything else.
-	boxCache      boxCache
-	data          any
-	theme         *css.Sheet
-	themeSrc      string
+	boxCache boxCache
+	data     any
+	theme    *css.Sheet
+	themeSrc string
+	// resize holds the CSS resize sizes and the drag in progress (resize.go).
+	resize        resizeState
 	handlers      Handlers
 	gesture       pageDrag
 	images        map[string][]byte
+	cursorImg     cursorImageCache
 	draw          draw.Frame
 	boxes         []layout.Box
 	source        string

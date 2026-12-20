@@ -354,6 +354,7 @@ func drawStaged(ctx context.Context, p *Page,
 
 	if display != p.draw.Display {
 		paintCaret(p, display)
+		paintGrips(p, display)
 	}
 	if draw.Choose(display) == draw.PathList {
 		commitDisplay(p, display, executed, drawStart, state)

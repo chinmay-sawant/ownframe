@@ -41,6 +41,8 @@ func PaintCaret(d *layout.Display, v FocusView, editable, file, blinkOn bool) {
 		sample.Size = CaretFontSize
 	}
 
+	caretColorOp(&sample, box)
+
 	sample.Kind = layout.DisplayOpNoop
 	if blinkOn {
 		sample.Kind = layout.DisplayOpFillRect

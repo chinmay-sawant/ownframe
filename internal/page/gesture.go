@@ -362,6 +362,10 @@ func (p *Page) BeginDrag(ctx context.Context, x, y float64) (bool, error) {
 		return false, err
 	}
 
+	if beginResize(p, x, y) {
+		return true, nil
+	}
+
 	if p.handlers.DragStart == nil {
 		return false, nil
 	}
@@ -383,6 +387,10 @@ func (p *Page) MoveDrag(ctx context.Context, x, y float64) error {
 		return err
 	}
 
+	if p.resize.drag.active {
+		return moveResize(ctx, p, x, y)
+	}
+
 	next, dx, dy, send := p.gesture.Move(x, y)
 	p.gesture = next
 	if p.handlers.DragMove == nil || !send {
@@ -401,6 +409,12 @@ func (p *Page) MoveDrag(ctx context.Context, x, y float64) error {
 func (p *Page) EndDrag(ctx context.Context) error {
 	if err := useContext(ctx); err != nil {
 		return err
+	}
+
+	if p.resize.drag.active {
+		p.resize.drag = resizeDrag{}
+
+		return nil
 	}
 
 	next, active := p.gesture.End()
@@ -714,8 +728,16 @@ func (p *Page) ContextMenu() []host.MenuItem {
 // that already names the I-beam or the hand decides the shape without walking
 // the display operations.
 func (p *Page) CursorShape() host.Shape {
+	if shape, ok := resizeCursor(p); ok {
+		return shape
+	}
+
 	in := gesture.Cursor{}
 	if id := p.HoverID(); id != "" {
+		if shape, ok := gesture.DeclaredCursor(boxByID(p, id).Declared["cursor"]); ok {
+			return shape
+		}
+
 		in.HoverID = id
 		if c, ok := control(p, id); ok {
 			in.Control = true

@@ -158,6 +158,8 @@ type shell struct {
 	menu             menuState
 	cursor           ebiten.CursorShapeType
 	setCursor        func(ebiten.CursorShapeType)
+	setCursorMode    func(ebiten.CursorModeType)
+	cursorPic        cursorOverlay
 	readFullscreen   func() bool
 	applyFullscreen  func(bool)
 	moving           bool
@@ -197,6 +199,8 @@ type gestureState struct {
 	gesture       pointerDrag
 	touchCanceled bool
 	fingers       touchGesture
+	touchAct      touchAllowed // touch-action locked where the first finger went down
+	touchActOn    bool
 	tabEaten      bool
 	f11Eaten      bool
 	clicks        clickWatch
