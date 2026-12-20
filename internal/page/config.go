@@ -88,7 +88,7 @@ func renderState(p *Page) render.State {
 		focus = st.FocusID
 	}
 
-	st := draw.RenderState(p.HoverID(), activeID(p), focus, p.theme, p.imageResolver, p.retainState)
+	st := draw.RenderState(p.HoverID(), activeID(p), focus, effectiveTheme(p), p.imageResolver, p.retainState)
 	if p.cullWindow {
 		if p.cullBottom <= p.cullTop {
 			_, scrollY := p.scroll.Offset()

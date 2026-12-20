@@ -438,6 +438,8 @@ func appendCaret(d *layout.Display, sample layout.DisplayOp, sc Scroll, box layo
 		sample.Size = CaretFontSize
 	}
 
+	caretColorOp(&sample, box)
+
 	sample.Kind = layout.DisplayOpNoop
 	if blinkOn {
 		sample.Kind = layout.DisplayOpFillRect

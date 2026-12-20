@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"github.com/chinmay-sawant/blinkless/layout"
+	"image"
 	"time"
 )
 
@@ -132,6 +133,14 @@ const (
 	ShapeResizeEW
 	// ShapeResizeNS is the vertical resize over a scrollbar thumb.
 	ShapeResizeNS
+	// ShapeCrosshair is the crosshair named by CSS cursor: crosshair.
+	ShapeCrosshair
+	// ShapeMove is the four-way arrow named by CSS cursor: move.
+	ShapeMove
+	// ShapeNotAllowed is the barred circle named by CSS cursor: not-allowed.
+	ShapeNotAllowed
+	// ShapeResizeNWSE is the diagonal resize over a CSS resize: both grip.
+	ShapeResizeNWSE
 )
 
 // CursorShape is a screen that names the cursor shape for the element the
@@ -262,4 +271,19 @@ func (s *RepeatScheduler) Tick(now time.Time) bool {
 	}
 	s.next = now.Add(interval)
 	return true
+}
+
+// CursorBitmap is a decoded CSS cursor image and its hotspot in image pixels.
+// Image is the same value on every call while the source and its bytes stay
+// unchanged, so the window can cache a texture keyed by it.
+type CursorBitmap struct {
+	Image      image.Image
+	HotX, HotY float64
+}
+
+// CursorImage is a screen that can name a custom cursor picture for the
+// element the pointer is over. ok is false when the hovered element declares
+// no usable cursor url(); the window then falls back to CursorShape.
+type CursorImage interface {
+	CursorImage() (CursorBitmap, bool)
 }

@@ -265,6 +265,14 @@ func cursorShape(shape host.Shape) ebiten.CursorShapeType {
 		return ebiten.CursorShapeEWResize
 	case host.ShapeResizeNS:
 		return ebiten.CursorShapeNSResize
+	case host.ShapeResizeNWSE:
+		return ebiten.CursorShapeNWSEResize
+	case host.ShapeCrosshair:
+		return ebiten.CursorShapeCrosshair
+	case host.ShapeMove:
+		return ebiten.CursorShapeMove
+	case host.ShapeNotAllowed:
+		return ebiten.CursorShapeNotAllowed
 	default:
 		return ebiten.CursorShapeDefault
 	}
@@ -290,10 +298,16 @@ func (s *shell) applyCursorAt(px, py float64) {
 		want = cursorShape(shaper.CursorShape())
 	}
 
-	if want == ebiten.CursorShapeDefault && px >= 0 && py >= 0 && s.hoverOverSelectableText(px, py) {
+	var bm host.CursorBitmap
+	picture := false
+	if px >= 0 && py >= 0 {
+		bm, picture = s.pageCursorImage()
+	}
+	if !picture && want == ebiten.CursorShapeDefault && px >= 0 && py >= 0 && s.hoverOverSelectableText(px, py) {
 		want = ebiten.CursorShapeText
 	}
 
+	s.setCursorOverlay(bm, picture)
 	s.setCursorShape(want)
 }
 
@@ -311,6 +325,7 @@ func (s *shell) applyCursor() {
 // applyThumbCursor shows the resize cursor over a scrollbar thumb. The page
 // does not see the thumbs, so the shell names these shapes itself.
 func (s *shell) applyThumbCursor(axis int) {
+	s.dropCursorOverlay()
 	switch axis {
 	case dragVertical:
 		s.setCursorShape(ebiten.CursorShapeNSResize)

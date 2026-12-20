@@ -445,14 +445,17 @@ func (s *shell) devPointerHover(x, y int, px, py float64) error {
 			s.applyThumbCursor(axis)
 			return nil
 		}
+		s.dropCursorOverlay()
 		s.setCursorShape(ebiten.CursorShapeEWResize)
 		return nil
 	}
 	if devInRect(s.dev.panel, float64(x), float64(y)) {
+		s.dropCursorOverlay()
 		s.setCursorShape(ebiten.CursorShapeDefault)
 		return nil
 	}
 	if s.devPickerOn() {
+		s.dropCursorOverlay()
 		s.setCursorShape(ebiten.CursorShapeDefault)
 		s.devHover(px, py)
 		return nil

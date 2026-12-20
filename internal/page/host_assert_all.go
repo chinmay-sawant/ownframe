@@ -13,6 +13,7 @@ var (
 	_ host.ContextMenu             = (*Page)(nil)
 	_ host.ContextMenuFor          = (*Page)(nil)
 	_ host.CursorShape             = (*Page)(nil)
+	_ host.CursorImage             = (*Page)(nil)
 	_ host.Dropper                 = (*Page)(nil)
 	_ host.FallbackDisplayProvider = (*Page)(nil)
 	_ host.Focuser                 = (*Page)(nil)

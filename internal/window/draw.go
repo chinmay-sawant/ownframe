@@ -55,6 +55,7 @@ func (s *shell) Draw(screen *ebiten.Image) {
 		s.drawDevTools(screen)
 	}
 	s.drawMenu(screen)
+	s.drawCursorOverlay(screen)
 	if s.perf {
 		s.dev.stages.present = time.Since(tail)
 	}

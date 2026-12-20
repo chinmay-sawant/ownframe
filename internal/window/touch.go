@@ -122,6 +122,8 @@ func absInt(v int) int {
 }
 
 func (s *shell) applyTouches(now []touchPos, clicked bool, frameW, frameH int) error {
+	s.lockTouchAction(now, frameW, frameH)
+
 	lifted := len(s.fingers.fingers) > 0 && len(now) == 0
 	u := s.fingers.frame(now, clicked)
 	updated := time.Now()
@@ -135,7 +137,7 @@ func (s *shell) applyTouches(now []touchPos, clicked bool, frameW, frameH int) e
 	}
 	if s.viewLocked() {
 		s.holdView()
-	} else if !s.touchZoomAllowed() {
+	} else if !s.touchZoomAllowed() || s.touchActionBlocksPinch(now) {
 		s.holdTouchZoom()
 	}
 
@@ -284,6 +286,16 @@ func (s *shell) touchMove(u touchUpdate, now []touchPos, frameW, frameH int) err
 
 	if s.stretched() || !s.allowPageScroll() {
 		return nil
+	}
+
+	if s.touchActOn {
+		if !s.touchAct.panX {
+			u.dx = 0
+		}
+
+		if !s.touchAct.panY {
+			u.dy = 0
+		}
 	}
 
 	dx, dy := s.scrollMotion.move(u.dx, u.dy, time.Now())

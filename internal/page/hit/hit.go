@@ -16,6 +16,12 @@ type Spot struct {
 // The reject form is the rule: a NaN comparison is false, so NaN is not
 // thrown out. Do not rewrite this as >=.
 func contains(b layout.Box, x, y float64) bool {
+	// pointer-events: none (inherited, so a descendant carries it unless it
+	// declared auto) makes the box invisible to the pointer.
+	if b.Declared != nil && b.Declared["pointer-events"] == "none" {
+		return false
+	}
+
 	if x < b.X || y < b.Y || x > b.X+b.W || y > b.Y+b.H {
 		return false
 	}
