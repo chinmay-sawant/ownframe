@@ -17,7 +17,7 @@
 ### scripts/package.sh
 
 - Convert `root` and `examples_dir` with `cygpath -m` (giving `D:/a/...`) before writing them into `go.work`, only when `cygpath` exists. Linux and macOS write the same paths as before.
-- Shell variables used for `cd` and `go build -C` stay POSIX.
+- Replace `go build -C dir ./example` with `(cd dir && go build <module>/<example>)`. Git Bash handed go.exe a POSIX path and the `./login` pattern, and go reported the example as outside the workspace even with a correct go.work. Building by import path avoids the directory lookup.
 
 ---
 
@@ -46,7 +46,8 @@
 
 - [x] `sh -n scripts/package.sh`, `sh scripts/package_test.sh`: exit 0
 - [x] `make lint`: exit 0
-- [ ] `native-package` (windows-latest, macos-latest) via `[ci only=native-package]` push: see PR comments
+- [x] `sh scripts/package.sh login` on Linux, full build: exit 0
+- [x] `native-package` windows-latest and macos-latest via `[ci only=native-package]` push (run 50831967980): both success
 
 ---
 
