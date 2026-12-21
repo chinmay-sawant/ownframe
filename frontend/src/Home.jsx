@@ -97,7 +97,7 @@ function Picker({ label, value, onChange, options }) {
   </div>;
 }
 
-const heroPhrases = ['Build native Go UI', 'Native UI in Go'];
+const heroPhrases = ['Build native Go UI', 'Easier UI building in Go', 'Simpler UI in Go'];
 
 export default function Home() {
   const [copyStatus, setCopyStatus] = useState('Copy');
@@ -165,6 +165,9 @@ export default function Home() {
     <span className="visually-hidden" role="status">{copyStatus === 'Copied' ? 'Install command copied.' : copyStatus === 'Select to copy' ? 'Clipboard unavailable. Select the command to copy it.' : ''}</span>
   </div>;
 
+  // Only the outgoing phrase animates out; any other hidden phrase would flash its exit.
+  const previousIndex = (phraseIndex + heroPhrases.length - 1) % heroPhrases.length;
+
   return <div className="home" ref={homeRef}>
     <section className="h-hero" aria-labelledby="hero-title">
       <div className="container h-hero-inner">
@@ -173,7 +176,7 @@ export default function Home() {
             {heroPhrases.map((phrase, index) => (
               <span
                 key={phrase}
-                className={`h-flip-word${index === phraseIndex ? (hasSwapped ? ' is-active is-entering' : ' is-active') : (hasSwapped ? ' is-exiting' : '')}`}
+                className={`h-flip-word${index === phraseIndex ? (hasSwapped ? ' is-active is-entering' : ' is-active') : (hasSwapped && index === previousIndex ? ' is-exiting' : '')}`}
                 aria-hidden={index !== phraseIndex}
               >
                 {phrase}
