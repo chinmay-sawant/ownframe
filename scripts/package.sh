@@ -63,6 +63,7 @@ trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
 # go.work is read by the native go tool. On Git Bash for Windows pwd prints
 # /d/a/..., which go.exe treats as relative to the go.work directory, so write
 # mixed (D:/a/...) paths there. Elsewhere the paths pass through unchanged.
+examples_module=$(sed -n 's/^module //p' "$examples_dir/go.mod" | head -n 1 | tr -d '\r')
 work_root=$root
 work_examples=$examples_dir
 if command -v cygpath >/dev/null 2>&1; then
@@ -138,12 +139,13 @@ build() { # $1 output, rest source packages
 	case $target_os in
 	linux | darwin) pie="-buildmode=pie" ;;
 	esac
-	# cd instead of go build -C: on Git Bash for Windows -C received the
-	# POSIX /d/a/... path and go reported the example as outside the workspace.
+	# Build by import path from inside the examples module. On Git Bash for
+	# Windows a ./dir pattern made go report the example as outside the
+	# workspace even with a correct go.work.
 	(cd "$examples_dir" && env GOOS="$target_os" GOARCH="$target_arch" \
 		CGO_CFLAGS="-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
 		CGO_LDFLAGS="$link_hardening" \
-		GOWORK="$work_dir/go.work" go build -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./$example")
+		GOWORK="$work_dir/go.work" go build -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "$examples_module/$example")
 }
 
 desktop_entry() {
@@ -207,7 +209,7 @@ wasm_stage="$staging/wasm"
 mkdir -p "$wasm_stage"
 # js/wasm has no cgo; the job-level CGO_ENABLED=1 would break os/user.
 (cd "$examples_dir" && env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
-	GOWORK="$work_dir/go.work" go build -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./$example")
+	GOWORK="$work_dir/go.work" go build -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "$examples_module/$example")
 
 goroot=$(go env GOROOT)
 if [ -f "$goroot/lib/wasm/wasm_exec.js" ]; then
