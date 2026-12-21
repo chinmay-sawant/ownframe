@@ -17,8 +17,8 @@ N is 100, 1,000 or 4,000.
 - `benchmarks/mygo/main.go` builds it with MyGo `v0.7.4` and its headless
   `ui.NewTester` (800 by 600). It is an isolated module because MyGo needs Go
   1.27.3 or newer.
-- `benchmarks/run.sh` runs each case 5 times as its own process and takes the
-  median. Peak RSS comes from `/usr/bin/time`. The tables below come from
+- `benchmarks/run.sh` runs each case as its own process (5 times by default;
+  the tables below use 7) and takes the median. Peak RSS comes from `/usr/bin/time`. The tables below come from
   `benchmarks/report`.
 
 Both sides click the same two rows (Item 5 and Item 6), alternately, so every
@@ -35,19 +35,19 @@ One difference favors ownframe: MyGo's tester paints every frame in software
 (`ui/headless.go`, `present` calls `h.img.Render`), while the ownframe harness
 stops at layout. I could not get a reliable ownframe paint number headless, so
 paint is not in either column of ownframe. Read the click gap as conservative.
-All numbers come from one WSL2 machine.
+All numbers come from one WSL2 machine, measured while it was idle.
 
 ## Results
 
-Lower is better. **Faster** compares plain ownframe with MyGo.
+Lower is better. **Faster** compares plain ownframe with MyGo. Numbers are the median of 7 runs on an idle machine, built from the released ownframe and blinkless versions pinned in `ownframe-examples/go.mod`.
 
 ### First build and layout (cold, first work in the process)
 
 | Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
 |---:|---:|---:|---:|---|---:|
-| 100 | 4.72 ms | 4.61 ms | 75.2 ms | **ownframe** | 15.9x |
-| 1,000 | 29.7 ms | 30.3 ms | 105 ms | **ownframe** | 3.5x |
-| 4,000 | 121 ms | 125 ms | 209 ms | **ownframe** | 1.7x |
+| 100 | 4.41 ms | 4.55 ms | 75.8 ms | **ownframe** | 17.2x |
+| 1,000 | 30.7 ms | 30.0 ms | 106 ms | **ownframe** | 3.5x |
+| 4,000 | 121 ms | 120 ms | 209 ms | **ownframe** | 1.7x |
 
 MyGo pays a fixed start-up cost of about 70 ms, so the gap is largest on small
 tables.
@@ -56,49 +56,50 @@ tables.
 
 | Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
 |---:|---:|---:|---:|---|---:|
-| 100 | 2.77 ms | 2.81 ms | 1.87 ms | **MyGo** | 1.5x |
-| 1,000 | 28.3 ms | 27.1 ms | 13.8 ms | **MyGo** | 2.0x |
-| 4,000 | 116 ms | 112 ms | 134 ms | **ownframe** | 1.2x |
+| 100 | 2.59 ms | 2.64 ms | 2.00 ms | **MyGo** | 1.3x |
+| 1,000 | 27.4 ms | 27.0 ms | 14.5 ms | **MyGo** | 1.9x |
+| 4,000 | 114 ms | 111 ms | 144 ms | **ownframe** | 1.3x |
 
 ### Select a row and update the view (per click)
 
 | Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
 |---:|---:|---:|---:|---|---:|
-| 100 | 0.45 ms | 0.14 ms | 0.73 ms | **ownframe** | 1.6x |
-| 1,000 | 3.47 ms | 0.76 ms | 4.78 ms | **ownframe** | 1.4x |
-| 4,000 | 15.2 ms | 4.79 ms | 33.3 ms | **ownframe** | 2.2x |
+| 100 | 0.43 ms | 0.13 ms | 0.73 ms | **ownframe** | 1.7x |
+| 1,000 | 3.51 ms | 0.75 ms | 4.68 ms | **ownframe** | 1.3x |
+| 4,000 | 15.3 ms | 4.55 ms | 32.2 ms | **ownframe** | 2.1x |
 
 ### Memory allocated per click
 
 | Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
 |---:|---:|---:|---:|---|---:|
-| 100 | 363 KiB | 111 KiB | 5.32 KiB | **MyGo** | 68x |
-| 1,000 | 3,313 KiB | 740 KiB | 104 KiB | **MyGo** | 32x |
-| 4,000 | 16,256 KiB | 6,646 KiB | 525 KiB | **MyGo** | 31x |
+| 100 | 364 KiB | 110 KiB | 5.31 KiB | **MyGo** | 68.6x |
+| 1,000 | 3,270 KiB | 718 KiB | 104 KiB | **MyGo** | 31.6x |
+| 4,000 | 16,258 KiB | 6,665 KiB | 525 KiB | **MyGo** | 30.9x |
 
 ### Peak RSS of the whole process
 
 | Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
 |---:|---:|---:|---:|---|---:|
-| 100 | 39.8 MiB | 37.1 MiB | 33.2 MiB | **MyGo** | 1.20x |
-| 1,000 | 76.1 MiB | 63.7 MiB | 65.8 MiB | **MyGo** | 1.16x |
-| 4,000 | 167 MiB | 164 MiB | 185 MiB | **ownframe** | 1.11x |
+| 100 | 39.6 MiB | 36.8 MiB | 33.3 MiB | **MyGo** | 1.19x |
+| 1,000 | 72.8 MiB | 62.3 MiB | 65.7 MiB | **MyGo** | 1.11x |
+| 4,000 | 165.3 MiB | 163.4 MiB | 185.5 MiB | **ownframe** | 1.12x |
+
 
 ## Why a click used to be slow
 
-The first run showed a click at 1,000 rows taking 23.3 ms, nearly five times
-slower than MyGo. A CPU profile showed `View.Update` calling `renderFull`, which
+The first run, on a busy machine, showed a click at 1,000 rows taking 23.3 ms,
+nearly five times slower than MyGo. A CPU profile showed `View.Update` calling `renderFull`, which
 re-laid-out every row. The cause was the benchmark, not the toolkit:
 
 - `View.Update` patches only the elements that changed, and `diffTree` refuses
   to patch a changed element that has no `id` (`ui/diff.go`, the
   `lastID == ""` check). The readout text had no id, so each click fell back to
-  a full render. Giving it one cut the click to 3.47 ms.
+  a full render. Giving it one cut the click to 3.51 ms on the idle machine.
 - What remains per click is work proportional to table size: rebuilding the
   element tree in the app, serializing it to HTML, diffing it and hashing the
   source. Only about 12% of the profile was the actual relayout of the changed
   rows. Patching the three changed elements directly skips the rest.
-- A direct patch still allocates 740 KiB at 1,000 rows. The profile points at
+- A direct patch still allocates 718 KiB at 1,000 rows. The profile points at
   work inside blinkless that grows with page size: recomputing the text of
   every ancestor element on each patch, and cloning the whole display list per
   patch batch.
