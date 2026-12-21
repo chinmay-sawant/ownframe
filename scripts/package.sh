@@ -71,6 +71,7 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$work_root" "$work_examples" > "$work_dir/go.work"
 
+echo "DEBUG gowork:"; cat "$work_dir/go.work"; echo "DEBUG dirs: $root | $examples_dir | $work_dir"; (cd "$examples_dir" && GOWORK="$work_dir/go.work" go env GOWORK GOMOD && GOWORK="$work_dir/go.work" go list -m all 2>&1 | head -3; pwd -W) || true
 target_os=$(go env GOOS)
 target_arch=$(go env GOARCH)
 name="ownframe-$example"
