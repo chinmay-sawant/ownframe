@@ -85,6 +85,85 @@ tables.
 | 4,000 | 165.3 MiB | 163.4 MiB | 185.5 MiB | **ownframe** | 1.12x |
 
 
+## Windows run
+
+The same two harnesses also ran natively on Windows, as one self-contained
+executable built by `ownframe-examples/benchmarks/windows/build.sh`. It embeds
+both harnesses, unpacks them under the user's Downloads folder, runs every case
+as its own process 7 times, writes one report text file to Downloads, and
+removes the unpacked files. It writes nothing outside Downloads. The machine
+is the same 24-logical-CPU computer as the WSL2 run; Windows load was not
+measured, so "idle" is not confirmed. Same builds as above: the pinned ownframe
+and blinkless releases.
+
+#### First build and layout (cold, first work in the process)
+
+| Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
+|---:|---:|---:|---:|---|---:|
+| 100 | 4.34 ms | 4.56 ms | 14.4 ms | **ownframe** | 3.31x |
+| 1000 | 29.2 ms | 28.8 ms | 41.0 ms | **ownframe** | 1.41x |
+| 4000 | 108 ms | 109 ms | 135 ms | **ownframe** | 1.25x |
+
+#### Second build and layout in the same process (warm)
+
+| Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
+|---:|---:|---:|---:|---|---:|
+| 100 | 2.60 ms | 2.17 ms | 1.64 ms | **MyGo** | 1.59x |
+| 1000 | 24.4 ms | 24.2 ms | 11.0 ms | **MyGo** | 2.21x |
+| 4000 | 105 ms | 103 ms | 116 ms | **ownframe** | 1.11x |
+
+#### Select a row and update the view (per click)
+
+| Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
+|---:|---:|---:|---:|---|---:|
+| 100 | 0.42 ms | 0.12 ms | 0.80 ms | **ownframe** | 1.91x |
+| 1000 | 3.39 ms | 0.73 ms | 4.72 ms | **ownframe** | 1.39x |
+| 4000 | 14.4 ms | 4.26 ms | 33.6 ms | **ownframe** | 2.33x |
+
+#### Memory allocated per click
+
+| Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
+|---:|---:|---:|---:|---|---:|
+| 100 | 364.7 KiB | 112.8 KiB | 5.4 KiB | **MyGo** | 67.67x |
+| 1000 | 3255.0 KiB | 721.8 KiB | 103.6 KiB | **MyGo** | 31.41x |
+| 4000 | 16232.5 KiB | 6648.6 KiB | 525.5 KiB | **MyGo** | 30.89x |
+
+#### Peak working set of the whole process
+
+| Rows | ownframe | ownframe, direct patch | MyGo | Faster | By |
+|---:|---:|---:|---:|---|---:|
+| 100 | 36.0 MiB | 33.0 MiB | 24.1 MiB | **MyGo** | 1.50x |
+| 1000 | 69.1 MiB | 59.4 MiB | 56.4 MiB | **MyGo** | 1.23x |
+| 4000 | 170.4 MiB | 149.3 MiB | 181.9 MiB | **ownframe** | 1.07x |
+
+Compared with the WSL2 run:
+
+- The winners are the same on every row.
+- Ownframe's numbers barely move. A click at 4,000 rows is 14.4 ms on Windows
+  and 15.3 ms on WSL2; the direct patch is 4.26 ms and 4.55 ms.
+- MyGo starts much faster on Windows: the cold build at 100 rows is 14.4 ms
+  against 75.8 ms. Ownframe's cold-build lead at 100 rows shrinks from 17x to
+  3.3x.
+- MyGo's click time and allocation per click are the same on both systems.
+- MyGo's peak memory is lower on Windows at small sizes (24.1 MiB against
+  33.3 MiB at 100 rows). At 4,000 rows it varies from run to run, with one run
+  at 224 MiB, so read that row loosely.
+
+### How the two runs differ
+
+| | WSL2 (Linux) | Windows |
+|---|---|---|
+| Runner | `benchmarks/run.sh` | `benchmarks/windows` executable |
+| Peak memory | max RSS from `/usr/bin/time` (kernel, measured from outside) | peak working set from `psapi`, read by each harness itself at exit |
+| Operating system | Linux kernel in a Hyper-V virtual machine | Windows, native |
+| MyGo platform code | its Linux backend | its Windows backend |
+| Machine load | load average checked (0.35) | not measured |
+| Harness, rows, clicks, builds | the same | the same |
+
+Working set and RSS both count the resident pages of the process, but the
+operating systems count shared pages differently, so compare the memory
+columns within one system, not across the two.
+
 ## Why a click used to be slow
 
 The first run, on a busy machine, showed a click at 1,000 rows taking 23.3 ms,
@@ -138,8 +217,14 @@ The id requirement is silent. A missing id costs speed and raises no error.
 
 ```sh
 cd ownframe-examples
-sh benchmarks/run.sh 5
+sh benchmarks/run.sh 7              # Linux or WSL2; builds the pinned releases
+sh benchmarks/windows/build.sh      # builds benchmarks/windows/out/ownframe-mygo-bench.exe
 ```
 
-MyGo's module builds with `GOWORK=off GOTOOLCHAIN=auto`; `run.sh` does that. The
-raw rows and the report land in `benchmarks/out/`.
+Run the executable on Windows. It writes
+`ownframe-mygo-bench-results.txt` to the Downloads folder.
+
+MyGo's module builds with `GOTOOLCHAIN=auto`; both scripts do that.
+`run.sh` builds with `GOWORK=off`, so the numbers describe the released code;
+set `GOWORK` to a workspace file to measure local checkouts. The raw rows and
+the report land in `benchmarks/out/`.
