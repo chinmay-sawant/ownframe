@@ -38,3 +38,5 @@ HTML describes the screen. Blinkless parses HTML and CSS in process, and Ebiteng
 | Screen | Go `ui` components | HTML in host webview | HTML templates or `ownframegen` |
 | Styles | Go widget properties | Webview CSS | Blinkless CSS subset |
 | App logic | Go state and handlers | JS/HTML plus Go backend | Go data and handlers in process |
+
+For measured time and memory on the same table, see [Ownframe versus MyGo](ownframe-vs-mygo.md).
