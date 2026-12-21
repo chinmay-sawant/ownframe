@@ -24,7 +24,7 @@ N is 100, 1,000 or 4,000.
 Both sides click the same two rows (Item 5 and Item 6), alternately, so every
 click changes the selection. Every row is built on every update on both sides.
 
-Three ownframe variants appear in the numbers:
+Two ownframe variants appear in the numbers:
 
 - **ownframe** rebuilds the whole tree and calls `View.Update` on every click.
   This is the like-for-like match for MyGo, which rebuilds its whole view.
