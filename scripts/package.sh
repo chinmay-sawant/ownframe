@@ -71,7 +71,6 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$work_root" "$work_examples" > "$work_dir/go.work"
 
-echo "DEBUG gowork:"; cat "$work_dir/go.work"; echo "DEBUG dirs: $root | $examples_dir | $work_dir"; (cd "$examples_dir" && GOWORK="$work_dir/go.work" go env GOWORK GOMOD && GOWORK="$work_dir/go.work" go list -m all 2>&1 | head -3; pwd -W) || true
 target_os=$(go env GOOS)
 target_arch=$(go env GOARCH)
 name="ownframe-$example"
@@ -139,10 +138,12 @@ build() { # $1 output, rest source packages
 	case $target_os in
 	linux | darwin) pie="-buildmode=pie" ;;
 	esac
-	env GOOS="$target_os" GOARCH="$target_arch" \
+	# cd instead of go build -C: on Git Bash for Windows -C received the
+	# POSIX /d/a/... path and go reported the example as outside the workspace.
+	(cd "$examples_dir" && env GOOS="$target_os" GOARCH="$target_arch" \
 		CGO_CFLAGS="-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
 		CGO_LDFLAGS="$link_hardening" \
-		GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./$example"
+		GOWORK="$work_dir/go.work" go build -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./$example")
 }
 
 desktop_entry() {
@@ -205,8 +206,8 @@ need python3 "wasm"
 wasm_stage="$staging/wasm"
 mkdir -p "$wasm_stage"
 # js/wasm has no cgo; the job-level CGO_ENABLED=1 would break os/user.
-env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
-	GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./$example"
+(cd "$examples_dir" && env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
+	GOWORK="$work_dir/go.work" go build -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./$example")
 
 goroot=$(go env GOROOT)
 if [ -f "$goroot/lib/wasm/wasm_exec.js" ]; then
