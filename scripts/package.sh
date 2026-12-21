@@ -60,7 +60,17 @@ examples_dir=$(CDPATH= cd -- "$examples_dir" && pwd)
 # go.mod pins, through a throwaway workspace.
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
-printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$root" "$examples_dir" > "$work_dir/go.work"
+# go.work is read by the native go tool. On Git Bash for Windows pwd prints
+# /d/a/..., which go.exe treats as relative to the go.work directory, so write
+# mixed (D:/a/...) paths there. Elsewhere the paths pass through unchanged.
+examples_module=$(sed -n 's/^module //p' "$examples_dir/go.mod" | head -n 1 | tr -d '\r')
+work_root=$root
+work_examples=$examples_dir
+if command -v cygpath >/dev/null 2>&1; then
+	work_root=$(cygpath -m "$root")
+	work_examples=$(cygpath -m "$examples_dir")
+fi
+printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$work_root" "$work_examples" > "$work_dir/go.work"
 
 target_os=$(go env GOOS)
 target_arch=$(go env GOARCH)
@@ -129,10 +139,13 @@ build() { # $1 output, rest source packages
 	case $target_os in
 	linux | darwin) pie="-buildmode=pie" ;;
 	esac
-	env GOOS="$target_os" GOARCH="$target_arch" \
+	# Build by import path from inside the examples module. On Git Bash for
+	# Windows a ./dir pattern made go report the example as outside the
+	# workspace even with a correct go.work.
+	(cd "$examples_dir" && env GOOS="$target_os" GOARCH="$target_arch" \
 		CGO_CFLAGS="-O2 -D_FORTIFY_SOURCE=2 -fstack-protector-strong" \
 		CGO_LDFLAGS="$link_hardening" \
-		GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "./$example"
+		GOWORK="$work_dir/go.work" go build -trimpath $pie -ldflags "-s -w" -o "$out" "$@" "$examples_module/$example")
 }
 
 desktop_entry() {
@@ -195,8 +208,8 @@ need python3 "wasm"
 wasm_stage="$staging/wasm"
 mkdir -p "$wasm_stage"
 # js/wasm has no cgo; the job-level CGO_ENABLED=1 would break os/user.
-env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
-	GOWORK="$work_dir/go.work" go build -C "$examples_dir" -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "./$example"
+(cd "$examples_dir" && env GOOS=js GOARCH=wasm CGO_ENABLED=0 \
+	GOWORK="$work_dir/go.work" go build -trimpath -ldflags "-s -w" -o "$wasm_stage/ownframe.wasm" "$examples_module/$example")
 
 goroot=$(go env GOROOT)
 if [ -f "$goroot/lib/wasm/wasm_exec.js" ]; then
