@@ -60,7 +60,16 @@ examples_dir=$(CDPATH= cd -- "$examples_dir" && pwd)
 # go.mod pins, through a throwaway workspace.
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
-printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$root" "$examples_dir" > "$work_dir/go.work"
+# go.work is read by the native go tool. On Git Bash for Windows pwd prints
+# /d/a/..., which go.exe treats as relative to the go.work directory, so write
+# mixed (D:/a/...) paths there. Elsewhere the paths pass through unchanged.
+work_root=$root
+work_examples=$examples_dir
+if command -v cygpath >/dev/null 2>&1; then
+	work_root=$(cygpath -m "$root")
+	work_examples=$(cygpath -m "$examples_dir")
+fi
+printf 'go %s\n\nuse (\n\t%s\n\t%s\n)\n' "$(go env GOVERSION | sed 's/^go//')" "$work_root" "$work_examples" > "$work_dir/go.work"
 
 target_os=$(go env GOOS)
 target_arch=$(go env GOARCH)
