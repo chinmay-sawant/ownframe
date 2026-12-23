@@ -282,11 +282,17 @@ type paceGame struct {
 	// lastLoop gates loop iterations to the loop rate; lastPresent gates
 	// heavy presents to the present cap. presents counts heavy presents for
 	// the Frame tab; presentFPS is the 1s sliding present rate shown there.
-	lastLoop    time.Time
-	lastPresent time.Time
-	presents    uint64
-	presentFPS  float64
-	presentHist []int64
+	lastLoop         time.Time
+	lastPresent      time.Time
+	presents         uint64
+	presentFPS       float64
+	presentHist      []int64
+	// updatesSinceDraw and updateOverrun break Ebiten's fixed-timestep catch-up
+	// spiral on high-Hz monitors: when one Update exceeds a LoopFPS tick slot,
+	// subsequent catch-up ticks before the next Draw return immediately unless
+	// new input or a wake arrived.
+	updatesSinceDraw int
+	updateOverrun    bool
 	pacePage
 	mu   sync.Mutex
 	stop chan struct{}
@@ -374,8 +380,19 @@ func (g *paceGame) Update() error {
 	if g.skipFrame {
 		return nil
 	}
+	if g.updatesSinceDraw >= 1 && g.updateOverrun && !input && !notified &&
+		unchanged && sameSize && !g.shell.smoothScroll.active {
+		return nil
+	}
+	updateStart := time.Now()
 	if err := g.shell.Update(); err != nil {
 		return err
+	}
+	g.updatesSinceDraw++
+	if g.maxFPS > 0 {
+		if loop := LoopFPS(g.maxFPS); loop > 0 && time.Since(updateStart) >= time.Second/time.Duration(loop) {
+			g.updateOverrun = true
+		}
 	}
 
 	g.captureFrameWant()
@@ -386,6 +403,8 @@ func (g *paceGame) Update() error {
 }
 
 func (g *paceGame) Draw(screen *ebiten.Image) {
+	g.updatesSinceDraw = 0
+	g.updateOverrun = false
 	if g.skipFrame {
 		return
 	}

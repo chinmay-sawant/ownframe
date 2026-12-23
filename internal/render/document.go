@@ -17,7 +17,10 @@ func DisplayListDocument(
 	styled *css.Document,
 	images func(src string) ([]byte, error),
 ) (*Display, error) {
-	return DisplayListDocumentOptions(ctx, styled, layout.Options{Images: images})
+	return DisplayListDocumentOptions(ctx, styled, layout.Options{
+		Images:                 images,
+		HostRoundedBackgrounds: true,
+	})
 }
 
 // DisplayListDocumentOptions turns an already styled document into vector

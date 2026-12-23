@@ -59,9 +59,10 @@ func UnknownPseudos() render.StatePseudos {
 // List lays a styled document out with the state's image resolver.
 func List(ctx context.Context, styled *css.Document, state render.State) (*layout.Display, error) {
 	return render.DisplayListDocumentOptions(ctx, styled, layout.Options{
-		Images:      state.Images,
-		RetainState: state.RetainState,
-		CullWindow:  state.CullWindow,
+		Images:                 state.Images,
+		RetainState:            state.RetainState,
+		CullWindow:             state.CullWindow,
+		HostRoundedBackgrounds: true,
 	})
 }
 
