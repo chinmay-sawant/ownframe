@@ -45,7 +45,10 @@ func newTileGrid(width, height int) *tileGrid {
 	for row := 0; row < g.rows; row++ {
 		for col := 0; col < g.cols; col++ {
 			r := g.rectAt(col, row)
-			g.images = append(g.images, ebiten.NewImage(r.Dx(), r.Dy()))
+			g.images = append(g.images, ebiten.NewImageWithOptions(
+				image.Rect(0, 0, r.Dx(), r.Dy()),
+				&ebiten.NewImageOptions{Unmanaged: true},
+			))
 		}
 	}
 
