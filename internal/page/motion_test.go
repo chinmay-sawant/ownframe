@@ -722,15 +722,21 @@ func newPerspectiveStaticPage(t *testing.T, declaration string) *Page {
 }
 
 // firstElementOp returns the first operation the named element owns.
+// Static perspective pages intentionally fall back to the bitmap painter, so
+// fall back to FallbackDisplay when Display is nil.
 func firstElementOp(t *testing.T, p *Page, id string) *layout.DisplayOp {
 	t.Helper()
 
-	indices := motion.OperationIndices(p.Display(), boxByID(p, id))
+	d := p.Display()
+	if d == nil {
+		d = p.FallbackDisplay()
+	}
+	indices := motion.OperationIndices(d, boxByID(p, id))
 	if len(indices) == 0 {
 		t.Fatalf("%s owns no operation", id)
 	}
 
-	return &p.Display().Ops[indices[0]]
+	return &d.Ops[indices[0]]
 }
 
 // compareProjectedOp compares the painted form of two operations, including
