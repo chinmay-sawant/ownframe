@@ -12,19 +12,16 @@ func FixedBoxes(d *layout.Display) []layout.Box {
 		return nil
 	}
 
-	hasFixed := false
-	for i := range d.Ops {
-		if d.Ops[i].Fixed {
-			hasFixed = true
-			break
-		}
-	}
-	if !hasFixed {
-		return nil
-	}
-
 	seen := map[int]bool{}
 	var out []layout.Box
+	// A position: fixed element that paints nothing itself, such as a
+	// transparent row button, owns no operation, so take it from the box.
+	for i := range d.Boxes {
+		if d.Boxes[i].Fixed {
+			seen[i] = true
+			out = append(out, d.Boxes[i])
+		}
+	}
 	owner := -1
 	for i := range d.Ops {
 		if !d.Ops[i].Fixed {
