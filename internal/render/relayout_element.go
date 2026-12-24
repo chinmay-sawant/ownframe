@@ -23,6 +23,8 @@ func RelayoutElement(
 		}
 	}()
 
+	options.HostRoundedBackgrounds = true
+
 	return layout.RelayoutElement(ctx, doc, prev, elementID, options)
 }
 
@@ -40,6 +42,8 @@ func RelayoutElements(
 			err = fmt.Errorf("render: relayout elements panic: %v", r)
 		}
 	}()
+
+	options.HostRoundedBackgrounds = true
 
 	return layout.RelayoutElements(ctx, doc, prev, elementIDs, options)
 }
@@ -60,6 +64,8 @@ func RelayoutElementWithOverrides(
 		}
 	}()
 
+	options.HostRoundedBackgrounds = true
+
 	return layout.RelayoutElementWithOverrides(ctx, doc, prev, elementID, overrides, options)
 }
 
@@ -79,6 +85,8 @@ func RelayoutElementsWithOverrides(
 			disp, err = nil, fmt.Errorf("render: relayout elements with overrides panic: %v", r)
 		}
 	}()
+
+	options.HostRoundedBackgrounds = true
 
 	return layout.RelayoutElementsWithOverrides(ctx, doc, prev, overrides, options)
 }

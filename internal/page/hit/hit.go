@@ -68,20 +68,24 @@ func Hit(boxes []layout.Box, x, y float64) (layout.Box, bool) {
 // ScanList returns the box under a point. scrollX and scrollY are the
 // window offset in CSS pixels. The window paints a fixed box in viewport
 // coordinates, so that box is tested at the point minus the offset and
-// wins over the content it covers. Inside one layer the innermost box in
-// document order wins.
+// wins over the content it covers. A fixed box that paints nothing covers
+// nothing, so it ranks with the content in document order: a transparent
+// backdrop must not take the pointer from a control drawn above it. Inside
+// one layer the innermost box in document order wins.
 func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 	vx := x - float64(scrollX)
 	vy := y - float64(scrollY)
 	content := Spot{}
 	pinned := Spot{}
 
-	for _, item := range items {
+	for i, item := range items {
 		px, py := x, y
 		spot := &content
 		if item.Fixed {
 			px, py = vx, vy
-			spot = &pinned
+			if !unpainted(items, i) {
+				spot = &pinned
+			}
 		}
 		if !contains(item.Box, px, py) {
 			continue
@@ -98,6 +102,28 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 	}
 
 	return content
+}
+
+// unpainted reports whether neither the fixed box at index nor any fixed
+// ancestor of it paints anything. items are in box order, so ParentIndex
+// indexes them.
+func unpainted(items []Item, index int) bool {
+	if !items[index].Box.Fixed {
+		return false
+	}
+
+	for i := index; items[i].Box.Fixed; {
+		if len(items[i].Box.OperationIDs) > 0 {
+			return false
+		}
+		next := items[i].Box.ParentIndex
+		if next < 0 || next >= i {
+			break
+		}
+		i = next
+	}
+
+	return true
 }
 
 // IsFixed reports whether the window pins the box to the viewport.

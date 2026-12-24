@@ -51,9 +51,10 @@ func DisplayListState(ctx context.Context, source string, width, height int, sta
 	}
 
 	display, err := layout.DisplayListOptions(ctx, styled, layout.Options{
-		Images:      state.Images,
-		RetainState: state.RetainState,
-		CullWindow:  state.CullWindow,
+		Images:                 state.Images,
+		RetainState:            state.RetainState,
+		CullWindow:             state.CullWindow,
+		HostRoundedBackgrounds: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("render: display: %w", err)
