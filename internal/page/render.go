@@ -10,6 +10,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
 	"github.com/chinmay-sawant/ownframe/internal/page/form"
 	"github.com/chinmay-sawant/ownframe/internal/render"
+	"image"
 	"runtime"
 	"time"
 )
@@ -416,7 +417,9 @@ func finishRedraw(p *Page, track, memOK bool, m0 runtime.MemStats, start time.Ti
 // bitmap of its own. The hit map is built here too, so a fixed box still
 // wins over the content it covers on the bitmap path.
 func paintFallback(p *Page, display *Display, drawStart time.Time, track bool, state render.State) error {
-	bitmap, err := draw.PaintBitmap(track, &p.stats.paintTime, display)
+	scrollX, scrollY := p.scroll.Offset()
+	view := image.Rect(scrollX, scrollY, scrollX+p.width, scrollY+p.height)
+	bitmap, err := draw.PaintBitmapViewport(track, &p.stats.paintTime, display, view)
 	if err != nil {
 		return err
 	}
