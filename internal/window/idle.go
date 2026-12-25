@@ -573,6 +573,8 @@ func (s *shell) idleCleanFrame() bool {
 			!s.renderer.LayersActive(s.display)
 	case surfaceZoomed:
 		return s.zoomClean
+	case surfaceDirect:
+		return s.directClean
 	default:
 		return false
 	}

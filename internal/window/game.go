@@ -134,6 +134,10 @@ type shell struct {
 	// the next one would draw the same pixels, so the window may idle.
 	zoomPaint zoomPaintKey
 	zoomClean bool
+	// directPaint is what the last direct replay drew, and directClean says
+	// it drew what the replay before it drew, so the window may idle.
+	directPaint zoomPaintKey
+	directClean bool
 	// laidZoom is the zoom the last Layout call applied.
 	laidZoom float64
 	// zoomSwitched marks a zoom change the next resize commits at once,
