@@ -951,7 +951,7 @@ func parseXrandrGeometry(name, token string) (monitorRect, bool) {
 // change far less often than that.
 const layoutCacheTTL = 5 * time.Second
 
-var layoutCache struct {
+var layoutCache struct { //nolint:gochecknoglobals // reason: one cache of a machine-wide probe, guarded by its mutex
 	sync.Mutex
 	at    time.Time
 	rects []monitorRect

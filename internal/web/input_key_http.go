@@ -119,7 +119,7 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		claimer, claims := s.app.(host.KeyClaimer)
-		if focuser, ok := s.app.(host.Focuser); ok && !(claims && claimer.ClaimKey(key)) {
+		if focuser, ok := s.app.(host.Focuser); ok && (!claims || !claimer.ClaimKey(key)) {
 			if err := focusKey(r.Context(), focuser, shift); err != nil {
 				s.mu.Unlock()
 				diag.Warn("key", "err", localhttp.SanitizeLine(err.Error()))

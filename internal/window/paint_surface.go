@@ -261,6 +261,6 @@ func (s *shell) noteDirectFrame(dst *ebiten.Image, sameSurface bool) {
 		size: dst.Bounds().Size(),
 	}
 	s.directClean = sameSurface && reports && !damaged && key == s.directPaint &&
-		!s.fullReplay() && !(s.isTicking() && s.frameOptIn) && !s.motionActive() && !s.renderer.LayersActive(s.display)
+		!s.fullReplay() && (!s.isTicking() || !s.frameOptIn) && !s.motionActive() && !s.renderer.LayersActive(s.display)
 	s.directPaint = key
 }
