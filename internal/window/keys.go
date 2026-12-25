@@ -115,7 +115,8 @@ func readModifiers() modifiers {
 
 // keyEvents sends each key press and release to the screen in the frame it
 // happens. A key handler does not draw; the screen paints on its own.
-// The window handles Tab and Escape before the screen sees them.
+// The window handles Tab and Escape before the screen sees them, unless the
+// screen claims the press as a host.KeyClaimer.
 func (s *shell) keyEvents(mods modifiers) error {
 	for key := ebiten.Key(0); key <= ebiten.KeyMax; key++ {
 		down, up := s.pageKeyStep(key, s.keyPressed(key))
@@ -293,7 +294,9 @@ func (s *shell) tabKey(down bool, mods modifiers) (bool, error) {
 	}
 
 	focuser, ok := s.app.(host.Focuser)
-	if !ok {
+	if !ok || s.claims("tab") {
+		s.tabEaten = false
+
 		return false, nil
 	}
 
@@ -340,7 +343,19 @@ func (s *shell) escape() error {
 		return err
 	}
 
+	// A claimed Escape is blurred by the screen, after its key handler.
+	if s.claims("escape") {
+		return nil
+	}
+
 	return focuser.Focus(s.ctx, "")
+}
+
+// claims reports that the screen keeps this press from the window.
+func (s *shell) claims(key string) bool {
+	claimer, ok := s.app.(host.KeyClaimer)
+
+	return ok && claimer.ClaimKey(key)
 }
 
 type chord int

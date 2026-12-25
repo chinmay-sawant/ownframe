@@ -49,6 +49,14 @@ type Focuser interface {
 	FocusID() string
 }
 
+// KeyClaimer is a screen that keeps a Tab or Escape press for itself. The
+// name is the one KeyDown gets. For a claimed Tab the window leaves focus
+// where it is. For a claimed Escape it does not blur the field before
+// KeyDown, so the handler still sees which field had focus.
+type KeyClaimer interface {
+	ClaimKey(key string) bool
+}
+
 // Hoverer is a screen that reports the element it paints as hovered. The
 // window reads it to tell its own cursor hover from one the page set, so a
 // page that moves its hover itself keeps it until the pointer moves.

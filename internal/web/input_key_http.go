@@ -87,7 +87,7 @@ func normalizeKey(raw string) (string, bool) {
 
 // key forwards one key press or release. Tab moves focus through
 // host.Focuser because the native window consumes it; a screen without a
-// Focuser still receives the key.
+// Focuser, or one that claims the press, still receives the key.
 func (s *server) key(w http.ResponseWriter, r *http.Request) {
 	if !requireOrigin(r) {
 		http.Error(w, "forbidden", http.StatusForbidden)
@@ -118,7 +118,8 @@ func (s *server) key(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if focuser, ok := s.app.(host.Focuser); ok {
+		claimer, claims := s.app.(host.KeyClaimer)
+		if focuser, ok := s.app.(host.Focuser); ok && !(claims && claimer.ClaimKey(key)) {
 			if err := focusKey(r.Context(), focuser, shift); err != nil {
 				s.mu.Unlock()
 				diag.Warn("key", "err", localhttp.SanitizeLine(err.Error()))

@@ -24,6 +24,7 @@ var (
 	_ host.IME                     = (*Page)(nil)
 	_ host.IMECaretAnchor          = (*Page)(nil)
 	_ host.IMEPreeditor            = (*Page)(nil)
+	_ host.KeyClaimer              = (*Page)(nil)
 	_ host.Inspector               = (*Page)(nil)
 	_ host.KeyZoomPolicy           = (*Page)(nil)
 	_ host.Keyboard                = (*Page)(nil)
