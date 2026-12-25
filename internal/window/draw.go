@@ -66,6 +66,11 @@ func (s *shell) Draw(screen *ebiten.Image) {
 // otherwise. A size that has not been laid out yet is scaled until the new
 // picture arrives.
 func (s *shell) drawBitmapPage(screen *ebiten.Image) {
+	if s.img == nil && s.srcImg != nil {
+		s.drawSlicedBitmapPage(screen)
+
+		return
+	}
 	img := s.img
 	if img == nil {
 		return
@@ -129,8 +134,58 @@ func (s *shell) displayBackground(display *layout.Display) color.Color {
 			return s.img.At(b.Min.X, b.Min.Y)
 		}
 	}
+	if s.srcImg != nil {
+		b := s.srcImg.Bounds()
+		if !b.Empty() {
+			return s.srcImg.At(b.Min.X, b.Min.Y)
+		}
+	}
 
 	return color.White
+}
+
+func (s *shell) drawSlicedBitmapPage(screen *ebiten.Image) {
+	src := s.srcImg
+	if src == nil {
+		return
+	}
+	sb := src.Bounds()
+	viewW, viewH := s.viewSize()
+	if sb.Empty() || viewW <= 0 || viewH <= 0 {
+		return
+	}
+	want := image.Rect(
+		sb.Min.X+s.scrollX,
+		sb.Min.Y+s.scrollY,
+		sb.Min.X+s.scrollX+viewW,
+		sb.Min.Y+s.scrollY+viewH,
+	).Intersect(sb)
+	if want.Empty() {
+		return
+	}
+	if s.sliceImg == nil || s.sliceRect != want {
+		if s.sliceImg != nil {
+			s.sliceImg.Deallocate()
+		}
+		type subImager interface {
+			SubImage(r image.Rectangle) image.Image
+		}
+		var sub image.Image
+		if si, ok := src.(subImager); ok {
+			sub = si.SubImage(want)
+		} else {
+			rgba := image.NewRGBA(image.Rect(0, 0, want.Dx(), want.Dy()))
+			for y := range want.Dy() {
+				for x := range want.Dx() {
+					rgba.Set(x, y, src.At(want.Min.X+x, want.Min.Y+y))
+				}
+			}
+			sub = rgba
+		}
+		s.sliceImg = ebiten.NewImageFromImage(sub)
+		s.sliceRect = want
+	}
+	screen.DrawImage(s.sliceImg, nil)
 }
 
 // displayBackground finds the first fill in paint order that starts at the

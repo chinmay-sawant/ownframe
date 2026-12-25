@@ -315,6 +315,12 @@ func (s *shell) frameSize() (int, int) {
 		return bounds.Dx(), bounds.Dy()
 	}
 
+	if s.srcImg != nil {
+		bounds := s.srcImg.Bounds()
+
+		return bounds.Dx(), bounds.Dy()
+	}
+
 	if s.display != nil {
 		return s.display.Width, s.display.Height
 	}

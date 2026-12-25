@@ -28,6 +28,12 @@ func (s *shell) canvasSize() (int, int) {
 		return b.Dx(), b.Dy()
 	}
 
+	if s.srcImg != nil {
+		b := s.srcImg.Bounds()
+
+		return b.Dx(), b.Dy()
+	}
+
 	return s.app.Size()
 }
 

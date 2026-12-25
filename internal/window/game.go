@@ -7,6 +7,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/skialess/ebiten/replay"
 	"github.com/hajimehoshi/ebiten/v2"
+	"image"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -97,6 +98,9 @@ type shell struct {
 	// cancel releases ctx; set once with ctx, never replaced.
 	cancel         context.CancelFunc
 	img            *ebiten.Image
+	srcImg         image.Image
+	sliceImg       *ebiten.Image
+	sliceRect      image.Rectangle
 	scaleBuf       *ebiten.Image
 	surface        paintSurface
 	display        *layout.Display
@@ -258,13 +262,20 @@ func (s *shell) syncImage() error {
 		return errNoImage
 	}
 
-	next := ebiten.NewImageFromImage(front.Image)
+	const maxAtlasBitmapSide = 2048
 	s.disposeImage()
 
 	if s.display != nil {
 		s.renderer.EvictDisplay(s.display)
 	}
-	s.img = next
+	b := front.Image.Bounds()
+	if b.Dx() <= maxAtlasBitmapSide && b.Dy() <= maxAtlasBitmapSide {
+		s.img = ebiten.NewImageFromImage(front.Image)
+	} else {
+		// Tall/wide fallback bitmaps exceed Ebiten's GPU atlas limit; keep the
+		// Go image and upload only the visible viewport slice in drawBitmapPage.
+		s.srcImg = front.Image
+	}
 	s.display = nil
 	s.textSel.invalidate()
 	s.viewportSticky = false
@@ -278,7 +289,7 @@ func (s *shell) syncImage() error {
 // built reports that the cached artifact came from the page's current
 // generation at the size the page committed, so no rebuild is needed.
 func (s *shell) built() bool {
-	if s.app.Generation() != s.seq || (s.img == nil && s.display == nil) {
+	if s.app.Generation() != s.seq || (s.img == nil && s.srcImg == nil && s.display == nil) {
 		return false
 	}
 
@@ -350,4 +361,10 @@ func (s *shell) disposeImage() {
 		s.img.Deallocate()
 		s.img = nil
 	}
+	if s.sliceImg != nil {
+		s.sliceImg.Deallocate()
+		s.sliceImg = nil
+	}
+	s.srcImg = nil
+	s.sliceRect = image.Rectangle{}
 }
