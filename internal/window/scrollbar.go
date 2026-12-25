@@ -58,6 +58,8 @@ func (s *shell) drawScrollbars(dst *ebiten.Image) {
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
 	thick := float32(style.width)
+	vTop := s.verticalScrollbarTop(viewH)
+	vTrack := viewH - vTop
 	vVisible := scrollbarVisible(contentH, viewH)
 	hVisible := scrollbarVisible(contentW, viewW)
 
@@ -69,26 +71,27 @@ func (s *shell) drawScrollbars(dst *ebiten.Image) {
 
 		if !vVisible {
 			rx := float32(viewW) - thick
-			vector.FillRect(dst, rx, 0, thick, float32(viewH), gutterCol, false)
-			s.frameNote(frameRect(float64(rx), 0, float64(thick), float64(viewH)))
+			vector.FillRect(dst, rx, float32(vTop), thick, float32(vTrack), gutterCol, false)
+			s.frameNote(frameRect(float64(rx), float64(vTop), float64(thick), float64(vTrack)))
 		}
 
 		if style.gutterBoth {
-			vector.FillRect(dst, 0, 0, thick, float32(viewH), gutterCol, false)
-			s.frameNote(frameRect(0, 0, float64(thick), float64(viewH)))
+			vector.FillRect(dst, 0, float32(vTop), thick, float32(vTrack), gutterCol, false)
+			s.frameNote(frameRect(0, float64(vTop), float64(thick), float64(vTrack)))
 		}
 	}
 
 	if vVisible {
 		x := float32(viewW) - thick
 		if style.hasTrack {
-			vector.FillRect(dst, x, 0, thick, float32(viewH), style.trackColor, false)
-			s.frameNote(frameRect(float64(x), 0, float64(thick), float64(viewH)))
+			vector.FillRect(dst, x, float32(vTop), thick, float32(vTrack), style.trackColor, false)
+			s.frameNote(frameRect(float64(x), float64(vTop), float64(thick), float64(vTrack)))
 		}
 
-		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
-		vector.FillRect(dst, x, pos, thick, length, style.thumbColor, false)
-		s.frameNote(frameRect(float64(x), float64(pos), float64(thick), float64(length)))
+		pos, length := scrollbarThumb(vTrack, contentH, viewH, s.scrollY)
+		thumbY := float32(vTop) + pos
+		vector.FillRect(dst, x, thumbY, thick, length, style.thumbColor, false)
+		s.frameNote(frameRect(float64(x), float64(thumbY), float64(thick), float64(length)))
 	}
 
 	if hVisible {
@@ -111,8 +114,10 @@ func (s *shell) dragScrollbar(x, y int) {
 
 	switch s.dragAxis {
 	case dragVertical:
-		pos := float64(y) - s.dragGrab
-		s.scrollY = clampAxis(scrollbarOffset(pos, viewH, contentH, viewH), contentH-viewH)
+		vTop := s.verticalScrollbarTop(viewH)
+		vTrack := viewH - vTop
+		pos := float64(y-vTop) - s.dragGrab
+		s.scrollY = clampAxis(scrollbarOffset(pos, vTrack, contentH, viewH), contentH-viewH)
 	case dragHorizontal:
 		pos := float64(x) - s.dragGrab
 		s.scrollX = clampAxis(scrollbarOffset(pos, viewW, contentW, viewW), contentW-viewW)
@@ -140,6 +145,15 @@ func (s *shell) pointerScrollbar(x, y int, down, pressed bool) bool {
 			if pressed {
 				s.dragAxis = axis
 				s.dragGrab = grab
+
+				return true
+			}
+		} else if pressed {
+			if axis, grab, ok := s.scrollbarTrackPress(x, y); ok {
+				s.applyThumbCursor(axis)
+				s.dragAxis = axis
+				s.dragGrab = grab
+				s.dragScrollbar(x, y)
 
 				return true
 			}
@@ -176,11 +190,14 @@ func (s *shell) scrollbarGrab(x, y int) (int, float64, bool) {
 
 	contentW, contentH := s.contentSize()
 	viewW, viewH := s.viewSize()
+	vTop := s.verticalScrollbarTop(viewH)
+	vTrack := viewH - vTop
 
-	if scrollbarVisible(contentH, viewH) && x >= viewW-thick && x < viewW {
-		pos, length := scrollbarThumb(viewH, contentH, viewH, s.scrollY)
-		if float64(y) >= float64(pos) && float64(y) <= float64(pos+length) {
-			return dragVertical, float64(y) - float64(pos), true
+	if scrollbarVisible(contentH, viewH) && x >= viewW-thick && x < viewW && y >= vTop && y < viewH {
+		pos, length := scrollbarThumb(vTrack, contentH, viewH, s.scrollY)
+		thumbY := float64(vTop) + float64(pos)
+		if float64(y) >= thumbY && float64(y) <= thumbY+float64(length) {
+			return dragVertical, float64(y) - thumbY, true
 		}
 	}
 
@@ -192,6 +209,55 @@ func (s *shell) scrollbarGrab(x, y int) (int, float64, bool) {
 	}
 
 	return dragNone, 0, false
+}
+
+// scrollbarTrackPress reports when a press lands on a scrollbar track outside
+// the thumb, returning a centered grab offset so the thumb jumps to the pointer
+// and immediately drags.
+func (s *shell) scrollbarTrackPress(x, y int) (int, float64, bool) {
+	if !s.scrollbarsEnabled() {
+		return dragNone, 0, false
+	}
+
+	thick := s.scrollbarStyle().width
+	if thick <= 0 {
+		return dragNone, 0, false
+	}
+
+	contentW, contentH := s.contentSize()
+	viewW, viewH := s.viewSize()
+	vTop := s.verticalScrollbarTop(viewH)
+	vTrack := viewH - vTop
+
+	if scrollbarVisible(contentH, viewH) && x >= viewW-thick && x < viewW && y >= vTop && y < viewH {
+		_, length := scrollbarThumb(vTrack, contentH, viewH, s.scrollY)
+		return dragVertical, float64(length) / 2, true
+	}
+
+	if scrollbarVisible(contentW, viewW) && y >= viewH-thick && y < viewH && x >= 0 && x < viewW {
+		_, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
+		return dragHorizontal, float64(length) / 2, true
+	}
+
+	return dragNone, 0, false
+}
+
+// verticalScrollbarTop returns the top Y inset of the vertical scrollbar track,
+// honoring CSS scroll-padding-top so a fixed top header is not overlapped by
+// the scrollbar thumb or track.
+func (s *shell) verticalScrollbarTop(viewH int) int {
+	top, _, _, _ := resolveScrollPadding(s.boxes())
+	inset := int(top)
+	if inset <= 0 {
+		return 0
+	}
+	if maxInset := viewH - scrollbarMinThumb; inset > maxInset {
+		if maxInset < 0 {
+			return 0
+		}
+		return maxInset
+	}
+	return inset
 }
 
 func (s *shell) scrollbarsEnabled() bool {

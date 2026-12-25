@@ -179,3 +179,38 @@ func TestViewportDeclaredStopsAtBody(t *testing.T) {
 		}
 	}
 }
+
+func TestScrollbarRespectsScrollPaddingTopAndTrackPress(t *testing.T) {
+	t.Parallel()
+
+	app := &fakeScreen{
+		width:  400,
+		height: 500,
+		boxes: []layout.Box{
+			{Tag: "html", Declared: map[string]string{"scroll-padding-top": "78px"}, X: 0, Y: 0, W: 400, H: 2000},
+		},
+	}
+	s := newShell(context.Background(), app)
+	s.screenW, s.screenH = 400, 500
+
+	// Above scroll-padding-top (inside a fixed header): neither thumb nor track grabs.
+	if _, _, ok := s.scrollbarGrab(396, 20); ok {
+		t.Fatal("scrollbarGrab should ignore y < scroll-padding-top")
+	}
+	if s.pointerScrollbar(396, 20, true, true) {
+		t.Fatal("pointerScrollbar should not consume header-region press")
+	}
+
+	// Just below scroll-padding-top: thumb starts at y=78 and is grabbable.
+	if axis, _, ok := s.scrollbarGrab(396, 82); !ok || axis != dragVertical {
+		t.Fatalf("expected vertical thumb grab at y=82, got ok=%v axis=%d", ok, axis)
+	}
+
+	// Clicking lower on the track jumps scrollY and begins dragging.
+	if !s.pointerScrollbar(396, 400, true, true) {
+		t.Fatal("expected track press at y=400 to be consumed")
+	}
+	if s.dragAxis != dragVertical || s.scrollY <= 0 {
+		t.Fatalf("track press did not start vertical drag / scroll: axis=%d scrollY=%d", s.dragAxis, s.scrollY)
+	}
+}
