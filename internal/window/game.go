@@ -105,6 +105,13 @@ type shell struct {
 	surface        paintSurface
 	display        *layout.Display
 	viewportSticky bool
+	// sticky is the last sticky projection, reused while stickyFrom matches.
+	sticky     *layout.Display
+	stickyFrom stickyKey
+	// stickyBuf is the projected copy that scrolling rewrites.
+	stickyBuf     *layout.Display
+	stickyBufFrom *layout.Display
+	stickyBufGen  uint64
 	// drawSyncErr is a sync failure from Draw. Update reports it, because
 	// Draw cannot return an error.
 	drawSyncErr     error

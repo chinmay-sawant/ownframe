@@ -537,6 +537,23 @@ func (s *shell) boxAt(x, y float64) (layout.Box, bool) {
 	return devBoxAt(s.boxes(), x, y)
 }
 
+// inFixedSubtree reports that b or an ancestor is position:fixed. Fixed
+// content stays with the viewport, so a parked off-screen drawer must not
+// make the page scrollable.
+func inFixedSubtree(boxes []layout.Box, i int) bool {
+	for {
+		b := boxes[i]
+		if b.Fixed {
+			return true
+		}
+		// A parent precedes its child, which also bounds the walk.
+		if b.ParentIndex < 0 || b.ParentIndex >= i {
+			return false
+		}
+		i = b.ParentIndex
+	}
+}
+
 // contentSize returns the painted page size, including any box that
 // overflows the canvas, so a fixed-width child larger than the window is
 // scrollable. The size is cached per page generation: boxes change only on
@@ -551,8 +568,9 @@ func (s *shell) contentSize() (int, int) {
 	w, h := s.canvasSize()
 
 	viewport := s.viewportOperations()
-	for _, b := range s.boxes() {
-		if viewportBox(b, viewport) {
+	boxes := s.boxes()
+	for i, b := range boxes {
+		if viewportBox(b, viewport) || inFixedSubtree(boxes, i) {
 			continue
 		}
 

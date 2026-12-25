@@ -229,18 +229,51 @@ func (s *shell) blitFitted(dst *ebiten.Image, w, h int, scale, ox, oy float64, p
 	dst.DrawImage(buf, &op)
 }
 
+// stickyKey is what a sticky projection depends on.
+type stickyKey struct {
+	display                         *layout.Display
+	gen                             uint64
+	scrollX, scrollY, width, height int
+}
+
 // stickyDisplay projects the scroll-dependent operations without changing
-// the source display stored on the shell.
+// the source display stored on the shell. The projection copies every
+// operation and box, and the renderer plans replay per display, so an
+// unchanged frame returns the same one.
 func (s *shell) stickyDisplay() *layout.Display {
 	s.syncStickyViewport()
 	width, height := s.viewSize()
-	return layout.StickyView(
+	key := stickyKey{
+		display: s.display, gen: s.app.Generation(),
+		scrollX: s.scrollX, scrollY: s.scrollY, width: width, height: height,
+	}
+	// A running animation patches operations in place.
+	live := (s.isTicking() && s.frameOptIn) || s.motionActive()
+	if !live && s.sticky != nil && key == s.stickyFrom {
+		return s.sticky
+	}
+
+	// Scrolling rewrites the last projection of this content in place. New
+	// content gets a new one, so no renderer plan outlives its display.
+	var previous *layout.Display
+	if s.stickyBuf != nil && s.stickyBufFrom == s.display && s.stickyBufGen == key.gen {
+		previous = s.stickyBuf
+	}
+
+	view := layout.StickyViewInto(
+		previous,
 		s.display,
 		float64(s.scrollX),
 		float64(s.scrollY),
 		float64(width),
 		float64(height),
 	)
+	s.sticky, s.stickyFrom = view, key
+	if view != s.display {
+		s.stickyBuf, s.stickyBufFrom, s.stickyBufGen = view, s.display, key.gen
+	}
+
+	return view
 }
 
 // noteDirectFrame records whether this direct replay draws the same picture

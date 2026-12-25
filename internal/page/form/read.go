@@ -91,6 +91,8 @@ func applyAttr(a *fieldAttr, key, val string, has bool) {
 	case "value":
 		a.val = val
 		a.hasVal = has
+	case "placeholder":
+		a.placeholder = val
 	case "checked":
 		a.checked = true
 	case "disabled":

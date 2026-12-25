@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/chinmay-sawant/blinkless v0.2.3-0.20261225121523-39b5457cce14
-	github.com/chinmay-sawant/skialess v0.2.1-0.20261225121529-85f6379a7871
+	github.com/chinmay-sawant/skialess v0.2.1
 	github.com/chinmay-sawant/skialess/ebiten v0.2.1-0.20261225121529-85f6379a7871
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
 	golang.org/x/image v0.49.0
@@ -48,3 +48,9 @@ require (
 	modernc.org/token v1.1.0 // indirect
 	star-tex.org/x/tex v0.7.1 // indirect
 )
+
+replace github.com/chinmay-sawant/blinkless => ../blinkless
+
+replace github.com/chinmay-sawant/skialess => ../skialess
+
+replace github.com/chinmay-sawant/skialess/ebiten => ../skialess/ebiten
