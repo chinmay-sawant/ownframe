@@ -175,7 +175,10 @@ type Handlers struct {
 	// KeyDown and KeyUp take lowercase names.
 	KeyDown func(ctx context.Context, key string) error
 	KeyUp   func(ctx context.Context, key string) error
-	Swipe   func(ctx context.Context, dx, dy float64) error
+	// ClaimKey reports that "tab" or "escape" belongs to KeyDown: Tab then
+	// moves no focus, and Escape blurs only after KeyDown has run.
+	ClaimKey func(key string) bool
+	Swipe    func(ctx context.Context, dx, dy float64) error
 	// DragStart claims a gesture.
 	DragStart func(ctx context.Context, box Box) (bool, error)
 	// DragMove takes CSS deltas.
@@ -235,6 +238,9 @@ func (p *Page) AddHandlers(h Handlers) {
 	}
 	if h.KeyUp != nil {
 		p.handlers.KeyUp = h.KeyUp
+	}
+	if h.ClaimKey != nil {
+		p.handlers.ClaimKey = h.ClaimKey
 	}
 	if h.Swipe != nil {
 		p.handlers.Swipe = h.Swipe

@@ -171,7 +171,11 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 
 	case surfaceDirect:
 		if frame.bypass {
+			// A bypassed frame is an animation: never clean.
+			s.directClean = false
 			s.bypass.take(frame.damage, s.visibleRect())
+		} else {
+			s.noteDirectFrame(dst, sameSurface)
 		}
 		s.directReplay(dst, s.display)
 	}
@@ -237,4 +241,26 @@ func (s *shell) stickyDisplay() *layout.Display {
 		float64(width),
 		float64(height),
 	)
+}
+
+// noteDirectFrame records whether this direct replay draws the same picture
+// as the one before. A direct frame always repaints the whole page, so this
+// only feeds the pacer: without it a page that keeps to the direct path (for
+// one, pinned chrome under later unpinned paint) presents at the full rate
+// forever while nothing changes.
+func (s *shell) noteDirectFrame(dst *ebiten.Image, sameSurface bool) {
+	damaged := false
+	taker, reports := s.damageTaker()
+	if reports {
+		_, damaged = taker.TakeDirtyRects()
+	}
+
+	key := zoomPaintKey{
+		display: s.display, gen: s.app.Generation(),
+		scrollX: s.scrollX, scrollY: s.scrollY, redrawX: s.redrawX, redrawY: s.redrawY,
+		size: dst.Bounds().Size(),
+	}
+	s.directClean = sameSurface && reports && !damaged && key == s.directPaint &&
+		!s.fullReplay() && (!s.isTicking() || !s.frameOptIn) && !s.motionActive() && !s.renderer.LayersActive(s.display)
+	s.directPaint = key
 }

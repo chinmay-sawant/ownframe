@@ -122,6 +122,14 @@ func (e Edit) KeyDown(ctx context.Context, key string) error {
 	return p.KeyDown(ctx, key)
 }
 
+// ClaimKey reports whether the ClaimKey handler keeps this "tab" or "escape"
+// press from the window. Hosts call it before KeyDown.
+func (e Edit) ClaimKey(key string) bool {
+	p := innerPage(e.page)
+
+	return p != nil && p.ClaimKey(key)
+}
+
 // KeyUp calls the key-up handler.
 func (e Edit) KeyUp(ctx context.Context, key string) error {
 	p := innerPage(e.page)

@@ -78,6 +78,12 @@ func (p *Page) KeyDown(ctx context.Context, key string) error {
 	}
 }
 
+// ClaimKey asks the ClaimKey handler whether this Tab or Escape press is
+// the page's own. A nil handler claims nothing.
+func (p *Page) ClaimKey(key string) bool {
+	return p != nil && p.handlers.ClaimKey != nil && p.handlers.ClaimKey(key)
+}
+
 // KeyUp calls the key-up handler. It does not draw. A nil handler does
 // nothing.
 func (p *Page) KeyUp(ctx context.Context, key string) error {

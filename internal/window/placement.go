@@ -12,8 +12,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -943,13 +945,40 @@ func parseXrandrGeometry(name, token string) (monitorRect, bool) {
 	return monitorRect{name: name, x: ox, y: oy, w: w, h: h}, true
 }
 
-// xrandrLayout probes monitor origins via xrandr. It reports false when not
-// on Linux, when xrandr is missing, or when parsing yields nothing, so
-// callers fall back to Ebiten sizes.
+// layoutCacheTTL is how long one xrandr answer is reused. Startup asks for the
+// layout many times in a row and placement sync asks again every second; each
+// probe is a process spawn of about 25 ms on the game goroutine. Monitors
+// change far less often than that.
+const layoutCacheTTL = 5 * time.Second
+
+var layoutCache struct { //nolint:gochecknoglobals // reason: one cache of a machine-wide probe, guarded by its mutex
+	sync.Mutex
+	at    time.Time
+	rects []monitorRect
+}
+
+// xrandrLayout reports monitor origins from xrandr, cached for
+// layoutCacheTTL. It reports false when not on Linux, when xrandr is missing,
+// or when parsing yields nothing, so callers fall back to Ebiten sizes. A
+// failed probe is not cached.
 func xrandrLayout() ([]monitorRect, bool) {
 	if runtime.GOOS != "linux" {
 		return nil, false
 	}
+	layoutCache.Lock()
+	defer layoutCache.Unlock()
+	if layoutCache.rects != nil && time.Since(layoutCache.at) < layoutCacheTTL {
+		return slices.Clone(layoutCache.rects), true
+	}
+	rects, ok := probeXrandr()
+	if !ok {
+		return nil, false
+	}
+	layoutCache.at, layoutCache.rects = time.Now(), rects
+	return slices.Clone(rects), true
+}
+
+func probeXrandr() ([]monitorRect, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), layoutExecTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "xrandr", "--listmonitors")

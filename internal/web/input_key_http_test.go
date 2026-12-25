@@ -136,3 +136,21 @@ func TestKeyEndpoint(t *testing.T) {
 		t.Fatalf("missing origin: %d", rec.Code)
 	}
 }
+
+type claimingKeyScreen struct{ keyScreen }
+
+func (f *claimingKeyScreen) ClaimKey(string) bool { return true }
+
+func TestKeyEndpointSendsAClaimedTab(t *testing.T) {
+	t.Parallel()
+
+	app := &claimingKeyScreen{}
+	srv := &server{app: app}
+
+	if rec := formRec(t, srv.key, "/key", "key=tab&down=1", "http://example.com"); rec.Code != http.StatusNoContent {
+		t.Fatalf("tab: %d %q", rec.Code, rec.Body.String())
+	}
+	if app.nexts != 0 || len(app.downs) != 1 || app.downs[0] != "tab" {
+		t.Fatalf("nexts = %d, downs = %v", app.nexts, app.downs)
+	}
+}
