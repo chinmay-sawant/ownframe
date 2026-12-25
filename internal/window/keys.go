@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 func (s *shell) keys() error {
@@ -15,6 +16,23 @@ func (s *shell) keys() error {
 	ate, err := s.devtoolsKeys(mods)
 	if err != nil {
 		return err
+	}
+
+	// A tick hands over its characters and its keys with no order between
+	// them, and keys go first below. A quick "s" then Enter in one tick would
+	// reach the screen as Enter, then "s", so a lone character in Enter's tick
+	// is typed first. Enter then "s" in one tick arrives reversed by this. A
+	// longer run keeps keys first: it comes from a stalled frame, where typing
+	// it ahead of Enter could join two commands into one.
+	typed := false
+	if !ate && !typingSuppressed(mods) && !s.imeHandled() && s.enterJustPressed() {
+		if text := s.tickText(); utf8.RuneCountInString(text) == 1 {
+			if err := s.kbd().Type(s.ctx, text); err != nil {
+				return err
+			}
+
+			typed = true
+		}
 	}
 
 	if err := s.keyEvents(mods); err != nil {
@@ -33,12 +51,7 @@ func (s *shell) keys() error {
 		return s.submitIfEnter()
 	}
 
-	s.chars = ebiten.AppendInputChars(s.chars[:0])
-	s.chars = s.chords.filter(s.chars)
-	text := strings.ReplaceAll(string(s.chars), "\r", "")
-	text = strings.ReplaceAll(text, "\n", "")
-
-	if text != "" {
+	if text := s.tickText(); text != "" && !typed {
 		if err := s.kbd().Type(s.ctx, text); err != nil {
 			return err
 		}
@@ -51,6 +64,44 @@ func (s *shell) keys() error {
 	}
 
 	return s.submitIfEnter()
+}
+
+// tickText is the characters that arrived this tick.
+func (s *shell) tickText() string {
+	if s.input.chars != nil {
+		s.chars = s.input.chars(s.chars[:0])
+	} else {
+		s.chars = ebiten.AppendInputChars(s.chars[:0])
+	}
+
+	s.chars = s.chords.filter(s.chars)
+	text := strings.ReplaceAll(string(s.chars), "\r", "")
+
+	return strings.ReplaceAll(text, "\n", "")
+}
+
+func (s *shell) keyPressed(key ebiten.Key) bool {
+	if s.input.pressed != nil {
+		return s.input.pressed(key)
+	}
+
+	return ebiten.IsKeyPressed(key)
+}
+
+func (s *shell) enterJustPressed() bool {
+	just := inpututil.IsKeyJustPressed
+	if s.input.justPressed != nil {
+		just = s.input.justPressed
+	}
+
+	return just(ebiten.KeyEnter) || just(ebiten.KeyNumpadEnter)
+}
+
+// tickInput replaces Ebiten's keyboard state in tests. A nil func reads Ebiten.
+type tickInput struct {
+	pressed     func(ebiten.Key) bool
+	justPressed func(ebiten.Key) bool
+	chars       func([]rune) []rune
 }
 
 func readModifiers() modifiers {
@@ -67,7 +118,7 @@ func readModifiers() modifiers {
 // The window handles Tab and Escape before the screen sees them.
 func (s *shell) keyEvents(mods modifiers) error {
 	for key := ebiten.Key(0); key <= ebiten.KeyMax; key++ {
-		down, up := s.pageKeyStep(key, ebiten.IsKeyPressed(key))
+		down, up := s.pageKeyStep(key, s.keyPressed(key))
 		if !down && !up {
 			continue
 		}
@@ -444,9 +495,7 @@ func (s *shell) copy(cut bool) error {
 }
 
 func (s *shell) submitIfEnter() error {
-	enter := inpututil.IsKeyJustPressed(ebiten.KeyEnter)
-	numpad := inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)
-	if enter || numpad {
+	if s.enterJustPressed() {
 		return s.kbd().Submit(s.ctx)
 	}
 

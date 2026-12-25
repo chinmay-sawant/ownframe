@@ -87,6 +87,7 @@ type shell struct {
 	nativeCursor nativeWindowDrag
 	passthrough  bool
 	app          host.Screen
+	input        tickInput
 	// ctx is run-scoped, set once in NewGame and never per request.
 	// Ebiten Update/Draw take no ctx, so storage is forced.
 	ctx context.Context
