@@ -112,6 +112,9 @@ type shell struct {
 	stickyBuf     *layout.Display
 	stickyBufFrom *layout.Display
 	stickyBufGen  uint64
+	// stickyComp splits z-order-safe sticky displays into a cached non-sticky
+	// base and a tiny per-scroll sticky overlay on surfaceViewport.
+	stickyComp stickyOverlayState
 	// drawSyncErr is a sync failure from Draw. Update reports it, because
 	// Draw cannot return an error.
 	drawSyncErr     error
@@ -275,6 +278,8 @@ func (s *shell) syncImage() error {
 	if s.display != nil {
 		s.renderer.EvictDisplay(s.display)
 	}
+	s.evictStickyBuf()
+	s.evictStickyOverlay()
 	b := front.Image.Bounds()
 	if b.Dx() <= maxAtlasBitmapSide && b.Dy() <= maxAtlasBitmapSide {
 		s.img = ebiten.NewImageFromImage(front.Image)
@@ -318,6 +323,11 @@ func (s *shell) setDisplay(display *layout.Display) {
 	sameContent := hasLayerGen && layerGen != 0 && s.display == display && s.displayLayerGen == layerGen
 	if s.display != nil && !sameContent {
 		s.renderer.EvictDisplay(s.display)
+		s.evictStickyBuf()
+		s.evictStickyOverlay()
+	} else if !s.viewportSticky {
+		s.evictStickyBuf()
+		s.evictStickyOverlay()
 	}
 	s.disposeImage()
 	s.display = display
@@ -352,6 +362,8 @@ func (s *shell) disposeSurfaces() {
 	s.disposeFixedCache()
 	s.dropScaleBuf()
 	s.disposeImage()
+	s.evictStickyBuf()
+	s.evictStickyOverlay()
 	if s.zoomLayer != nil {
 		s.zoomLayer.Deallocate()
 		s.zoomLayer = nil

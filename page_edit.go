@@ -102,6 +102,26 @@ func (e Edit) DeleteWord(ctx context.Context) error {
 	return p.DeleteWord(ctx)
 }
 
+// Delete removes the selection or the rune after the caret.
+func (e Edit) Delete(ctx context.Context) error {
+	p := innerPage(e.page)
+	if p == nil {
+		return ErrNilPage
+	}
+
+	return p.Delete(ctx)
+}
+
+// DeleteWordForward removes the selection or the word after the caret.
+func (e Edit) DeleteWordForward(ctx context.Context) error {
+	p := innerPage(e.page)
+	if p == nil {
+		return ErrNilPage
+	}
+
+	return p.DeleteWordForward(ctx)
+}
+
 // Submit activates a focused button, or calls the submit handler and draws.
 func (e Edit) Submit(ctx context.Context) error {
 	p := innerPage(e.page)

@@ -76,7 +76,7 @@ func (s *shell) drawViewport(dst *ebiten.Image, d *layout.Display, taker dirtyTa
 	} else if changed && len(rects) > 0 {
 		s.paintViewportRects(d, rects)
 	}
-	if had && scroll != prevScroll {
+	if had && scroll != prevScroll && (s.isTicking() || s.motionActive()) {
 		// Offscreen motion keeps sampling without page damage. Refresh the
 		// strips entering the screen even when the overscan already covers them.
 		for _, strip := range viewportExposed(wanted, bounds.Add(prevScroll)) {
@@ -99,6 +99,9 @@ func (s *shell) drawViewport(dst *ebiten.Image, d *layout.Display, taker dirtyTa
 	// every retained layer one overscan band low once the page scrolled.
 	if clip := s.pinClip(dst); clip != nil {
 		s.renderer.DrawLayers(clip, d, -float64(s.scrollX), -float64(s.scrollY))
+		if d != nil && d == s.stickyComp.base && s.stickyComp.eligible {
+			s.drawStickyOverlay(clip)
+		}
 		s.drawFixedCached(clip, d)
 		s.renderer.DrawPinnedZ(clip, d, s.viewportPinZ(), -float64(s.redrawX), -float64(s.redrawY))
 	}

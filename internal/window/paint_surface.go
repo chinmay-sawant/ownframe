@@ -27,9 +27,13 @@ type surfaceFrame struct {
 	mode    paintSurface
 	damage  dirtyTaker
 	content image.Point
+	display *layout.Display
 	// bypass marks a direct frame chosen over the tile grid because the
 	// animation damages most of the viewport.
 	bypass bool
+	// stickyOverlay marks a surfaceViewport frame that draws s.stickyComp.base
+	// and composites the translated sticky ops right before fixed chrome.
+	stickyOverlay bool
 }
 
 // drawContent selects a surface once. Both its resources and subsequent
@@ -46,7 +50,26 @@ func (s *shell) drawContent(dst *ebiten.Image) {
 	case s.zoomDst != nil:
 		frame.mode = surfaceZoomed
 	case s.viewportSticky:
-		frame.mode = surfaceSticky
+		if !s.stretched() {
+			replay := s.replaySurface()
+			if (replay.mode == surfaceViewport || replay.mode == surfaceTiles) && s.prepareStickyOverlay() {
+				frame = surfaceFrame{
+					mode:          surfaceViewport,
+					damage:        replay.damage,
+					display:       s.stickyComp.base,
+					stickyOverlay: true,
+				}
+				break
+			}
+		}
+		if sticky := s.stickyDisplay(); sticky != s.display {
+			frame.mode = surfaceSticky
+			frame.display = sticky
+		} else if s.stretched() {
+			frame.mode = surfaceScaled
+		} else {
+			frame = s.replaySurface()
+		}
 	case s.stretched():
 		frame.mode = surfaceScaled
 	default:
@@ -126,9 +149,10 @@ func (s *shell) usePaintSurface(next paintSurface) bool {
 func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 	display := s.display
 	if frame.mode == surfaceSticky {
-		display = s.stickyDisplay()
-		if display != s.display {
-			defer s.renderer.EvictDisplay(display)
+		if frame.display != nil {
+			display = frame.display
+		} else {
+			display = s.stickyDisplay()
 		}
 	}
 	sameSurface := s.usePaintSurface(frame.mode)
@@ -138,7 +162,12 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 		return
 	case surfaceViewport:
 		stale := s.frameStale(dst) || !sameSurface
-		s.drawViewport(dst, s.display, frame.damage)
+		if frame.stickyOverlay {
+			s.syncStickyViewport()
+			s.drawViewport(dst, frame.display, frame.damage)
+		} else {
+			s.drawViewport(dst, s.display, frame.damage)
+		}
 		if stale {
 			s.viewport.blitOnly = false
 		}
@@ -236,6 +265,19 @@ type stickyKey struct {
 	scrollX, scrollY, width, height int
 }
 
+// evictStickyBuf drops the cached sticky projection and evicts any renderer
+// plan built for its display buffer.
+func (s *shell) evictStickyBuf() {
+	if s.stickyBuf != nil {
+		s.renderer.EvictDisplay(s.stickyBuf)
+		s.stickyBuf = nil
+		s.stickyBufFrom = nil
+		s.stickyBufGen = 0
+	}
+	s.sticky = nil
+	s.stickyFrom = stickyKey{}
+}
+
 // stickyDisplay projects the scroll-dependent operations without changing
 // the source display stored on the shell. The projection copies every
 // operation and box, and the renderer plans replay per display, so an
@@ -253,11 +295,17 @@ func (s *shell) stickyDisplay() *layout.Display {
 		return s.sticky
 	}
 
-	// Scrolling rewrites the last projection of this content in place. New
-	// content gets a new one, so no renderer plan outlives its display.
+	// Scrolling rewrites the last projection of this content in place. Evict
+	// any renderer plan for the buffer right before mutating it so unchanged
+	// frames keep their plan across paints.
 	var previous *layout.Display
-	if s.stickyBuf != nil && s.stickyBufFrom == s.display && s.stickyBufGen == key.gen {
-		previous = s.stickyBuf
+	if s.stickyBuf != nil {
+		if s.stickyBufFrom == s.display && s.stickyBufGen == key.gen {
+			previous = s.stickyBuf
+			s.renderer.EvictDisplay(previous)
+		} else {
+			s.evictStickyBuf()
+		}
 	}
 
 	view := layout.StickyViewInto(

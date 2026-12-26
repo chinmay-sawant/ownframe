@@ -11,7 +11,7 @@ import (
 )
 
 func (s *shell) keys() error {
-	mods := readModifiers()
+	mods := s.readModifiers()
 
 	ate, err := s.devtoolsKeys(mods)
 	if err != nil {
@@ -39,8 +39,16 @@ func (s *shell) keys() error {
 		return err
 	}
 
-	if typingSuppressed(mods) && backspaceDue() {
+	if typingSuppressed(mods) && s.backspaceDue() {
 		return s.kbd().DeleteWord(s.ctx)
+	}
+
+	if typingSuppressed(mods) && !mods.Shift && s.deleteDue() {
+		if del, ok := s.app.(host.ForwardDeleter); ok {
+			return del.DeleteWordForward(s.ctx)
+		}
+
+		return nil
 	}
 
 	if chord := s.chords.pressed(mods); chord != chordNone {
@@ -57,9 +65,17 @@ func (s *shell) keys() error {
 		}
 	}
 
-	if backspaceDue() {
+	if s.backspaceDue() {
 		if err := s.kbd().Backspace(s.ctx); err != nil {
 			return err
+		}
+	}
+
+	if !mods.Shift && !mods.Alt && s.deleteDue() {
+		if del, ok := s.app.(host.ForwardDeleter); ok {
+			if err := del.Delete(s.ctx); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -99,9 +115,19 @@ func (s *shell) enterJustPressed() bool {
 
 // tickInput replaces Ebiten's keyboard state in tests. A nil func reads Ebiten.
 type tickInput struct {
-	pressed     func(ebiten.Key) bool
-	justPressed func(ebiten.Key) bool
-	chars       func([]rune) []rune
+	pressed       func(ebiten.Key) bool
+	justPressed   func(ebiten.Key) bool
+	pressDuration func(ebiten.Key) int
+	chars         func([]rune) []rune
+}
+
+func (s *shell) readModifiers() modifiers {
+	return modifiers{
+		Control: s.keyPressed(ebiten.KeyControl),
+		Meta:    s.keyPressed(ebiten.KeyMeta),
+		Alt:     s.keyPressed(ebiten.KeyAlt),
+		Shift:   s.keyPressed(ebiten.KeyShift),
+	}
 }
 
 func readModifiers() modifiers {
@@ -169,10 +195,17 @@ func keyEventName(key ebiten.Key, mods modifiers) string {
 	}
 
 	switch name {
-	case "arrowleft", "arrowright", "arrowup", "arrowdown", "home", "end":
-	case "enter", "numpadenter":
+	case "arrowleft", "arrowright", "arrowup", "arrowdown", "home", "end",
+		"tab", "pagedown", "pageup":
+	case "enter", "numpadenter", "1", "2", "3", "4", "5", "6", "7", "8", "9":
 		if mods.command() {
 			return "ctrl+" + name
+		}
+
+		return name
+	case "d":
+		if mods.Alt && !mods.Control && !mods.Meta {
+			return "alt+" + name
 		}
 
 		return name
@@ -284,13 +317,20 @@ func (s *shell) windowKey(key ebiten.Key, down bool, mods modifiers) (bool, erro
 }
 
 // tabKey moves focus with Tab and Shift+Tab. The key is consumed only when a
-// field took the focus, so a page without fields keeps the key.
+// field took the focus, so a page without fields keeps the key. Ctrl+Tab and
+// Alt+Tab are never swallowed so tab-switching shortcuts reach KeyDown.
 func (s *shell) tabKey(down bool, mods modifiers) (bool, error) {
 	if !down {
 		taken := s.tabEaten
 		s.tabEaten = false
 
 		return taken, nil
+	}
+
+	if mods.command() || mods.Alt {
+		s.tabEaten = false
+
+		return false, nil
 	}
 
 	focuser, ok := s.app.(host.Focuser)
@@ -467,6 +507,9 @@ func (s *shell) applyChord(chord chord) error {
 		if !s.hasFocusedEditable() && s.textSel.selectAll(s.display, s.seq, s.displayLayerGen) {
 			return nil
 		}
+		if s.hasFocusedEditable() {
+			s.textSel.clear()
+		}
 		return s.clip().SelectAll(s.ctx)
 	case chordUndo:
 		return s.clip().Undo(s.ctx)
@@ -517,8 +560,11 @@ func (s *shell) submitIfEnter() error {
 	return nil
 }
 
-func backspaceDue() bool {
-	held := inpututil.KeyPressDuration(ebiten.KeyBackspace)
+func (s *shell) keyRepeatDue(key ebiten.Key) bool {
+	held := inpututil.KeyPressDuration(key)
+	if s.input.pressDuration != nil {
+		held = s.input.pressDuration(key)
+	}
 	if held == 1 {
 		return true
 	}
@@ -528,6 +574,14 @@ func backspaceDue() bool {
 	}
 
 	return (held-backspaceRepeatAt)%backspaceRepeatEvery == 0
+}
+
+func (s *shell) backspaceDue() bool {
+	return s.keyRepeatDue(ebiten.KeyBackspace)
+}
+
+func (s *shell) deleteDue() bool {
+	return s.keyRepeatDue(ebiten.KeyDelete)
 }
 
 // filter drops the runes of a chord key that already fired and is still

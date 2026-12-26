@@ -77,7 +77,6 @@ func (s *shell) drawZoomedPage(display *layout.Display) {
 
 	if s.viewportSticky {
 		if sticky := s.stickyDisplay(); sticky != display {
-			defer s.renderer.EvictDisplay(sticky)
 			display = sticky
 		}
 	}

@@ -990,6 +990,12 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	}
 
 	fs := formState(p)
+	before := form.EditSnapshot{
+		Value:  c.Value,
+		Caret:  fs.Caret,
+		Anchor: fs.Anchor,
+		All:    fs.All,
+	}
 	next, caret, anchor, changed := edit(c, fs.Caret, fs.Anchor)
 	step := next.SlotStep
 	next.SlotStep = 0
@@ -1008,6 +1014,7 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	}
 
 	fs = formState(p)
+	fs.PushUndo(fs.FocusID, before)
 	fs.ByID[fs.FocusID] = next
 	fs.Caret, fs.Anchor = caret, anchor
 	fs.All = false
@@ -1016,6 +1023,69 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	bindWrite(p, next)
 
 	return true, step, nil
+}
+
+func canUndoField(p *Page) bool {
+	c, ok := typingTarget(p)
+	return ok && formState(p).CanUndo(c.ID)
+}
+
+func canRedoField(p *Page) bool {
+	c, ok := typingTarget(p)
+	return ok && formState(p).CanRedo(c.ID)
+}
+
+func restoreFieldHistory(ctx context.Context, p *Page, redo bool) (bool, error) {
+	c, ok := typingTarget(p)
+	if !ok {
+		return false, nil
+	}
+
+	fs := formState(p)
+	if redo {
+		if !fs.CanRedo(c.ID) {
+			return false, nil
+		}
+	} else if !fs.CanUndo(c.ID) {
+		return false, nil
+	}
+
+	cur := form.EditSnapshot{
+		Value:  c.Value,
+		Caret:  fs.Caret,
+		Anchor: fs.Anchor,
+		All:    fs.All,
+	}
+	if err := beforeEdit(ctx, p, c.ID); err != nil {
+		return true, err
+	}
+
+	fs = formState(p)
+	var snap form.EditSnapshot
+	if redo {
+		snap, ok = fs.PopRedo(c.ID, cur)
+	} else {
+		snap, ok = fs.PopUndo(c.ID, cur)
+	}
+	if !ok {
+		return false, nil
+	}
+
+	c = form.SetValue(c, snap.Value)
+	n := runeLen(c.Value)
+	fs.ByID[c.ID] = c
+	fs.Caret = form.ClampPos(snap.Caret, n)
+	fs.Anchor = form.ClampPos(snap.Anchor, n)
+	fs.All = snap.All
+	fs.HasDesiredX = false
+	resetCaretBlink(p)
+	markPending(p, c.ID)
+	bindWrite(p, c)
+	if err := change(ctx, p, c.ID); err != nil {
+		return true, err
+	}
+
+	return true, p.Redraw(ctx)
 }
 
 // focusSlotStep moves focus from a one-digit slot by step. A missing

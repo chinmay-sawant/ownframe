@@ -893,6 +893,7 @@ func sameFixedRoots(hits []hitItem, fixed []Box) bool {
 // Boxes returns a copy of the last hit-test boxes, or nil when nothing has
 // been drawn. Caller edits never corrupt the page index.
 func (p *Page) Boxes() []Box {
+	ensureStickyBoxes(p)
 	return append([]Box(nil), p.boxes...)
 }
 
@@ -902,6 +903,7 @@ func (p *Page) BoxByID(id string) (Box, bool) {
 	if p == nil || id == "" {
 		return Box{}, false
 	}
+	ensureStickyBoxes(p)
 	for i := range p.boxes {
 		if p.boxes[i].ID == id {
 			return p.boxes[i], true
@@ -916,6 +918,7 @@ func (p *Page) BoxesSlice() []Box {
 	if p == nil {
 		return nil
 	}
+	ensureStickyBoxes(p)
 
 	return p.boxes
 }
@@ -926,6 +929,7 @@ func (p *Page) BoxAt(x, y float64) (Box, bool) {
 	if p == nil {
 		return Box{}, false
 	}
+	ensureStickyBoxes(p)
 
 	if p.hasViewportSticky {
 		return hitBox(p, x, y)
@@ -938,6 +942,7 @@ var _ host.BoxSlicer = (*Page)(nil)
 // boxByID returns the last box laid out with that id, or Box{ID: id}. The
 // lookup is one map read, never a walk over p.boxes.
 func boxByID(p *Page, id string) Box {
+	ensureStickyBoxes(p)
 	return hit.ByID(p.index, id)
 }
 
@@ -1060,12 +1065,44 @@ func (p *Page) LayerSpecs(display *layout.Display) []host.LayerSpec {
 
 type scrollViewport struct{ x, y, width, height float64 }
 
+func currentStickyViewport(p *Page) scrollViewport {
+	if p.stickyViewport != nil {
+		return *p.stickyViewport
+	}
+	return scrollViewport{
+		x:      float64(p.scroll.Windowing.X),
+		y:      float64(p.scroll.Windowing.Y),
+		width:  float64(p.width),
+		height: float64(p.height),
+	}
+}
+
+func stickyViewFor(p *Page, display *Display, vp scrollViewport) *Display {
+	if !p.hasViewportSticky || display == nil {
+		return display
+	}
+	if p.stickyView != nil && p.stickyViewFrom == display && p.stickyViewGen == p.generation && p.stickyViewAt == vp {
+		return p.stickyView
+	}
+	var previous *Display
+	if p.stickyBuf != nil && p.stickyBufFrom == display {
+		previous = p.stickyBuf
+	}
+	view := layout.StickyViewInto(previous, display, vp.x, vp.y, vp.width, vp.height)
+	if view != display {
+		p.stickyBuf, p.stickyBufFrom = view, display
+	}
+	p.stickyView, p.stickyViewFrom, p.stickyViewGen, p.stickyViewAt = view, display, p.generation, vp
+	return view
+}
+
 // SetScrollViewport is the native host's logical scroll-space handoff. Public
 // callers keep using ScrollTo/ScrollBy; this consumes the host's actual clamp
 // and zoom after those requests have been applied.
 func (p *Page) SetScrollViewport(x, y, width, height float64) {
 	if !p.hasViewportSticky {
 		p.stickyViewport = nil
+		p.stickyBoxesDirty = false
 		return
 	}
 	next := scrollViewport{x: x, y: y, width: width, height: height}
@@ -1073,34 +1110,70 @@ func (p *Page) SetScrollViewport(x, y, width, height float64) {
 		return
 	}
 	p.stickyViewport = &next
-	refreshStickyBoxes(p, x, y, width, height)
+	p.stickyBoxesDirty = true
 }
 
-func refreshStickyBoxes(p *Page, x, y, width, height float64) {
-	display := p.Display()
-	if !p.hasViewportSticky || display == nil {
+func ensureStickyBoxes(p *Page) {
+	if p == nil || !p.stickyBoxesDirty || !p.hasViewportSticky {
 		return
 	}
-	setStickyBoxes(p, layout.StickyView(display, x, y, width, height))
+	display := p.Display()
+	if display == nil {
+		p.stickyBoxesDirty = false
+		return
+	}
+	view := stickyViewFor(p, display, currentStickyViewport(p))
+	updateStickyBoxes(p, display, view)
+	p.stickyBoxesDirty = false
 }
 
 func setDisplayBoxes(p *Page, display *Display) {
 	p.hasViewportSticky = layout.HasViewportSticky(display)
+	p.stickyView = nil
+	p.stickyOrderFrom = nil
 	if !p.hasViewportSticky {
 		p.stickyViewport = nil
+		p.stickyBoxesDirty = false
+		p.stickyBuf = nil
+		p.stickyBufFrom = nil
+		p.stickyViewFrom = nil
+		p.stickyOrder = nil
 		setPlacedBoxes(p, display)
 		return
 	}
-	viewport := scrollViewport{x: float64(p.scroll.Windowing.X), y: float64(p.scroll.Windowing.Y), width: float64(p.width), height: float64(p.height)}
-	if p.stickyViewport != nil {
-		viewport = *p.stickyViewport
+	view := stickyViewFor(p, display, currentStickyViewport(p))
+	setStickyBoxes(p, display, view)
+	p.stickyBoxesDirty = false
+}
+
+func markKidRectsStale(p *Page) {
+	e := lockedBoxes(p, false)
+	if e != nil && e.kid.ready {
+		e.kid.staleRects = true
 	}
-	setStickyBoxes(p, layout.StickyView(display, viewport.x, viewport.y, viewport.width, viewport.height))
+	p.boxCache.mu.Unlock()
+}
+
+// updateStickyBoxes refreshes the sticky hit boxes after a scroll change on
+// the same source display, reusing the paint-order permutation computed at
+// layout time instead of re-sorting on every scroll position.
+func updateStickyBoxes(p *Page, source, view *Display) {
+	if p.stickyOrderFrom == source && len(p.stickyOrder) == len(view.Boxes) && len(p.hits) == len(view.Boxes) {
+		hits := p.hits
+		setBoxes(p, view.Boxes)
+		markKidRectsStale(p)
+		for index, original := range p.stickyOrder {
+			hits[index].Box = view.Boxes[original]
+		}
+		p.hits = hits
+		return
+	}
+	setStickyBoxes(p, source, view)
 }
 
 // A sticky stacking context can paint above a later in-flow sibling. Preserve
 // document order in Boxes, but route pointer input in the engine's paint order.
-func setStickyBoxes(p *Page, display *Display) {
+func setStickyBoxes(p *Page, source, display *Display) {
 	fixed := fixedBoxes(display)
 	setBoxes(p, display.Boxes)
 	items := hit.List(nil, display.Boxes, fixed)
@@ -1115,8 +1188,10 @@ func setStickyBoxes(p *Page, display *Display) {
 		}
 	}
 	for index, box := range display.Boxes {
-		if ranks[index] == 0 && box.ParentIndex >= 0 && box.ParentIndex < index {
-			ranks[index] = ranks[box.ParentIndex]
+		// An ancestor never takes a click from the element inside it, even
+		// when it owns an operation painted after that element's own.
+		if box.ParentIndex >= 0 && box.ParentIndex < index {
+			ranks[index] = max(ranks[index], ranks[box.ParentIndex])
 		}
 	}
 	order := make([]int, len(items))
@@ -1128,4 +1203,6 @@ func setStickyBoxes(p *Page, display *Display) {
 	for index, original := range order {
 		p.hits[index] = items[original]
 	}
+	p.stickyOrder = order
+	p.stickyOrderFrom = source
 }

@@ -29,6 +29,11 @@ func focusFromLabel(ctx context.Context, s Surface, hit layout.Box) (bool, error
 		return false, nil
 	}
 
+	// As in a browser, clicking a label also ticks its checkbox or radio.
+	if c, ok := s.Control(id); ok && (c.Type == "checkbox" || c.Type == "radio") {
+		return true, s.ClickControl(ctx, s.BoxByID(id))
+	}
+
 	return true, finder.FocusControl(ctx, id)
 }
 

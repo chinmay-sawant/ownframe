@@ -55,6 +55,7 @@ func gripBoxAt(p *Page, x, y float64) (layout.Box, bool) {
 	if !p.resize.have {
 		return layout.Box{}, false
 	}
+	ensureStickyBoxes(p)
 
 	for i := len(p.boxes) - 1; i >= 0; i-- {
 		b := p.boxes[i]

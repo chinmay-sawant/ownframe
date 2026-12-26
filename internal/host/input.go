@@ -28,6 +28,13 @@ type Keyboard interface {
 	Submit(ctx context.Context) error
 }
 
+// ForwardDeleter is an optional screen surface for forward Delete and
+// Ctrl+Delete editing. Screens that do not implement it ignore Delete.
+type ForwardDeleter interface {
+	Delete(ctx context.Context) error
+	DeleteWordForward(ctx context.Context) error
+}
+
 // Clipboard is the edit surface around the OS clipboard. Chord and
 // menu code takes this; call logic is unchanged, only the asserted
 // type narrows.

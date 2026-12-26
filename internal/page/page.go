@@ -153,6 +153,15 @@ type Page struct {
 	painted           *Display
 	stickyViewport    *scrollViewport
 	hasViewportSticky bool
+	stickyBoxesDirty  bool
+	stickyBuf         *layout.Display
+	stickyBufFrom     *layout.Display
+	stickyView        *layout.Display
+	stickyViewFrom    *layout.Display
+	stickyViewGen     uint64
+	stickyViewAt      scrollViewport
+	stickyOrder       []int
+	stickyOrderFrom   *layout.Display
 	// commitRoots scopes the current commit to the patched element ids: the
 	// hover patch roots, one PatchElement id, or a PatchElements id list. A
 	// nil slice means a full layout, whose change can reach any box.
