@@ -105,14 +105,22 @@ func tryPrepareSubtreeReuse(
 }
 
 // retainForUpdates turns retained layout on for a page whose committed HTML
-// changed in a way subtree reuse can patch. It runs before the render state is
+// changed in a way subtree reuse can patch, or whose pointer moved to another
+// box on a sheet that styles :hover. It runs before the render state is
 // built, so this redraw lays out retained and the next one can patch. A page
 // that never changes that way keeps paying nothing.
 func retainForUpdates(p *Page, source string) {
 	if p.retainState || !p.hasLast || p.draw.Display == nil || p.draw.FallbackDisplay != nil {
 		return
 	}
-	if p.committedSource == "" || p.committedSource == source || subtreeCSSRisky(p) {
+	if p.committedSource == "" || subtreeCSSRisky(p) {
+		return
+	}
+	if p.statePseudos.Hover && p.HoverID() != p.last.Hover {
+		p.retainState = true
+		return
+	}
+	if p.committedSource == source {
 		return
 	}
 	if recorded, ok := diffIDSubtrees(p.committedSource, source); ok && len(recorded) > 0 {
@@ -139,7 +147,7 @@ func canAttemptSubtreeReuse(p *Page, source string, state render.State) bool {
 	if p.cullWindow && (p.cullTop != p.lastCullTop || p.cullBottom != p.lastCullBottom) {
 		return false
 	}
-	if currentCaretPaint(p) != p.lastCaret {
+	if _, ok := spliceBase(p); !ok {
 		return false
 	}
 	prevState := render.State{Hover: p.last.Hover, Active: p.last.Active, Focus: p.last.Focus}

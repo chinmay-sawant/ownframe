@@ -313,9 +313,10 @@ func drawStaged(ctx context.Context, p *Page,
 	drawStart := draw.Clock(true)
 	if plan := p.pendingSubtree; plan != nil {
 		p.pendingSubtree = nil
+		base, _ := spliceBase(p)
 		ds := draw.Clock(track)
 		patched, err := render.RelayoutElements(
-			ctx, styled, p.draw.Display, plan.relayouts, layout.Options{Images: state.Images, RetainState: true},
+			ctx, styled, base, plan.relayouts, layout.Options{Images: state.Images, RetainState: true},
 		)
 		draw.Note(track, &p.stats.layoutTime, ds)
 		if err == nil && patched != nil {
@@ -324,6 +325,7 @@ func drawStaged(ctx context.Context, p *Page,
 			noteCacheSource(p)
 			p.committedSource = plan.source
 			noteRelayed(p, state)
+			paintOverlays(p, patched)
 			commitSubtreeRedrawDisplay(p, patched, plan.relayouts, executed, drawStart, state)
 			return nil
 		}
@@ -355,8 +357,9 @@ func drawStaged(ctx context.Context, p *Page,
 	}
 
 	if display != p.draw.Display {
-		paintCaret(p, display)
-		paintGrips(p, display)
+		paintOverlays(p, display)
+	} else {
+		keepClean(p, display)
 	}
 	if draw.Choose(display) == draw.PathList {
 		commitDisplay(p, display, executed, drawStart, state)

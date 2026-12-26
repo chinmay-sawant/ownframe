@@ -76,6 +76,7 @@ type Page struct {
 	images        map[string][]byte
 	cursorImg     cursorImageCache
 	draw          draw.Frame
+	clean         cleanList
 	boxes         []layout.Box
 	source        string
 	surf          draw.RedrawSurface

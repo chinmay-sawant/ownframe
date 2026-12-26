@@ -4,15 +4,15 @@ Measured performance of `ownframe`, with the known limits. Sections are dated, a
 
 ## Summary
 
-Headless, 1,000 rows, Linux (WSL2), from [section 13](#13-framework-operation-benchmarks-2026-12-27), which also has the 100-row, real-window and native Windows figures. A 60 FPS frame is `16.6 ms`.
+Headless, 1,000 rows, Linux (WSL2), from [section 14](#14-typing-and-hover-patch-instead-of-laying-out-2026-12-27). [Section 13](#13-framework-operation-benchmarks-2026-12-27) has the 100-row, real-window and native Windows figures. A 60 FPS frame is `16.6 ms`.
 
 | Operation | Time | |
 | :--- | ---: | :--- |
 | Patch one element | **`150 µs`** | well inside a frame |
-| Hover with `RetainState` | **`1.70 ms`** | well inside a frame |
-| Data update, one row | `3.35 ms` | `2.74 ms` of it happens even when nothing changed |
-| Resize, or hover without `RetainState` | `13 ms` | full layout, most of a frame |
-| Typing (one character typed, then removed) | **`28.8 ms`** | two full layouts; a real window misses 60 FPS per key |
+| Hover | **`1.9 ms`** | well inside a frame |
+| Data update, one row | `3.65 ms` | `2.76 ms` of it happens even when nothing changed (mostly the template) |
+| Resize | `13 ms` | full layout, most of a frame |
+| Typing (one character typed, then removed) | **`3.8 ms`** | two edits; a key that changes the field's size still lays out in full |
 
 ---
 
@@ -374,3 +374,27 @@ OWNFRAME_WINDOW_BENCH=1 go test ./test -run '^TestWindowBench$' -v -count=1   # 
 2. **Hover is a full layout unless the page sets `RetainState`.** With it, a hover move is `1.7 ms` instead of `13.1 ms`. Data updates turn retention on by themselves (section 11); hover does not.
 3. **A data update is mostly spent before anything changes.** Setting the same data again costs `2.74 ms` of the `3.35 ms`.
 4. **Resize is a full layout,** about `13 ms` at 1,000 rows. See the open item in section 12.
+
+---
+
+## 14. Typing and hover patch instead of laying out (2026-12-27)
+
+*Linux (WSL2), `13th Gen Intel(R) Core(TM) i7-13700HX`, `GOMAXPROCS=4`, median of 3, old and new test binaries run alternately, local `blinkless` and `skialess` checkouts. The benchmarks are unchanged.*
+
+| Operation, 1,000 rows | Time before | Time after | Bytes before | Bytes after |
+| :--- | ---: | ---: | ---: | ---: |
+| `Typing` (two edits) | `29.2 ms` | **`3.8 ms`** | `7.2 MB` | `2.7 MB` |
+| `HoverDefault` | `13.2 ms` | **`1.9 ms`** | `2.1 MB` | `1.3 MB` |
+| `Hover` | `1.71 ms` | `1.86 ms` | `0.45 MB` | `1.27 MB` |
+| `DataUpdate` | `3.34 ms` | `3.65 ms` | `1.0 MB` | `1.8 MB` |
+| `Resize` | `12.9 ms` | `13.2 ms` | `2.0 MB` | `2.8 MB` |
+| `DataUnchanged`, `ColdLoad`, `PatchElement` | no change | | | |
+
+- **Typing** did a full layout on every key, because the caret and field scrolling are painted into the display list and the patch path would have carried them over. The page now keeps the unpainted operations, patches those and paints again.
+- **The cost** is that copy: about `0.8 MB` more per commit at 1,000 rows on a page with form fields or resizable boxes, and a few percent on `Hover`, `DataUpdate` and `Resize`.
+- **Hover** now turns retention on at the first pointer move on a sheet with `:hover`, as data updates already do. Such pages hold retained layout memory (section 12).
+- **`PatchElements` and hover** on a `RetainState` page with a focused field spliced into painted operations. They use the clean copy now.
+
+Real window on WSLg, typing one key, one run: `op` p50 went from `16.8 ms` to `3.5 ms` and `frame` p50 from `25.6 ms` to `12.4 ms`.
+
+**Full layout drift (section 12).** A 1,000-row flex list laid out by `blinkless` alone takes `6.4 ms` at `v0.1.10` and `8.6 ms` on the current branch. Bisecting found no single commit: the increase accumulated over about 300 commits, so it was left as it is.

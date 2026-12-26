@@ -404,13 +404,20 @@ func (p *Page) PatchElements(ctx context.Context, patches []ElementPatch) error 
 		}
 	}
 
+	base, clean := spliceBase(p)
+	if !clean {
+		base = p.draw.Display
+	}
 	current, err := render.RelayoutElements(
-		ctx, styled, p.draw.Display, ids, layout.Options{Images: state.Images, RetainState: true},
+		ctx, styled, base, ids, layout.Options{Images: state.Images, RetainState: true},
 	)
 	if err != nil {
 		return failBatch(p, err)
 	}
 
+	if clean {
+		paintOverlays(p, current)
+	}
 	commitPatchedDisplay(p, current, ids, func() {
 		for i := range patches {
 			if touched[i] {
@@ -877,7 +884,7 @@ func hoverPatchEligible(p *Page, state render.State) bool {
 	if !p.retainState || !p.lastRetain || p.restampRedraw {
 		return false
 	}
-	if currentCaretPaint(p) != p.lastCaret {
+	if _, ok := spliceBase(p); !ok || currentCaretPaint(p) != p.lastCaret {
 		return false
 	}
 
@@ -906,15 +913,19 @@ func listHoverPatched(ctx context.Context, p *Page,
 	styled *css.Document,
 	state render.State,
 	roots []string) (*Display, error) {
-	current := p.draw.Display
 	if len(roots) == 0 {
 		// The cascade proved that no selector changed, so there is no
 		// subtree to place. An empty commit scope keeps this distinct
 		// from a full layout when observing live transitions.
 		p.commitRoots = []string{}
 
-		return current, nil
+		return p.draw.Display, nil
 	}
+	base, ok := spliceBase(p)
+	if !ok {
+		base = p.draw.Display
+	}
+	current := base
 	options := layout.Options{Images: state.Images, RetainState: true}
 
 	if root := sharedHoverPaintRoot(current.Boxes, roots); root != "" {
@@ -938,7 +949,7 @@ func listHoverPatched(ctx context.Context, p *Page,
 	for _, root := range roots {
 		patch, err := p.hoverPatch(ctx, styled, current, root, options)
 		if err != nil {
-			if current != nil && current != p.draw.Display {
+			if current != nil && current != base {
 				render.ReleaseDisplay(current)
 			}
 			p.commitRoots = nil
@@ -946,14 +957,14 @@ func listHoverPatched(ctx context.Context, p *Page,
 		}
 
 		if patch == nil || patch.Display == nil {
-			if current != nil && current != p.draw.Display {
+			if current != nil && current != base {
 				render.ReleaseDisplay(current)
 			}
 			p.commitRoots = nil
 			return nil, &hoverPatchAttemptError{target: root, err: errHoverPatchEmpty}
 		}
 
-		if current != nil && current != p.draw.Display && current != patch.Display {
+		if current != nil && current != base && current != patch.Display {
 			render.ReleaseDisplay(current)
 		}
 		current = patch.Display
