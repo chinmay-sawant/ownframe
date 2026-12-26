@@ -104,6 +104,22 @@ func tryPrepareSubtreeReuse(
 	}, true
 }
 
+// retainForUpdates turns retained layout on for a page whose committed HTML
+// changed in a way subtree reuse can patch. It runs before the render state is
+// built, so this redraw lays out retained and the next one can patch. A page
+// that never changes that way keeps paying nothing.
+func retainForUpdates(p *Page, source string) {
+	if p.retainState || !p.hasLast || p.draw.Display == nil || p.draw.FallbackDisplay != nil {
+		return
+	}
+	if p.committedSource == "" || p.committedSource == source || subtreeCSSRisky(p) {
+		return
+	}
+	if recorded, ok := diffIDSubtrees(p.committedSource, source); ok && len(recorded) > 0 {
+		p.retainState = true
+	}
+}
+
 func canAttemptSubtreeReuse(p *Page, source string, state render.State) bool {
 	if p == nil || p.cache == nil || p.draw.Display == nil || p.draw.FallbackDisplay != nil {
 		return false

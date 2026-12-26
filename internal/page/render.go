@@ -70,6 +70,7 @@ func (s redrawSurface) SyncForm(executed string) string {
 	if !s.p.syncClean {
 		noteSource(s.p, out)
 	}
+	retainForUpdates(s.p, out)
 
 	return out
 }
