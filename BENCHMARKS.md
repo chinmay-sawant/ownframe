@@ -385,3 +385,67 @@ The same change needs a blinkless fix: a paint-only patch left the old text on b
 - **Flex minimum size:** an item with a set width no longer has its content measured when the result cannot matter. Full layout moved from about `13.7 ms` to `13.5 ms` (4 alternating runs).
 - **Retained layout memory:** a 1,000-row page held about `8.8 MB` of Go heap with `RetainState` and `6.1-6.7 MB` without it.
 - **Still open:** full layout is about `13 ms` for 1,000 rows, against `10.09 ms` in section 8. Blinkless `master` measures the same as the branch on this machine, and the cause has not been found.
+
+---
+
+## 13. Framework operation benchmarks (2026-12-27)
+
+One benchmark per user-visible operation, through the public API. Add a row here when you add a benchmark. These are not part of the CI performance gate.
+
+```sh
+GOMAXPROCS=4 go test ./test -run '^$' -bench '^BenchmarkFramework_' -benchmem -count=3
+OWNFRAME_WINDOW_BENCH=1 go test ./test -run '^TestWindowBench$' -v -count=1   # opens a window for about 10 s
+```
+
+### Headless registry and results
+
+*Linux (WSL2), `13th Gen Intel(R) Core(TM) i7-13700HX`, `GOMAXPROCS=4`, median of 3 runs, local `blinkless` and `skialess` checkouts through the `replace` lines in `go.mod`. Source: `test/framework_bench_test.go`. The page is a list of flex rows with a `:hover` rule. `RetainState` is on except for `ColdLoad` and `HoverDefault`.*
+
+| Operation (`BenchmarkFramework_…`) | 100 rows | 1,000 rows | Allocs (1,000 rows) |
+| :--- | ---: | ---: | ---: |
+| `ColdLoad` (new page and first redraw) | `1.81 ms` | `17.8 ms` | `34,370` |
+| `Typing` (one character typed, then removed) | `2.88 ms` | **`28.8 ms`** | `12,798` |
+| `HoverDefault` (`RetainState` off) | `1.30 ms` | **`13.1 ms`** | `2,239` |
+| `Hover` | `0.20 ms` | `1.70 ms` | `188` |
+| `Resize` | `1.28 ms` | `12.9 ms` | `2,234` |
+| `DataUpdate` (one row changes) | `0.34 ms` | `3.35 ms` | `27,815` |
+| `DataUnchanged` (same data set again) | `0.27 ms` | **`2.74 ms`** | `27,738` |
+| `PatchElement` | `21 µs` | `150 µs` | `65` |
+| `AccessibilityTree` | `0.19 ms` | `1.88 ms` | `12,149` |
+
+### Real window, 1,000 rows
+
+*WSLg, 800x600, vsync off, about 1 s measured per scenario, one of two runs that agreed. `op` is the page call, `draw` is the time in `Draw`, `frame` is the gap between `Draw` calls. Source: `test/window_bench_test.go`. These are WSLg figures, not native Windows or a Linux desktop.*
+
+| Scenario | op p50 | draw p50 | frame p50 | frame p95 |
+| :--- | ---: | ---: | ---: | ---: |
+| idle | - | `0.47 ms` | `3.0 ms` | `8.4 ms` |
+| scroll | `2.9 ms` | `3.8 ms` | `15.1 ms` | `17.7 ms` |
+| hover | `3.2 ms` | `3.7 ms` | `11.4 ms` | `13.7 ms` |
+| patch element | `1.3 ms` | `3.7 ms` | `9.1 ms` | `11.4 ms` |
+| data update | `3.7 ms` | `3.7 ms` | `13.6 ms` | `15.4 ms` |
+| typing (one key) | **`16.8 ms`** | `4.0 ms` | **`25.6 ms`** | `28.1 ms` |
+| resize | - | `0.5 ms` | `3.2 ms` | `34.7 ms` |
+
+### Native Windows, same benchmarks
+
+*Same machine and source, cross-compiled with `GOOS=windows CGO_ENABLED=0`. Headless: median of 3 at `GOMAXPROCS=4`. Window: 800x600, vsync off, two runs, the first shown. The Windows clock steps in about `0.5 ms`, so read the window means.*
+
+| Headless, 1,000 rows | Time | | Window, 1,000 rows | op mean | draw mean | frame mean | frame p95 |
+| :--- | ---: | :---: | :--- | ---: | ---: | ---: | ---: |
+| `ColdLoad` | `16.3 ms` | | idle | - | `0.18 ms` | `0.76 ms` | `3.4 ms` |
+| `Typing` (two edits) | **`27.4 ms`** | | scroll | `2.6 ms` | `1.5 ms` | `7.6 ms` | `9.5 ms` |
+| `HoverDefault` | `12.5 ms` | | hover | `2.5 ms` | `1.2 ms` | `4.3 ms` | `5.5 ms` |
+| `Hover` | `1.64 ms` | | patch element | `1.2 ms` | `1.2 ms` | `3.0 ms` | `4.0 ms` |
+| `Resize` | `12.6 ms` | | data update | `3.2 ms` | `1.2 ms` | `5.0 ms` | `6.1 ms` |
+| `DataUpdate` | `3.13 ms` | | typing (one key) | **`15.1 ms`** | `1.6 ms` | **`18.4 ms`** | `20.0 ms` |
+| `DataUnchanged` | `2.58 ms` | | resize | - | `0.53 ms` | `3.9 ms` | `20.0 ms` |
+| `PatchElement` | `146 µs` | | | | | | |
+| `AccessibilityTree` | `1.77 ms` | | | | | | |
+
+### Bottlenecks
+
+1. **Typing lays out the whole document on every key.** In the CPU profile, `editField` to `Redraw` to full layout is about 82% of samples. Wrapping the input in an element with an `id` changes nothing. At 1,000 rows one key is already over a 16.6 ms frame.
+2. **Hover is a full layout unless the page sets `RetainState`.** With it, a hover move is `1.7 ms` instead of `13.1 ms`. Data updates turn retention on by themselves (section 11); hover does not.
+3. **A data update is mostly spent before anything changes.** Setting the same data again costs `2.74 ms` of the `3.35 ms`.
+4. **Resize is a full layout,** about `13 ms` at 1,000 rows. See the open item in section 12.
