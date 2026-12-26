@@ -194,14 +194,14 @@ The lifetime multiplier compounds the sequential phases of optimization ($\text{
   * Row windowing during scroll takes **`0.027 µs`** (`27.37 ns`).
   * Warm redraw takes **`0.54 µs`** (`544.6 ns`).
   * Click dispatch takes **`1.5 µs`** (`1,510 ns`).
-  * The entire update cycle consumes less than **0.01% of a single frame budget**.
+  * These three paths each use less than **0.01% of a 60 FPS frame**. Updates that lay out again cost far more: see sections 11 and 12.
 * **Input Polling Comparison**:
   * High-end gaming peripherals poll via USB at 1,000 Hz, reporting events every **1,000 µs (1 ms)**.
   * The engine's interactive click dispatch handles the event in **1.5 µs**—over 600× faster than the hardware input bus itself.
 
 ### 2. Zero Allocations = Zero GC Pauses
 * In Go, the primary bottleneck in UI rendering engines is not raw instruction throughput, but **Garbage Collection (GC) pauses and runtime mark-assist stutters**.
-* Every benchmark in the hot path operates at **`0 B/op`** and **`0 allocs/op`**, except click dispatch (5 allocs since 2026-10-31, see section 10).
+* Every benchmark in the hot path operates at **`0 B/op`** and **`0 allocs/op`**, except click dispatch (5 allocs, see section 10).
 * The game loop, scroll row slicing, diffing, and redraw paths generate zero heap garbage, eliminating runtime GC pressure during active user interactions.
 
 ### 3. CPU Physics & Diminishing Returns
@@ -362,3 +362,26 @@ Before, only a page with `RetainState` set could patch changed elements. Every o
 - Retained layout holds more memory. This was not measured.
 
 The same change needs a blinkless fix: a paint-only patch left the old text on boxes below the patched element.
+
+---
+
+## 12. Batched patches, text measurement and duplicate-ID checks (2026-12-27)
+
+*Linux (WSL2), `13th Gen Intel(R) Core(TM) i7-13700HX`, Go `1.26.12`, `GOMAXPROCS=4`, `-benchtime=1s`, median of 4 runs, old and new builds run alternately. The benchmarks are unchanged.*
+
+| Benchmark (1,000 rows) | Time before | Time after | Allocs before | Allocs after |
+| :--- | ---: | ---: | ---: | ---: |
+| `PatchElements10Rows` | `1.27 ms` | **`0.50 ms`** | `573` | `534` |
+| `ListWorkloads/TextUpdate` | `5.45 ms` | **`4.85 ms`** | `25,024` | `25,004` |
+| `ListWorkloads/Resize` | `13.58 ms` | `13.21 ms` | `6,210` | **`3,208`** |
+| `LargeRedraw` | `19.96 ms` | `19.93 ms` | `9,126` | **`3,182`** |
+| `ScaleStages/DisplayList` | `13.17 ms` | `13.27 ms` | `7,377` | **`4,318`** |
+| `PatchElement1Row` | `179 µs` | `180 µs` | `76` | `74` |
+| `ClassToggle1Row` | `1.26 ms` | `1.25 ms` | `140` | `137` |
+
+- **Batched patches** rebuilt the text of the whole document once for each patched element when the old text occurred more than once. Each ancestor is now rebuilt once per batch (bytes fell from `718 KB` to `248 KB`).
+- **Text measurement** allocated a small-caps run for every string, with small caps off.
+- **Data updates** scanned the document several times for each patched ID to rule out duplicates. It is now one pass per source.
+- **Flex minimum size:** an item with a set width no longer has its content measured when the result cannot matter. Full layout moved from about `13.7 ms` to `13.5 ms` (4 alternating runs).
+- **Retained layout memory:** a 1,000-row page held about `8.8 MB` of Go heap with `RetainState` and `6.1-6.7 MB` without it.
+- **Still open:** full layout is about `13 ms` for 1,000 rows, against `10.09 ms` in section 8. Blinkless `master` measures the same as the branch on this machine, and the cause has not been found.
