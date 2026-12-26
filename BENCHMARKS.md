@@ -1,53 +1,47 @@
-# Performance Benchmark & Zero-Allocation Optimization Report
+# Performance Benchmarks
 
-This document records the empirical performance metrics, memory allocation reductions, and speedup multipliers across optimization rounds for the `ownframe` rendering engine and `code-view` editor virtualization pipeline.
+Measured performance of `ownframe`, with the known limits. Sections are dated, and a later section supersedes an earlier figure for the same benchmark. Sections 1, 5 and 6 were removed (section 1 timed code defined inside the test file, not the library; 5 and 6 built on it). The other numbers are unchanged so that existing references still work.
 
----
+## Summary
 
-## 1. Editor Virtualization, Windowing & Highlighting Benchmarks
+Headless, 1,000 rows, Linux (WSL2), from [section 13](#13-framework-operation-benchmarks-2026-12-27), which also has the 100-row, real-window and native Windows figures. A 60 FPS frame is `16.6 ms`.
 
-*Measured using `test/editor_virtualization_test.go` and `examples/code-view/perf_editor_bench_test.go` on a 13th Gen Intel(R) Core(TM) i7-13700HX (24 threads) under Go 1.24 linux/amd64 (toolchain at measurement time; the repo now builds with Go 1.26.11 and these numbers have not been re-measured).*
-
-| Benchmark Target | Baseline Latency | Round 1 Latency | Current Latency (Round 2) | Current Allocs | Total Speedup vs Baseline | Improvement vs Round 1 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Row Windowing During Scroll** *(1,000 lines)* | `21,514 ns` | `58.46 ns` | **`27.37 ns`** | **`0 allocs` (`0 B`)** | **`786.0x faster`** | **`2.14x faster` (53.2% cut)** |
-| **Fill Code Viewport Slices (`Wrap`)** | `1,431 ns` | `57.55 ns` | **`26.51 ns`** | **`0 allocs` (`0 B`)** | **`54.0x faster`** | **`2.17x faster` (53.9% cut)** |
-| **Fill Code Viewport Slices (`NoWrap`)** | `9,296 ns` | `58.91 ns` | **`28.31 ns`** | **`0 allocs` (`0 B`)** | **`328.4x faster`** | **`2.08x faster` (51.9% cut)** |
-| **Soft-Wrap Reflow** *(100 lines)* | `2,084 ns` | `141.4 ns` | **`38.16 ns`** | **`0 allocs` (`0 B`)** | **`54.6x faster`** | **`3.71x faster` (73.0% cut)** |
-| **Soft-Wrap Reflow** *(1,000 lines)* | `22,478 ns` | `1,456 ns` | **`370.9 ns`** | **`0 allocs` (`0 B`)** | **`60.6x faster`** | **`3.93x faster` (74.5% cut)** |
-| **Full Go Syntax Highlighting** *(100 lines)* | `194.8 µs` | `7.11 µs` | **`1.70 µs`** | **`0 allocs` (`0 B`)** | **`114.6x faster`** | **`4.18x faster` (76.1% cut)** |
-| **Full Go Syntax Highlighting** *(1,000 lines)* | `2,244.4 µs` | `72.95 µs` | **`17.24 µs`** | **`0 allocs` (`0 B`)** | **`130.2x faster`** | **`4.23x faster` (76.4% cut)** |
-| **Full Python Highlighting** *(100 lines)* | `249.1 µs` | `14.92 µs` | **`3.54 µs`** | **`0 allocs` (`0 B`)** | **`70.4x faster`** | **`4.21x faster` (76.3% cut)** |
-| **Full Python Highlighting** *(1,000 lines)* | `2,471.1 µs` | `147.61 µs` | **`35.41 µs`** | **`0 allocs` (`0 B`)** | **`69.8x faster`** | **`4.17x faster` (76.0% cut)** |
-| **Markdown Highlighting** *(100 lines)* | `57.2 µs` | `12.54 µs` | **`2.79 µs`** | **`0 allocs` (`0 B`)** | **`20.5x faster`** | **`4.50x faster` (77.8% cut)** |
-| **Markdown Highlighting** *(1,000 lines)* | `522.5 µs` | `123.31 µs` | **`28.18 µs`** | **`0 allocs` (`0 B`)** | **`18.5x faster`** | **`4.38x faster` (77.1% cut)** |
+| Operation | Time | |
+| :--- | ---: | :--- |
+| Patch one element | **`150 µs`** | well inside a frame |
+| Hover with `RetainState` | **`1.70 ms`** | well inside a frame |
+| Data update, one row | `3.35 ms` | `2.74 ms` of it happens even when nothing changed |
+| Resize, or hover without `RetainState` | `13 ms` | full layout, most of a frame |
+| Typing (one character typed, then removed) | **`28.8 ms`** | two full layouts; a real window misses 60 FPS per key |
 
 ---
 
 ## 2. Frame Pipeline & Interactive Runtime Benchmarks
 
-*Measured using `test/micro_bench_test.go` and `test/frame_pipeline_test.go`.*
+*Measured using `test/micro_bench_test.go` and `test/frame_pipeline_test.go`. The warm redraw rows redraw an unchanged page, so they time the check that skips the work, not layout or paint.*
 
-| Benchmark Target | Baseline Latency | Round 1 Latency | Current Latency (Round 2) | Current Allocs | Total Speedup vs Baseline | Improvement vs Round 1 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Interactive Click Dispatch** | `4,595 ns` | `3,418 ns` | **`1,510 ns`** | **`0 allocs` (`0 B`)** | **`3.04x faster`** | **`2.26x faster` (55.8% cut)** |
-| **Warm Redraw Dashboard** | `3,230 ns` | `2,857 ns` | **`544.6 ns`** | **`0 allocs` (`0 B`)** | **`5.93x faster`** | **`5.25x faster` (80.9% cut)** |
-| **Warm Redraw Card** | `2,005 ns` | `2,078 ns` | **`482.1 ns`** | **`0 allocs` (`0 B`)** | **`4.16x faster`** | **`4.31x faster` (76.8% cut)** |
-| **Dirty Invalidate + Damage Drain** | `2,733 ns` | `281.3 ns` | **`203.4 ns`** | **`0 allocs` (`0 B`)** | **`13.4x faster`** | **`1.38x faster` (27.7% cut)** |
-| **Game Loop Idle Tick** | `196.9 ns` | `200.2 ns` | **`178.0 ns`** | **`0 allocs` (`0 B`)** | **`1.11x faster`** | **`1.12x faster` (11.1% cut)** |
+| Benchmark Target | Time/op | Allocs/op |
+| :--- | ---: | ---: |
+| **Interactive Click Dispatch** *(re-measured in section 10)* | **`2.2 µs`** | `5` (`496 B`) |
+| **Warm Redraw Dashboard** *(unchanged page)* | **`544.6 ns`** | `0` |
+| **Warm Redraw Card** *(unchanged page)* | **`482.1 ns`** | `0` |
+| **Dirty Invalidate + Damage Drain** | **`203.4 ns`** | `0` |
+| **Game Loop Idle Tick** | **`178.0 ns`** | `0` |
 
 ---
 
-## 3. GPU Vector & Shader Replay Benchmarks
+## 3. GPU-Batched Replay Benchmarks
 
-*Measured using `test/gpu_replay_test.go`.*
+### Headless accessors (`test/gpu_replay_test.go`)
 
-| Replay Benchmark Target | Measured Latency | Measured Memory | Measured Allocs | Pipeline Characteristics |
-| :--- | :---: | :---: | :---: | :--- |
-| **Display List Vector Traversal** | **`1.367 ns/op`** | **`0 B/op`** | **`0 allocs/op`** | Direct contiguous array vector draw walk. |
-| **Kage Shader Mix-Blend Pass** | **`454.1 ns/op`** | `2,689 B/op` | `1 alloc/op` | Direct GPU shader execution for CSS blend modes. |
-| **Card Vector Rasterization** | **`2,024 ns/op`** | `16,386 B/op` | `1 alloc/op` | Full card vector rendering pass. |
-| **Dashboard Vector Rasterization** | **`3,218 ns/op`** | `24,584 B/op` | `1 alloc/op` | Multi-panel dashboard vector rendering pass. |
+These run without a window and do **not** exercise the GPU or a shader. The `_PNG` benchmarks call `Probe().PNG()` on an unchanged page, which copies the cached bytes. The display-list benchmark times the `Probe().Display()` accessor, not a walk over the ops.
+
+| Benchmark (`BenchmarkGPU_…`) | Time/op | Bytes/op | Allocs/op |
+| :--- | ---: | ---: | ---: |
+| `DisplayList_VectorOps` | `1.367 ns` | `0 B` | `0` |
+| `Shader_MixBlend_PNG` | `454.1 ns` | `2,689 B` | `1` |
+| `Raster_Card_PNG` | `2,024 ns` | `16,386 B` | `1` |
+| `Raster_Dashboard_PNG` | `3,218 ns` | `24,584 B` | `1` |
 
 ### GPU-batched rect replay (`v0.0.13`, `BenchmarkGPUBatchedReplay`, 2026-12-01)
 
@@ -134,79 +128,10 @@ Reproduce: `OWNFRAME_REPLAY_GPU_TEST=1 go test -run '^$' -bench GPUBatchedReplay
 
 ## 4. Key Architectural Optimizations Applied
 
-### Round 1: Zero-Allocation Virtualization
-1. **Span-based Lexing (Byte Offsets over String Copies):**
-   - Replaced substring allocations with integer boundaries (`TokenSpan{Start, End uint32; Kind uint8}`) operating directly on raw byte slices.
-   - Tokens append into a pre-allocated flat `[]TokenSpan` arena, eliminating heap churn.
-2. **In-Place Viewport Row Slicing (`v.Rows[:0]`):**
-   - Pre-allocated fixed viewport row buffers (`ViewportBuffer`) sized to the screen's maximum row capacity.
-   - Slicing visible lines during scroll resets slice length in-place, reducing allocations to 0 and yielding initial 368x speedup.
-3. **Dirty Bounding-Box Invalidation & Damage Draining:**
-   - Optimized element invalidation and partial repaint tracking, reducing invalidation latency from `2.73 µs` to `281 ns`.
-4. **Zero-Allocation Soft-Wrap Calculations:**
-   - Soft-wrap calculations reuse pre-sized integer breakpoint buffers, completely eliminating line reallocation overhead during window resize events.
-
-### Round 2: Sub-Microsecond Acceleration & Core Engine Pipeline
-1. **Direct Indexing in L1 Cache (`786x Speedup`):**
-   - Slicing in `ViewportBuffer.Slice` pre-slices the buffer header (`vb.rows = vb.rows[:count]`) and assigns by direct index `vb.rows[j] = visualRow{...}`, eliminating all inner-loop `append()` branching, capacity checks, and slice increments.
-2. **L1 Classification Lookup Table (`[256]uint8`):**
-   - Replaced multi-byte UTF-8 rune decoding and inner linear loops (`strings.ContainsRune`) with a 256-byte static classification table (`charClass [256]uint8`) in L1 cache, classifying tokens in a single CPU memory read (~0.3 ns) and accelerating tokenizers by 4x across Go, Python, and Markdown.
-3. **Static Template Bypass:**
-   - In `Page.execTemplate()`, pages without dynamic Go template tags (`{{`) return `p.nav.Current()` directly, completely bypassing `html/template.Execute` reflection and `strings.Builder` allocations.
-4. **Zero-Allocation Form State Synchronization:**
-   - In `Page.syncForm()`, if the body and form haven't changed and the active control is non-editable, tag scanning (`form.Scan`) and map allocation (`form.Merge`) are skipped, returning the pre-rendered HTML in 0 ns.
-5. **Closure & Interface Header Elimination:**
-   - Surface adapters and image resolvers are pinned to `*page.Page` once during assembly (`p.imageResolver = p.imageBytes`), removing dynamic closure and interface heap allocations during frame redraws and click handling.
-6. **Damage Tracker Buffer Capacity Retention:**
-   - In `dirty.Tracker.Take`, internal slice capacity is preserved across frames (`takeBuf`) instead of setting `d.Rects = nil`, bringing damage draining down to `0 allocs/op`.
-
----
-
-## 5. Master Cumulative Timeline & Lifetime Multipliers
-
-The lifetime multiplier compounds the sequential phases of optimization ($\text{Total Lifetime Multiplier} = \text{Earlier Multiplier} \times \text{Today's Multiplier} = \frac{\text{Original Baseline Latency}}{\text{Today's Final Latency}}$):
-
-| Hot Path / Benchmark | Original Baseline | Earlier Multiplier<br>*(Phase Pass / R1)* | Today's Latency<br>*(Round 2 Final)* | Today's Multiplier<br>*(Added Gain)* | Updated Lifetime Multiplier<br>*(Earlier × Today)* | Allocations & Memory |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Row Windowing During Scroll** | `21,514 ns` | **`368.0x`** *(R1: 58.46 ns)* | **`27.37 ns`** | **`2.14x faster`** (53.2% cut) | **`786.0x faster`** *(368.0 × 2.14)* | **`0 allocs` (`0 B`)** *(was 146 allocs / 34.2 KB)* |
-| **Window Soft-Wrap Resizing** | `656,500 ns` *(656.5 µs)* | **`31.2x`** *(Phase 05: 21.06 µs)* | **`370.9 ns`** | **`56.8x faster`** *(3.93x vs R1)* | **`1,770x faster`** *(31.2 × 56.8)* | **`0 allocs` (`0 B`)** *(was 6,350 allocs / 1.82 MB)* |
-| **Go Keystroke Highlighting** | `670,900 ns` *(670.9 µs)* | **`99.5x`** *(Phase 04: 6.74 µs)* | **`1.70 µs`** | **`3.96x faster`** (74.8% cut) | **`394.0x faster`** *(99.5 × 3.96)* | **`0 allocs` (`0 B`)** *(was 9,395 allocs / 365 KB)* |
-| **Python Keystroke Highlighting** | `1,205,500 ns` *(1.21 ms)* | **`171.2x`** *(Phase 04: 7.04 µs)* | **`3.54 µs`** | **`1.99x faster`** (49.7% cut) | **`340.9x faster`** *(171.2 × 1.99)* | **`0 allocs` (`0 B`)** *(was 14,832 allocs / 776 KB)* |
-| **Viewport Slices (`NoWrap`)** | `9,296 ns` | **`157.8x`** *(R1: 58.91 ns)* | **`28.31 ns`** | **`2.08x faster`** (51.9% cut) | **`328.4x faster`** *(157.8 × 2.08)* | **`0 allocs` (`0 B`)** *(was 207 allocs / 16.7 KB)* |
-| **Full File Go Highlighting** *(1k lines)* | `2,244,440 ns` *(2.24 ms)* | **`30.8x`** *(R1: 72.95 µs)* | **`17.24 µs`** | **`4.23x faster`** (76.4% cut) | **`130.2x faster`** *(30.8 × 4.23)* | **`0 allocs` (`0 B`)** *(was 20,389 allocs / 2.75 MB)* |
-| **Warm Redraw Dashboard** | `3,230 ns` | **`1.13x`** *(R1: 2,857 ns)* | **`544.6 ns`** | **`5.25x faster`** (80.9% cut) | **`5.93x faster`** *(1.13 × 5.25)* | **`0 allocs` (`0 B`)** *(was 6 allocs / 1.76 KB)* |
-| **Warm Redraw Card** | `2,005 ns` | **`0.96x`** *(R1: 2,078 ns)* | **`482.1 ns`** | **`4.31x faster`** (76.8% cut) | **`4.16x faster`** *(0.96 × 4.31)* | **`0 allocs` (`0 B`)** *(was 10 allocs / 1.45 KB)* |
-| **Interactive Click Dispatch** | `4,595 ns` | **`1.34x`** *(R1: 3,418 ns)* | **`1,510 ns`** | **`2.26x faster`** (55.8% cut) | **`3.04x faster`** *(1.34 × 2.26)* | **`0 allocs` (`0 B`)** *(was 11 allocs / 5.55 KB)* |
-| **Dirty Invalidate + Drain** | `2,733 ns` | **`9.72x`** *(R1: 281.3 ns)* | **`203.4 ns`** | **`1.38x faster`** (27.7% cut) | **`13.44x faster`** *(9.72 × 1.38)* | **`0 allocs` (`0 B`)** *(was 12 allocs / 1.55 KB)* |
-| **Full Game Loop Idle Tick** | `522,066 ns` *(522.1 µs)* | **`19,634x`** *(Phase 02: 26.59 ns)* | **`26.59 ns`** *(178 ns loop)* | *Preserved* | **`19,634x faster`** | **`0 allocs` (`0 B`)** *(was 4 allocs / 812 B)* |
-| **Idle Page Tick Diff Overhead** | `373,919 ns` *(373.9 µs)* | **`494,601x`** *(Phase 02: 0.756 ns)* | **`0.756 ns`** | *Optimal* | **`494,601x faster`** | **`0 allocs` (`0 B`)** *(was 2,000 op diffs / 812 B)* |
-
----
-
-## 6. Engineering Analysis & Performance Ceilings
-
-### 1. Frame Budget & Hardware Limits
-* **Display Frame Budget**:
-  * At 60 FPS, the full frame budget is **16,666 µs** (16.6 ms).
-  * At 144 FPS, it is **6,944 µs**.
-  * At 240 FPS, it is **4,166 µs**.
-* **Engine Latency**:
-  * Row windowing during scroll takes **`0.027 µs`** (`27.37 ns`).
-  * Warm redraw takes **`0.54 µs`** (`544.6 ns`).
-  * Click dispatch takes **`1.5 µs`** (`1,510 ns`).
-  * These three paths each use less than **0.01% of a 60 FPS frame**. Updates that lay out again cost far more: see sections 11 and 12.
-* **Input Polling Comparison**:
-  * High-end gaming peripherals poll via USB at 1,000 Hz, reporting events every **1,000 µs (1 ms)**.
-  * The engine's interactive click dispatch handles the event in **1.5 µs**—over 600× faster than the hardware input bus itself.
-
-### 2. Zero Allocations = Zero GC Pauses
-* In Go, the primary bottleneck in UI rendering engines is not raw instruction throughput, but **Garbage Collection (GC) pauses and runtime mark-assist stutters**.
-* Every benchmark in the hot path operates at **`0 B/op`** and **`0 allocs/op`**, except click dispatch (5 allocs, see section 10).
-* The game loop, scroll row slicing, diffing, and redraw paths generate zero heap garbage, eliminating runtime GC pressure during active user interactions.
-
-### 3. CPU Physics & Diminishing Returns
-* At **`27.37 ns`** for 1,000-line viewport virtualization, the CPU completes the operation in approximately **80–100 clock cycles** on modern x86_64 architectures. This operates within the latency threshold of L1/L2 cache line loads.
-* Further micro-optimizations would require raw assembly, unsafe pointer arithmetic, or AVX-512 SIMD vectorization. Doing so would sacrifice Go portability, memory safety, and codebase maintainability for nanosecond margins undetectable by display hardware or human perception.
+1. **Damage draining:** element invalidation and partial repaint tracking were tightened (`2.73 µs` to `281 ns`), and `dirty.Tracker.Take` keeps its slice capacity across frames (`takeBuf`), so draining does not allocate.
+2. **Static template bypass:** a page without template tags (`{{`) skips `html/template.Execute`.
+3. **Form state synchronization:** if the body and form have not changed and the active control is not editable, tag scanning and the map merge are skipped.
+4. **Pinned callbacks:** the image resolver is created once per page, not on every redraw.
 
 ---
 
@@ -323,7 +248,7 @@ The lifetime multiplier compounds the sequential phases of optimization ($\text{
 
 ## 10. Re-measure and regression review (2026-12-11)
 
-*Linux (WSL2) and Windows, `13th Gen Intel(R) Core(TM) i7-13700HX`, Go `1.26.12`, `GOMAXPROCS=4`, median of 3 runs at `-benchtime=500ms`, Blinkless master at `12057074` (`v0.1.16-allocfix.3.0.20261211122227-12057074894d`), which includes the fixes below (blinkless PR #73). Each baseline was rebuilt at the commit that recorded it and run on the same machine. Most figures match or beat sections 1 to 9; the differences below each have a cause.*
+*Linux (WSL2) and Windows, `13th Gen Intel(R) Core(TM) i7-13700HX`, Go `1.26.12`, `GOMAXPROCS=4`, median of 3 runs at `-benchtime=500ms`, Blinkless master at `12057074` (`v0.1.16-allocfix.3.0.20261211122227-12057074894d`), which includes the fixes below (blinkless PR #73). Each baseline was rebuilt at the commit that recorded it and run on the same machine. Most figures match or beat sections 2 to 9; the differences below each have a cause.*
 
 | Benchmark | Recorded | Now | Cause | Verdict |
 | :--- | :--- | :--- | :--- | :--- |
