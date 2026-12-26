@@ -339,3 +339,26 @@ The lifetime multiplier compounds the sequential phases of optimization ($\text{
 Windows `animations` at the monitor rate: `165 FPS`, `0.61 ms` average frame, `1.10 / 1.68 ms` p95 / p99, `0` long frames.
 
 The CI `performance` job now also benchmarks `RetainedMutations`, `ListPatchVsRebuild`, `ListWorkloads/PerfOff` and the `Frame_` set, and runs `make bench-gate` on the parent and candidate output: allocs and bytes within 2x, and no new allocation on a 0-alloc row. The existing `ns/op` gate (1.5x) is unchanged.
+
+---
+
+## 11. Data updates patch changed rows by default (2026-12-26)
+
+*Linux (WSL2), `13th Gen Intel(R) Core(TM) i7-13700HX`, Go `1.26.12`, `GOMAXPROCS=4`, `-benchtime=2s`, median of 5 runs, old and new builds run alternately. The benchmark itself is unchanged.*
+
+`BenchmarkListWorkloads/PerfOff/TextUpdate` in ownframe-examples edits the text of one row in a 1,000-row list and redraws.
+
+| 1,000-row text update | Before | After | Change |
+| :--- | ---: | ---: | ---: |
+| Time/op | `18.6 ms` | **`5.5 ms`** | **`3.4x faster`** |
+| Bytes/op | `6.1-6.4 MB` | **`1.9-2.0 MB`** | about `69%` less |
+| Allocs/op | `37,160` | **`24,993`** | about `33%` fewer |
+
+Before, only a page with `RetainState` set could patch changed elements. Every other page reparsed and laid out the whole document. A page now turns retention on the first time its HTML changes in a patchable way.
+
+- The first such update is still a full layout.
+- The changed content needs an enclosing element with an `id`. A sheet that uses `+`, `~`, `:has`, `:empty` or counters keeps the full path.
+- An edit that changes a row's height can still fall back to a full layout.
+- Retained layout holds more memory. This was not measured.
+
+The same change needs a blinkless fix: a paint-only patch left the old text on boxes below the patched element.
