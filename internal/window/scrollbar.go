@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	scrollbarThickness = 8
-	scrollbarMinThumb  = 24
+	scrollbarThickness            = 8
+	scrollbarMinThumb             = 24
+	scrollbarThumbMidpointDivisor = 2
 )
 
 const scrollThumbHex = 0xbdbdbdff
@@ -231,12 +232,12 @@ func (s *shell) scrollbarTrackPress(x, y int) (int, float64, bool) {
 
 	if scrollbarVisible(contentH, viewH) && x >= viewW-thick && x < viewW && y >= vTop && y < viewH {
 		_, length := scrollbarThumb(vTrack, contentH, viewH, s.scrollY)
-		return dragVertical, float64(length) / 2, true
+		return dragVertical, float64(length) / scrollbarThumbMidpointDivisor, true
 	}
 
 	if scrollbarVisible(contentW, viewW) && y >= viewH-thick && y < viewH && x >= 0 && x < viewW {
 		_, length := scrollbarThumb(viewW, contentW, viewW, s.scrollX)
-		return dragHorizontal, float64(length) / 2, true
+		return dragHorizontal, float64(length) / scrollbarThumbMidpointDivisor, true
 	}
 
 	return dragNone, 0, false

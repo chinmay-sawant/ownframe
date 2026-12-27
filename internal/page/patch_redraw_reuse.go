@@ -323,7 +323,6 @@ func commitSubtreeRedrawDisplay(
 		releaseDisplay(p, prev)
 	}
 	remember(p, state)
-	invalidateAccessibilityDocument(p)
 	commitAccessibility(p, executed)
 	applyPending(p)
 	runAfterRedraw(p)

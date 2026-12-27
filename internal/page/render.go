@@ -321,6 +321,7 @@ func drawStaged(ctx context.Context, p *Page,
 		draw.Note(track, &p.stats.layoutTime, ds)
 		if err == nil && patched != nil {
 			p.cache.SetStyled(styled)
+			p.cache.SetSource(plan.source)
 			p.statePseudos = p.cache.StatePseudos()
 			noteCacheSource(p)
 			p.committedSource = plan.source

@@ -7,6 +7,14 @@ func (c *Cache) Source() string {
 	return c.source
 }
 
+// SetSource updates the source recorded for the cached tree, keeping it in
+// sync after an in-place subtree patch mutates the tree to match a new source.
+func (c *Cache) SetSource(source string) {
+	c.mu.Lock()
+	c.source = source
+	c.mu.Unlock()
+}
+
 // StatePseudos reports which interactive pseudo-classes the cached sheets
 // can match. The value follows the styled document, so a patch that rewrites
 // a style element reports the states the new sheets can match.

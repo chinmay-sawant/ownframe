@@ -623,11 +623,16 @@ func TestFrameDirtyKeepsTheBuffer(t *testing.T) {
 // layerDirtyScreen is a dirtyScreen that also names one promoted element.
 type layerDirtyScreen struct {
 	*dirtyScreen
-	specs []replay.LayerSpec
+	specs  []replay.LayerSpec
+	motion bool
 }
 
 func (s *layerDirtyScreen) LayerSpecs(*layout.Display) []replay.LayerSpec {
 	return s.specs
+}
+
+func (s *layerDirtyScreen) MotionActive() bool {
+	return s.motion
 }
 
 // windowLayerDisplay is a 100x100 page with a two-op card at (10,10).

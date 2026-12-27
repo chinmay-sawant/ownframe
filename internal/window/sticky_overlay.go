@@ -244,9 +244,7 @@ func (s *shell) drawStickyOverlay(clip *ebiten.Image) {
 	width, height := s.viewSize()
 	scrollX, scrollY := float64(s.scrollX), float64(s.scrollY)
 	viewW, viewH := float64(width), float64(height)
-	validViewport := viewW > 0 && viewH > 0 &&
-		!math.IsNaN(scrollX) && !math.IsInf(scrollX, 0) &&
-		!math.IsNaN(scrollY) && !math.IsInf(scrollY, 0)
+	validViewport := viewW > 0 && viewH > 0
 
 	if cap(st.deltas) < len(st.boxes) {
 		st.deltas = make([][2]float64, len(st.boxes))
