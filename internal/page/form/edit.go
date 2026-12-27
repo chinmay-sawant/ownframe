@@ -40,6 +40,21 @@ func BackspaceValue(c Control, caret, anchor int) (Control, int, int, bool) {
 	return SetRunes(c, append(runes[:start-1], runes[start:]...)), start - 1, start - 1, true
 }
 
+// DeleteValue removes the selection, or the rune after the caret.
+func DeleteValue(c Control, caret, anchor int) (Control, int, int, bool) {
+	runes := []rune(c.Value)
+	start, end := RangeOf(anchor, caret, len(runes))
+	if start != end {
+		return SetRunes(c, append(runes[:start], runes[end:]...)), start, start, true
+	}
+
+	if start >= len(runes) {
+		return c, caret, anchor, false
+	}
+
+	return SetRunes(c, append(runes[:start], runes[start+1:]...)), start, start, true
+}
+
 // SetRunes stores runes as c.Value.
 func SetRunes(c Control, runes []rune) Control {
 	c.Value = string(runes)

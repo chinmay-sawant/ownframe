@@ -29,9 +29,8 @@ const metrics = [
 ];
 
 const runtimeRows = [
-  ['Row windowing scroll (1,000 lines)', '27.4 ns', '0 B / 0', 'Virtual viewport slice in code-view'],
-  ['Warm redraw (card / dashboard)', '482 / 545 ns', '0 B / 0', 'Unchanged frame check on retained page'],
-  ['Interactive click dispatch', '1.51 µs', '0 B / 0', 'Hit test and Go handler dispatch'],
+  ['Warm redraw (card / dashboard)', '482 / 545 ns', '0 B / 0', 'Redraw of an unchanged page'],
+  ['Interactive click dispatch', '2.2 µs', '496 B / 5', 'Hit test and Go handler dispatch'],
   ['1-row retained patch (1,000 rows)', '176.5 µs', '77.9 KB / 75', '86.6x faster than 15.28 ms full rebuild'],
   ['GPU-batched replay (1,136 elements, DX11)', '146.2 / 751.4 FPS', '443 B / 7', '144 Hz cap / uncapped (vs 1.3 / 2.4 FPS legacy)'],
   ['Android Pixel 7 GPU replay (240 elements)', '88.3 FPS', 'OpenGL ES', '9.0x faster than 9.8 FPS legacy painters'],
@@ -71,7 +70,7 @@ export default function Benchmarks() {
             <h2 className="p-bench-title">Core runtime and GPU replay</h2>
             <a className="p-bench-ref" href={benchmarksDoc}>BENCHMARKS.md <span aria-hidden="true">↗</span></a>
           </div>
-          <p className="p-bench-desc">Highlights from <a href={benchmarksDoc}><code>BENCHMARKS.md</code></a> covering zero-allocation frame paths, retained DOM patching, and batched Kage SDF replay.</p>
+          <p className="p-bench-desc">Highlights from <a href={benchmarksDoc}><code>BENCHMARKS.md</code></a> covering warm frame paths, retained DOM patching, and batched Kage SDF replay.</p>
           <div className="p-table-wrap" role="region" aria-label="Core runtime and GPU replay benchmarks" tabIndex="0">
             <table className="p-table">
               <thead>

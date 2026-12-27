@@ -558,9 +558,12 @@ func runAnimatedReturnTest(t *testing.T, promote bool) {
 	d := windowLayerDisplay()
 	d.Height = 2000
 	d.Ops[0].H = 1500
-	app := &layerDirtyScreen{dirtyScreen: &dirtyScreen{
-		fakeScreen: &fakeScreen{width: 100, height: 100}, display: d, gen: 1,
-	}}
+	app := &layerDirtyScreen{
+		dirtyScreen: &dirtyScreen{
+			fakeScreen: &fakeScreen{width: 100, height: 100}, display: d, gen: 1,
+		},
+		motion: true,
+	}
 	s := newDirtyShell(app.dirtyScreen)
 	s.app = app
 	g := &animatedReturnGame{shell: s, app: app, promote: promote}

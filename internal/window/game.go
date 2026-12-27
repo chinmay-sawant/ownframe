@@ -7,6 +7,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/skialess/ebiten/replay"
 	"github.com/hajimehoshi/ebiten/v2"
+	"image"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -97,10 +98,23 @@ type shell struct {
 	// cancel releases ctx; set once with ctx, never replaced.
 	cancel         context.CancelFunc
 	img            *ebiten.Image
+	srcImg         image.Image
+	sliceImg       *ebiten.Image
+	sliceRect      image.Rectangle
 	scaleBuf       *ebiten.Image
 	surface        paintSurface
 	display        *layout.Display
 	viewportSticky bool
+	// sticky is the last sticky projection, reused while stickyFrom matches.
+	sticky     *layout.Display
+	stickyFrom stickyKey
+	// stickyBuf is the projected copy that scrolling rewrites.
+	stickyBuf     *layout.Display
+	stickyBufFrom *layout.Display
+	stickyBufGen  uint64
+	// stickyComp splits z-order-safe sticky displays into a cached non-sticky
+	// base and a tiny per-scroll sticky overlay on surfaceViewport.
+	stickyComp stickyOverlayState
 	// drawSyncErr is a sync failure from Draw. Update reports it, because
 	// Draw cannot return an error.
 	drawSyncErr     error
@@ -258,13 +272,22 @@ func (s *shell) syncImage() error {
 		return errNoImage
 	}
 
-	next := ebiten.NewImageFromImage(front.Image)
+	const maxAtlasBitmapSide = 2048
 	s.disposeImage()
 
 	if s.display != nil {
 		s.renderer.EvictDisplay(s.display)
 	}
-	s.img = next
+	s.evictStickyBuf()
+	s.evictStickyOverlay()
+	b := front.Image.Bounds()
+	if b.Dx() <= maxAtlasBitmapSide && b.Dy() <= maxAtlasBitmapSide {
+		s.img = ebiten.NewImageFromImage(front.Image)
+	} else {
+		// Tall/wide fallback bitmaps exceed Ebiten's GPU atlas limit; keep the
+		// Go image and upload only the visible viewport slice in drawBitmapPage.
+		s.srcImg = front.Image
+	}
 	s.display = nil
 	s.textSel.invalidate()
 	s.viewportSticky = false
@@ -278,7 +301,7 @@ func (s *shell) syncImage() error {
 // built reports that the cached artifact came from the page's current
 // generation at the size the page committed, so no rebuild is needed.
 func (s *shell) built() bool {
-	if s.app.Generation() != s.seq || (s.img == nil && s.display == nil) {
+	if s.app.Generation() != s.seq || (s.img == nil && s.srcImg == nil && s.display == nil) {
 		return false
 	}
 
@@ -300,6 +323,11 @@ func (s *shell) setDisplay(display *layout.Display) {
 	sameContent := hasLayerGen && layerGen != 0 && s.display == display && s.displayLayerGen == layerGen
 	if s.display != nil && !sameContent {
 		s.renderer.EvictDisplay(s.display)
+		s.evictStickyBuf()
+		s.evictStickyOverlay()
+	} else if !s.viewportSticky {
+		s.evictStickyBuf()
+		s.evictStickyOverlay()
 	}
 	s.disposeImage()
 	s.display = display
@@ -334,6 +362,8 @@ func (s *shell) disposeSurfaces() {
 	s.disposeFixedCache()
 	s.dropScaleBuf()
 	s.disposeImage()
+	s.evictStickyBuf()
+	s.evictStickyOverlay()
 	if s.zoomLayer != nil {
 		s.zoomLayer.Deallocate()
 		s.zoomLayer = nil
@@ -350,4 +380,10 @@ func (s *shell) disposeImage() {
 		s.img.Deallocate()
 		s.img = nil
 	}
+	if s.sliceImg != nil {
+		s.sliceImg.Deallocate()
+		s.sliceImg = nil
+	}
+	s.srcImg = nil
+	s.sliceRect = image.Rectangle{}
 }

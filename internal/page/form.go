@@ -496,6 +496,7 @@ type formMerge struct {
 	body    string
 	hash    uint64
 	spans   []controlSpan
+	anon    []controlSpan
 	byID    map[string]Control
 	order   []string
 	st      form.Caret
@@ -583,7 +584,7 @@ func syncForm(p *Page, body string) string {
 	if !sameSourceBytes(body, snap.lastBody.source) {
 		hash = syncHash(p, body)
 	}
-	hasControls, spans, hasButtons := form.ScanCached(body, hash)
+	hasControls, spans, anon, hasButtons := form.ScanAllCached(body, hash)
 
 	// Pages without form controls skip the button rewrite, the merge, the
 	// binds, and the control rewrite. The live set cached from the last
@@ -602,7 +603,7 @@ func syncForm(p *Page, body string) string {
 		p.syncCalls.buttonRewrites.Add(1)
 		body = rewriteButtons(body)
 		hash = syncHash(p, body)
-		_, spans, _ = form.ScanCached(body, hash)
+		_, spans, anon, _ = form.ScanAllCached(body, hash)
 	}
 
 	byID, order := form.Merge(snap.live, spans)
@@ -630,6 +631,7 @@ func syncForm(p *Page, body string) string {
 		body:  body,
 		hash:  hash,
 		spans: spans,
+		anon:  anon,
 		byID:  byID,
 		order: order,
 		st:    caretOfSnap(snap, byID),
@@ -641,8 +643,9 @@ func syncForm(p *Page, body string) string {
 	// The span count comes from the single scan above, not a rescan. The
 	// rewrite output is hashed once for the emoji gate, so the emoji pass
 	// never rehashes its input.
-	if len(spans) > 0 && form.HasFieldSpans(spans) {
-		rewritten := form.RewriteCached(body, hash, spans, byID, merge.st)
+	allSpans := form.CombineSpans(spans, anon)
+	if len(allSpans) > 0 && form.HasFieldSpans(allSpans) {
+		rewritten := form.RewriteCached(body, hash, allSpans, byID, merge.st)
 		rewriteHash := syncHash(p, rewritten)
 		out, outHash := draw.EmojiPassWithHash(rewritten, rewriteHash)
 		merge.out, merge.outHash = out, outHash
@@ -733,8 +736,9 @@ func refreshBindsLocked(p *Page, merge *formMerge, snap formSnap) bool {
 	merge.out = merge.body
 	merge.outHash = merge.hash
 	merge.built = false
-	if len(merge.spans) > 0 && form.HasFieldSpans(merge.spans) {
-		rewritten := form.RewriteCached(merge.body, merge.hash, merge.spans, merge.byID, merge.st)
+	allSpans := form.CombineSpans(merge.spans, merge.anon)
+	if len(allSpans) > 0 && form.HasFieldSpans(allSpans) {
+		rewritten := form.RewriteCached(merge.body, merge.hash, allSpans, merge.byID, merge.st)
 		merge.out = rewritten
 		merge.outHash = syncHash(p, rewritten)
 		merge.built = true
@@ -986,6 +990,12 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	}
 
 	fs := formState(p)
+	before := form.EditSnapshot{
+		Value:  c.Value,
+		Caret:  fs.Caret,
+		Anchor: fs.Anchor,
+		All:    fs.All,
+	}
 	next, caret, anchor, changed := edit(c, fs.Caret, fs.Anchor)
 	step := next.SlotStep
 	next.SlotStep = 0
@@ -1004,6 +1014,7 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	}
 
 	fs = formState(p)
+	fs.PushUndo(fs.FocusID, before)
 	fs.ByID[fs.FocusID] = next
 	fs.Caret, fs.Anchor = caret, anchor
 	fs.All = false
@@ -1012,6 +1023,69 @@ func applyEdit(ctx context.Context, p *Page, edit valueEdit) (bool, int, error) 
 	bindWrite(p, next)
 
 	return true, step, nil
+}
+
+func canUndoField(p *Page) bool {
+	c, ok := typingTarget(p)
+	return ok && formState(p).CanUndo(c.ID)
+}
+
+func canRedoField(p *Page) bool {
+	c, ok := typingTarget(p)
+	return ok && formState(p).CanRedo(c.ID)
+}
+
+func restoreFieldHistory(ctx context.Context, p *Page, redo bool) (bool, error) {
+	c, ok := typingTarget(p)
+	if !ok {
+		return false, nil
+	}
+
+	fs := formState(p)
+	if redo {
+		if !fs.CanRedo(c.ID) {
+			return false, nil
+		}
+	} else if !fs.CanUndo(c.ID) {
+		return false, nil
+	}
+
+	cur := form.EditSnapshot{
+		Value:  c.Value,
+		Caret:  fs.Caret,
+		Anchor: fs.Anchor,
+		All:    fs.All,
+	}
+	if err := beforeEdit(ctx, p, c.ID); err != nil {
+		return true, err
+	}
+
+	fs = formState(p)
+	var snap form.EditSnapshot
+	if redo {
+		snap, ok = fs.PopRedo(c.ID, cur)
+	} else {
+		snap, ok = fs.PopUndo(c.ID, cur)
+	}
+	if !ok {
+		return false, nil
+	}
+
+	c = form.SetValue(c, snap.Value)
+	n := runeLen(c.Value)
+	fs.ByID[c.ID] = c
+	fs.Caret = form.ClampPos(snap.Caret, n)
+	fs.Anchor = form.ClampPos(snap.Anchor, n)
+	fs.All = snap.All
+	fs.HasDesiredX = false
+	resetCaretBlink(p)
+	markPending(p, c.ID)
+	bindWrite(p, c)
+	if err := change(ctx, p, c.ID); err != nil {
+		return true, err
+	}
+
+	return true, p.Redraw(ctx)
 }
 
 // focusSlotStep moves focus from a one-digit slot by step. A missing
@@ -1111,7 +1185,9 @@ func (p *Page) SetFormValue(id, value string) {
 		return
 	}
 
-	fs.WriteValue(id, value)
+	if _, ok := fs.WriteValue(id, value); ok {
+		markFormDirty(p)
+	}
 }
 
 // FormChecked reports whether id is checked.

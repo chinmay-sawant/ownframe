@@ -10,6 +10,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
 	"github.com/chinmay-sawant/ownframe/internal/page/form"
 	"github.com/chinmay-sawant/ownframe/internal/render"
+	"image"
 	"runtime"
 	"time"
 )
@@ -69,6 +70,7 @@ func (s redrawSurface) SyncForm(executed string) string {
 	if !s.p.syncClean {
 		noteSource(s.p, out)
 	}
+	retainForUpdates(s.p, out)
 
 	return out
 }
@@ -311,17 +313,20 @@ func drawStaged(ctx context.Context, p *Page,
 	drawStart := draw.Clock(true)
 	if plan := p.pendingSubtree; plan != nil {
 		p.pendingSubtree = nil
+		base, _ := spliceBase(p)
 		ds := draw.Clock(track)
 		patched, err := render.RelayoutElements(
-			ctx, styled, p.draw.Display, plan.relayouts, layout.Options{Images: state.Images, RetainState: true},
+			ctx, styled, base, plan.relayouts, layout.Options{Images: state.Images, RetainState: true},
 		)
 		draw.Note(track, &p.stats.layoutTime, ds)
 		if err == nil && patched != nil {
 			p.cache.SetStyled(styled)
+			p.cache.SetSource(plan.source)
 			p.statePseudos = p.cache.StatePseudos()
 			noteCacheSource(p)
 			p.committedSource = plan.source
 			noteRelayed(p, state)
+			paintOverlays(p, patched)
 			commitSubtreeRedrawDisplay(p, patched, plan.relayouts, executed, drawStart, state)
 			return nil
 		}
@@ -353,8 +358,9 @@ func drawStaged(ctx context.Context, p *Page,
 	}
 
 	if display != p.draw.Display {
-		paintCaret(p, display)
-		paintGrips(p, display)
+		paintOverlays(p, display)
+	} else {
+		keepClean(p, display)
 	}
 	if draw.Choose(display) == draw.PathList {
 		commitDisplay(p, display, executed, drawStart, state)
@@ -416,7 +422,9 @@ func finishRedraw(p *Page, track, memOK bool, m0 runtime.MemStats, start time.Ti
 // bitmap of its own. The hit map is built here too, so a fixed box still
 // wins over the content it covers on the bitmap path.
 func paintFallback(p *Page, display *Display, drawStart time.Time, track bool, state render.State) error {
-	bitmap, err := draw.PaintBitmap(track, &p.stats.paintTime, display)
+	scrollX, scrollY := p.scroll.Offset()
+	view := image.Rect(scrollX, scrollY, scrollX+p.width, scrollY+p.height)
+	bitmap, err := draw.PaintBitmapViewport(track, &p.stats.paintTime, display, view)
 	if err != nil {
 		return err
 	}

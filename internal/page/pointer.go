@@ -211,6 +211,8 @@ type Handlers struct {
 	Drop func(ctx context.Context, files []Drop) error
 	// OpenLink takes validated links.
 	OpenLink func(ctx context.Context, target *url.URL) error
+	// OpenLinkNewTab takes a middle click on an outbound link.
+	OpenLinkNewTab func(ctx context.Context, link *url.URL) error
 	// DeepLink takes host URLs.
 	DeepLink func(ctx context.Context, target *url.URL) error
 }
@@ -308,6 +310,9 @@ func (p *Page) AddHandlers(h Handlers) {
 	if h.OpenLink != nil {
 		p.handlers.OpenLink = h.OpenLink
 	}
+	if h.OpenLinkNewTab != nil {
+		p.handlers.OpenLinkNewTab = h.OpenLinkNewTab
+	}
 	if h.DeepLink != nil {
 		p.handlers.DeepLink = h.DeepLink
 	}
@@ -332,6 +337,7 @@ func spotFrom(s hit.Spot) boxSpot {
 // boxAt answers the point query against the page's boxes. Click, Press,
 // and Hover all read it, so overlapping boxes have one winner.
 func boxAt(p *Page, x, y float64) boxSpot {
+	ensureStickyBoxes(p)
 	if len(p.hits) > 0 {
 		return spotFrom(hit.ScanList(p.hits, x, y, p.scroll.Windowing.X, p.scroll.Windowing.Y))
 	}
@@ -348,6 +354,7 @@ func hitBox(p *Page, x, y float64) (Box, bool) {
 
 // isFixed reports whether the window pins the box to the viewport.
 func isFixed(p *Page, box Box) bool {
+	ensureStickyBoxes(p)
 	return hit.IsFixed(p.hits, box)
 }
 

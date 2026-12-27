@@ -28,6 +28,8 @@ type State struct {
 	PreeditEnd   int
 	// Scroll is each overflowing text field's offset, see scroll.go.
 	Scroll map[string]Scroll
+	// History holds per-field undo/redo stacks, see history.go.
+	History map[string]*FieldHistory
 }
 
 // NewDoc is an empty document for doc, with the caret shown.

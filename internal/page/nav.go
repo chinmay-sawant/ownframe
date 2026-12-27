@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/page/nav"
 	"html/template"
 	"net/url"
@@ -205,20 +206,70 @@ func parseOutboundLink(target string) (*url.URL, error) {
 	}
 }
 
+// linkTargetAt returns the link drawn at a content point. It walks the paint
+// order from the top, with fixed operations held in the viewport and sticky ones
+// where they are stuck. An opaque pinned fill hides the links beneath it.
 func linkTargetAt(p *Page, x, y float64) (string, bool) {
 	d := p.draw.Display
 	if d == nil || d.PointsPerPixel <= 0 {
 		return "", false
 	}
+	sx, sy := float64(p.scroll.Windowing.X), float64(p.scroll.Windowing.Y)
+	drawn := d
+	if p.hasViewportSticky {
+		drawn = stickyViewFor(p, d, currentStickyViewport(p))
+	}
 	pt := d.PointsPerPixel
-	xPt, yPt := x*pt, y*pt
 	for i := len(d.Ops) - 1; i >= 0; i-- {
-		op := &d.Ops[i]
-		if op.Kind == DisplayOpLinkURI && xPt >= op.X && xPt <= op.X+op.W && yPt >= op.Y && yPt <= op.Y+op.H {
+		at := i
+		if len(d.Order) == len(d.Ops) {
+			at = d.Order[i]
+		}
+		op := &drawn.Ops[at]
+		// The sticky view moves an operation with a transform, not its X and Y.
+		movedX, movedY := xformOffset(op)
+		wasX, wasY := xformOffset(&d.Ops[at])
+		xPt, yPt := x*pt, y*pt
+		if op.Fixed {
+			xPt, yPt = (x-sx)*pt, (y-sy)*pt
+		}
+		xPt, yPt = xPt-(movedX-wasX), yPt-(movedY-wasY)
+		if xPt < op.X || xPt > op.X+op.W || yPt < op.Y || yPt > op.Y+op.H {
+			continue
+		}
+		if op.Kind == DisplayOpLinkURI {
 			return op.LinkURI(), true
+		}
+		if (op.Fixed || op.StickyID != 0) && op.Kind == DisplayOpFillRect && op.Alpha == 1 {
+			break
 		}
 	}
 	return "", false
+}
+
+func xformOffset(op *layout.DisplayOp) (float64, float64) {
+	if !op.XformSet {
+		return 0, 0
+	}
+	m := op.XformValue()
+	return m.E, m.F
+}
+
+// OpenLinkNewTab hands the link at a content point to Handlers.OpenLinkNewTab.
+// A point without an outbound link, or a page without the handler, does nothing.
+func (p *Page) OpenLinkNewTab(ctx context.Context, x, y float64) error {
+	target, found := linkTargetAt(p, x, y)
+	if !found || p.handlers.OpenLinkNewTab == nil {
+		return nil
+	}
+	link, err := parseOutboundLink(target)
+	if err != nil || link == nil {
+		return err
+	}
+	if err := p.handlers.OpenLinkNewTab(ctx, link); err != nil {
+		return err
+	}
+	return p.Redraw(ctx)
 }
 
 // errRelativeLink marks a target without an absolute scheme. Outbound links

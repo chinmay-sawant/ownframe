@@ -6,6 +6,7 @@ import (
 
 	"github.com/chinmay-sawant/blinkless/layout"
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"github.com/chinmay-sawant/ownframe/internal/page/form"
 	"github.com/chinmay-sawant/ownframe/internal/page/gesture"
 )
 
@@ -155,6 +156,24 @@ func (p *Page) DeleteWord(ctx context.Context) error {
 	})
 }
 
+// Delete edits a focused text field by removing the selection or the rune
+// after the caret. It draws when the field changed.
+func (p *Page) Delete(ctx context.Context) error {
+	return editField(ctx, p, nil, func(c Control, caret, anchor int) (Control, int, int, bool) {
+		return gesture.Edit(c, "", gesture.OpDelete, caret, anchor)
+	})
+}
+
+// DeleteWordForward edits a focused text field by removing the selection or
+// the word after the caret. It draws when the field changed.
+func (p *Page) DeleteWordForward(ctx context.Context) error {
+	return editField(ctx, p, nil, func(c Control, caret, anchor int) (Control, int, int, bool) {
+		return gesture.Edit(c, "", gesture.OpDeleteWordForward, caret, anchor)
+	})
+}
+
+var _ host.ForwardDeleter = (*Page)(nil)
+
 // Copy returns the text the page wants on the clipboard.
 // A focused text field returns its selected range, or its whole value when
 // the range is empty, and does not call the handler.
@@ -194,19 +213,30 @@ func (p *Page) Cut(ctx context.Context) (string, bool, error) {
 			return "", false, nil
 		}
 
-		id := formState(p).FocusID
+		fs := formState(p)
+		id := fs.FocusID
+		before := form.EditSnapshot{
+			Value:  c.Value,
+			Caret:  fs.Caret,
+			Anchor: fs.Anchor,
+			All:    fs.All,
+		}
 		if err := beforeEdit(ctx, p, id); err != nil {
 			return "", false, err
 		}
 
-		c, text, pos := gesture.Cut(c, formState(p).Anchor, formState(p).Caret)
-		formState(p).Caret, formState(p).Anchor = pos, pos
-		formState(p).All = false
-		formState(p).HasDesiredX = false
+		fs = formState(p)
+		next, text, pos := gesture.Cut(c, fs.Anchor, fs.Caret)
+		if next.Value != c.Value {
+			fs.PushUndo(id, before)
+		}
+		fs.Caret, fs.Anchor = pos, pos
+		fs.All = false
+		fs.HasDesiredX = false
 		resetCaretBlink(p)
-		formState(p).ByID[id] = c
+		fs.ByID[id] = next
 		markPending(p, id)
-		bindWrite(p, c)
+		bindWrite(p, next)
 		if err := change(ctx, p, id); err != nil {
 			return text, true, err
 		}
@@ -276,17 +306,35 @@ func (p *Page) SelectAll(ctx context.Context) error {
 	})
 }
 
-// Undo calls the undo handler and draws the page again.
-// It does nothing when no undo handler is registered.
+// Undo restores the previous edit of a focused editable field, or falls back
+// to the undo handler and draws the page again.
+// It does nothing when no field has undo history and no handler is registered.
 func (p *Page) Undo(ctx context.Context) error {
+	if err := useContext(ctx); err != nil {
+		return err
+	}
+
+	if handled, err := restoreFieldHistory(ctx, p, false); handled || err != nil {
+		return err
+	}
+
 	return after(ctx, p, p.handlers.Undo == nil, func() error {
 		return p.handlers.Undo(ctx)
 	})
 }
 
-// Redo calls the redo handler and draws the page again.
-// It does nothing when no redo handler is registered.
+// Redo reapplies an undone edit of a focused editable field, or falls back
+// to the redo handler and draws the page again.
+// It does nothing when no field has redo history and no handler is registered.
 func (p *Page) Redo(ctx context.Context) error {
+	if err := useContext(ctx); err != nil {
+		return err
+	}
+
+	if handled, err := restoreFieldHistory(ctx, p, true); handled || err != nil {
+		return err
+	}
+
 	return after(ctx, p, p.handlers.Redo == nil, func() error {
 		return p.handlers.Redo(ctx)
 	})
@@ -652,6 +700,7 @@ func boxIDAt(p *Page, x, y float64) string {
 // to the shared scan. The reject form below is the hit rule: a NaN
 // comparison is false, so NaN is not thrown out.
 func hoverIDAt(p *Page, x, y float64) string {
+	ensureStickyBoxes(p)
 	if len(p.hits) != 0 {
 		return boxIDAt(p, x, y)
 	}
@@ -722,8 +771,8 @@ func (p *Page) ContextMenu() []host.MenuItem {
 		Selection: hasSelection(p),
 		Editable:  editable,
 		SelectAll: editable || p.handlers.SelectAll != nil,
-		Undo:      p.handlers.Undo != nil,
-		Redo:      p.handlers.Redo != nil,
+		Undo:      canUndoField(p) || p.handlers.Undo != nil,
+		Redo:      canRedoField(p) || p.handlers.Redo != nil,
 	})
 }
 

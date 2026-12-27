@@ -104,6 +104,30 @@ func tryPrepareSubtreeReuse(
 	}, true
 }
 
+// retainForUpdates turns retained layout on for a page whose committed HTML
+// changed in a way subtree reuse can patch, or whose pointer moved to another
+// box on a sheet that styles :hover. It runs before the render state is
+// built, so this redraw lays out retained and the next one can patch. A page
+// that never changes that way keeps paying nothing.
+func retainForUpdates(p *Page, source string) {
+	if p.retainState || !p.hasLast || p.draw.Display == nil || p.draw.FallbackDisplay != nil {
+		return
+	}
+	if p.committedSource == "" || subtreeCSSRisky(p) {
+		return
+	}
+	if p.statePseudos.Hover && p.HoverID() != p.last.Hover {
+		p.retainState = true
+		return
+	}
+	if p.committedSource == source {
+		return
+	}
+	if recorded, ok := diffIDSubtrees(p.committedSource, source); ok && len(recorded) > 0 {
+		p.retainState = true
+	}
+}
+
 func canAttemptSubtreeReuse(p *Page, source string, state render.State) bool {
 	if p == nil || p.cache == nil || p.draw.Display == nil || p.draw.FallbackDisplay != nil {
 		return false
@@ -123,7 +147,7 @@ func canAttemptSubtreeReuse(p *Page, source string, state render.State) bool {
 	if p.cullWindow && (p.cullTop != p.lastCullTop || p.cullBottom != p.lastCullBottom) {
 		return false
 	}
-	if currentCaretPaint(p) != p.lastCaret {
+	if _, ok := spliceBase(p); !ok {
 		return false
 	}
 	prevState := render.State{Hover: p.last.Hover, Active: p.last.Active, Focus: p.last.Focus}
@@ -299,7 +323,6 @@ func commitSubtreeRedrawDisplay(
 		releaseDisplay(p, prev)
 	}
 	remember(p, state)
-	invalidateAccessibilityDocument(p)
 	commitAccessibility(p, executed)
 	applyPending(p)
 	runAfterRedraw(p)
@@ -640,15 +663,15 @@ func diffIDSubtrees(prev, next string) ([]recordedSubtreePatch, bool) {
 	}
 
 	// Ensure no patched ID is duplicated in either source.
-	seen := make(map[string]bool, len(patches))
+	ids := make(map[string]int, len(patches))
 	for _, rec := range patches {
-		if seen[rec.id] {
-			continue
-		}
-		seen[rec.id] = true
-		if hasDuplicateAttrID(prev, rec.id) || hasDuplicateAttrID(next, rec.id) {
+		if rec.id == "" {
 			return nil, false
 		}
+		ids[rec.id] = 0
+	}
+	if hasDuplicateAttrID(prev, ids) || hasDuplicateAttrID(next, ids) {
+		return nil, false
 	}
 
 	return patches, true
@@ -1012,52 +1035,53 @@ func containsDisallowedFragmentTag(frag string) bool {
 	}
 }
 
-func hasDuplicateAttrID(src, id string) bool {
-	if id == "" {
-		return true
+// hasDuplicateAttrID reports whether any key of ids is written as an id
+// attribute more than once in src, in one pass whatever the number of ids. It
+// also reports true for a non-lowercase "ID=" spelling, to fall back
+// conservatively. The counts in ids are overwritten.
+func hasDuplicateAttrID(src string, ids map[string]int) bool {
+	for id := range ids {
+		ids[id] = 0
 	}
-	// Fall back conservatively if non-lowercase ID attribute spellings exist.
-	if strings.Contains(src, "ID=") || strings.Contains(src, "Id=") || strings.Contains(src, "iD=") {
-		return true
-	}
-	count := 0
-	for _, pat := range [2]string{`id="` + id + `"`, `id='` + id + `'`} {
-		pos := 0
-		for {
-			rel := strings.Index(src[pos:], pat)
-			if rel < 0 {
-				break
-			}
-			idx := pos + rel
-			if idx == 0 || isHTMLSpace(src[idx-1]) {
-				count++
-				if count > 1 {
-					return true
-				}
-			}
-			pos = idx + len(pat)
+	seen := func(id string) bool {
+		count, wanted := ids[id]
+		if wanted {
+			ids[id] = count + 1
 		}
+		return wanted && count > 0
 	}
-	// Also guard against unquoted id=foo matching.
-	unquoted := "id=" + id
-	pos := 0
-	for {
-		rel := strings.Index(src[pos:], unquoted)
+	const n = len("id")
+	for pos := 0; ; {
+		rel := strings.IndexByte(src[pos:], '=')
 		if rel < 0 {
-			break
+			return false
 		}
-		idx := pos + rel
-		after := idx + len(unquoted)
-		if (idx == 0 || isHTMLSpace(src[idx-1])) &&
-			(after == len(src) || isHTMLSpace(src[after]) || src[after] == '>' || src[after] == '/') {
-			count++
-			if count > 1 {
+		eq := pos + rel
+		pos = eq + 1
+		if eq < n || !matchFoldAt(src, eq-n, "id") {
+			continue
+		}
+		if src[eq-n:eq] != "id" {
+			return true
+		}
+		if (eq > n && !isHTMLSpace(src[eq-n-1])) || pos == len(src) {
+			continue
+		}
+		value := src[pos:]
+		if quote := value[0]; quote == '"' || quote == '\'' {
+			if end := strings.IndexByte(value[1:], quote); end >= 0 && seen(value[1:end+1]) {
 				return true
 			}
+			continue
 		}
-		pos = after
+		if end := strings.IndexAny(value, " \t\n\r\f>"); end >= 0 {
+			value = value[:end]
+		}
+		bare, _, slashed := strings.Cut(value, "/")
+		if seen(value) || (slashed && seen(bare)) {
+			return true
+		}
 	}
-	return false
 }
 
 func unescapeAttr(raw string) string {

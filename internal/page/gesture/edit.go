@@ -14,8 +14,12 @@ const (
 	OpInsert Op = iota
 	// OpBackspace removes the selection or the rune before the caret.
 	OpBackspace
+	// OpDelete removes the selection or the rune after the caret.
+	OpDelete
 	// OpDeleteWord removes the selection or the word before the caret.
 	OpDeleteWord
+	// OpDeleteWordForward removes the selection or the word after the caret.
+	OpDeleteWordForward
 	// OpPaste inserts text after the paste cap.
 	OpPaste
 )
@@ -32,8 +36,12 @@ func Edit(field form.Control, text string, op Op, caret, anchor int) (form.Contr
 	switch op {
 	case OpBackspace:
 		return form.BackspaceSlot(field, caret, anchor)
+	case OpDelete:
+		return form.DeleteValue(field, caret, anchor)
 	case OpDeleteWord:
 		return form.DeleteWordValue(field, caret, anchor)
+	case OpDeleteWordForward:
+		return form.DeleteWordForwardValue(field, caret, anchor)
 	case OpPaste:
 		text = ClampPaste(text)
 		if field.Tag != "textarea" {

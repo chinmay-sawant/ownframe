@@ -1,6 +1,7 @@
 package window
 
 import (
+	"context"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -56,7 +57,7 @@ func (s *shell) pointer() error {
 		return s.devTouch(frameW, frameH)
 	}
 
-	if !s.gesture.active && !s.textSel.dragging {
+	if !s.gesture.active && !s.textSel.dragging && !s.scrollActive() {
 		if err := s.hoverCursor(x, y, px, py); err != nil {
 			return err
 		}
@@ -66,6 +67,11 @@ func (s *shell) pointer() error {
 	if err != nil {
 		return err
 	}
+	if !handled && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonMiddle) {
+		if err := s.middleClick(px, py); err != nil {
+			return err
+		}
+	}
 	clicked, err := s.pointerMouse(x, y, px, py,
 		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft),
 		inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), handled)
@@ -73,6 +79,29 @@ func (s *shell) pointer() error {
 		return err
 	}
 	return s.touch(clicked, frameW, frameH)
+}
+
+// scrollActive reports whether wheel, smooth, or touch-momentum scrolling is
+// currently moving the viewport. Skipping hover updates during active scroll
+// avoids churning sticky hit boxes and hover redraws on every scroll tick.
+func (s *shell) scrollActive() bool {
+	if s.scrollMotion.dragging || s.scrollMotion.vx != 0 || s.scrollMotion.vy != 0 || s.smoothScroll.active {
+		return true
+	}
+	wx, wy := ebiten.Wheel()
+	return wx != 0 || wy != 0
+}
+
+// middleClick asks a screen that opens links in new tabs to open the one here.
+func (s *shell) middleClick(px, py float64) error {
+	opener, ok := s.app.(interface {
+		OpenLinkNewTab(ctx context.Context, x, y float64) error
+	})
+	if !ok || px < 0 || py < 0 {
+		return nil
+	}
+
+	return opener.OpenLinkNewTab(s.ctx, px, py)
 }
 
 // contentPointAt maps the last cursor position into the painted page.

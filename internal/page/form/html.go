@@ -130,7 +130,7 @@ func fieldSpanState(raw string, ctrl Control, st Caret, focused bool) string {
 	switch {
 	case ph != "":
 		extras = append(extras, placeholderAttr)
-		inner = html.EscapeString(ph)
+		inner = placeholderSpan(ph)
 	case st.Preedit != "":
 		inner = markedPreedit(text, ShownText(kind, st.Preedit), st.Start,
 			st.End, st.PreeditStart, st.PreeditEnd)
@@ -146,7 +146,41 @@ func fieldSpanState(raw string, ctrl Control, st Caret, focused bool) string {
 		inner = markedText(text, focused, start, end)
 	}
 
-	return OpenTagDrop("span", raw, extras, spanDrop) + inner + "</span>"
+	return openFieldTag(raw, extras, ctrl.ID == "" && ph != "") + inner + "</span>"
+}
+
+// placeholderSpan wraps placeholder text in a muted gray span so author
+// text colors on the control do not paint placeholders like live values.
+func placeholderSpan(text string) string {
+	return `<span data-ownframe-placeholder-text="1" style="color:#757575">` + html.EscapeString(text) + `</span>`
+}
+
+// openFieldTag writes the rewritten field span open tag. When clip is true
+// (used for id-less placeholder controls that are not tracked by PaintFields),
+// overflow:hidden is merged into the inline style so text stays inside the box.
+func openFieldTag(raw string, extras []string, clip bool) string {
+	if !clip {
+		return OpenTagDrop("span", raw, extras, spanDrop)
+	}
+	existing := AttrValue(raw, "style")
+	if strings.Contains(strings.ToLower(existing), "overflow") {
+		return OpenTagDrop("span", raw, extras, spanDrop)
+	}
+	styleVal := "overflow:hidden"
+	if trimmed := strings.TrimSpace(existing); trimmed != "" {
+		if strings.HasSuffix(trimmed, ";") {
+			styleVal = trimmed + "overflow:hidden"
+		} else {
+			styleVal = trimmed + ";overflow:hidden"
+		}
+	}
+	withStyle := make([]string, len(extras), len(extras)+1)
+	copy(withStyle, extras)
+	withStyle = append(withStyle, `style="`+html.EscapeString(styleVal)+`"`)
+
+	return OpenTagDrop("span", raw, withStyle, func(name string) bool {
+		return spanDrop(name) || name == "style"
+	})
 }
 
 // OpenTagDrop writes an open tag, copying attributes from raw except names drop rejects.
@@ -357,6 +391,9 @@ func spanCovers(spans []Span, index int) bool {
 
 func pickControl(sp Span, live map[string]Control) Control {
 	ctrl := sp.Control
+	if ctrl.ID == "" {
+		return ctrl
+	}
 	got, ok := live[ctrl.ID]
 	if !ok {
 		return ctrl
@@ -493,7 +530,7 @@ func headScan(source string) int {
 }
 
 func replaceControlState(raw string, ctrl Control, st Caret) string {
-	focused := st.Focus != "" && ctrl.ID == st.Focus
+	focused := st.Focus != "" && ctrl.ID != "" && ctrl.ID == st.Focus
 	kind := strings.ToLower(strings.TrimSpace(ctrl.Type))
 	tag := strings.ToLower(strings.TrimSpace(ctrl.Tag))
 	switch {
@@ -625,6 +662,7 @@ type probeResult struct {
 	hasControls bool
 	hasButtons  bool
 	spans       []Span
+	anonSpans   []Span
 	head        int
 	headValid   bool
 }
@@ -668,6 +706,22 @@ func Telemetry() ScanTelemetry {
 // Plain buttons stay in the source, so the page skips the rewrite for them.
 func HasFieldSpans(spans []Span) bool { return hasFieldSpans(spans) }
 
+// CombineSpans returns spans and anon merged into one slice without
+// allocating when either side is empty.
+func CombineSpans(spans, anon []Span) []Span {
+	if len(anon) == 0 {
+		return spans
+	}
+	if len(spans) == 0 {
+		return anon
+	}
+	out := make([]Span, 0, len(spans)+len(anon))
+	out = append(out, spans...)
+	out = append(out, anon...)
+
+	return out
+}
+
 // ScanSingle reads input, textarea, select, and button controls from source
 // in one walk, mirroring Scan exactly, and also reports whether source holds
 // a submit, button, or reset input that the button rewrite would replace.
@@ -676,7 +730,14 @@ func HasFieldSpans(spans []Span) bool { return hasFieldSpans(spans) }
 // false lets the caller skip that rewrite knowing it is the identity.
 // The walk is the probe; Scan wraps this function.
 func ScanSingle(source string) (spans []Span, buttons bool) {
+	spans, _, buttons = scanSource(source)
+
+	return spans, buttons
+}
+
+func scanSource(source string) (spans []Span, anonSpans []Span, buttons bool) {
 	var out []Span
+	var anon []Span
 	i := 0
 	for i < len(source) {
 		next := strings.IndexByte(source[i:], '<')
@@ -706,20 +767,32 @@ func ScanSingle(source string) (spans []Span, buttons bool) {
 		case "script", "style":
 			_, i = CloseSpan(source, end, low)
 		case "input":
-			switch strings.ToLower(AttrValue(raw, "type")) {
+			a := readAttrs(raw)
+			switch a.kind {
 			case "submit", "button", "reset":
 				buttons = true
 			}
-			if sp, add := makeInput(i, end, readAttrs(raw)); add {
+			if sp, add := makeInput(i, end, a); add {
 				out = append(out, sp)
+			} else if sp, add := makeAnonPlaceholderInput(i, end, a); add {
+				anon = append(anon, sp)
 			}
 			i = end
 		case "textarea":
-			sp, at := makeArea(source, i, end, readAttrs(raw))
-			if sp.Control.ID != "" {
-				out = append(out, sp)
+			a := readAttrs(raw)
+			if a.id != "" {
+				sp, at := makeArea(source, i, end, a)
+				if sp.Control.ID != "" {
+					out = append(out, sp)
+				}
+				i = at
+			} else {
+				sp, at, add := makeAnonPlaceholderArea(source, i, end, a)
+				if add {
+					anon = append(anon, sp)
+				}
+				i = at
 			}
-			i = at
 		case "select":
 			sp, at := makeSelect(source, i, end, readAttrs(raw))
 			if sp.Control.ID != "" {
@@ -746,7 +819,7 @@ func ScanSingle(source string) (spans []Span, buttons bool) {
 		}
 	}
 
-	return out, buttons
+	return out, anon, buttons
 }
 
 // ScanCached returns the control probe, the control spans, and the
@@ -755,19 +828,27 @@ func ScanSingle(source string) (spans []Span, buttons bool) {
 // without touching the source. Entries key on the hash and validate with an
 // exact source compare, so a hash collision only costs a rescan.
 func ScanCached(source string, hash uint64) (bool, []Span, bool) {
+	has, spans, _, buttons := ScanAllCached(source, hash)
+
+	return has, spans, buttons
+}
+
+// ScanAllCached is ScanCached plus id-less placeholder spans, memoized in the
+// same probe cache entry.
+func ScanAllCached(source string, hash uint64) (bool, []Span, []Span, bool) {
 	scanMemo.Lock()
 	for i := range scanMemo.entries {
 		if e := &scanMemo.entries[i]; e.hash == hash && e.source == source {
-			has, spans, buttons := e.hasControls, e.spans, e.hasButtons
+			has, spans, anon, buttons := e.hasControls, e.spans, e.anonSpans, e.hasButtons
 			scanMemo.Unlock()
 
-			return has, spans, buttons
+			return has, spans, anon, buttons
 		}
 	}
 	scanMemo.Unlock()
 
-	spans, buttons := ScanSingle(source)
-	has := len(spans) > 0 || buttons
+	spans, anon, buttons := scanSource(source)
+	has := len(spans) > 0 || len(anon) > 0 || buttons
 	scanMemo.probes.Add(1)
 	scanMemo.scans.Add(1)
 
@@ -778,10 +859,11 @@ func ScanCached(source string, hash uint64) (bool, []Span, bool) {
 		hasControls: has,
 		hasButtons:  buttons,
 		spans:       spans,
+		anonSpans:   anon,
 		head:        -1,
 	}
 	scanMemo.next = (scanMemo.next + 1) % probeCacheSize
 	scanMemo.Unlock()
 
-	return has, spans, buttons
+	return has, spans, anon, buttons
 }
