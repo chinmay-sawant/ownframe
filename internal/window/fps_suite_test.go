@@ -94,17 +94,27 @@ func TestFPSSuite(t *testing.T) {
 
 	g := &fpsGame{Game: game, shell: sh, page: p, target: target, scenarios: scenarios, samples: make([]fpsSample, len(scenarios))}
 	if os.Getenv("OWNFRAME_FPS_CHECK") == "1" {
-		box, ok := p.BoxByID("value")
-		if !ok {
-			t.Fatal("no label to check")
+		// With ONLY=hover the two hovered boxes may change, otherwise the label.
+		ids := []string{"value"}
+		if os.Getenv("OWNFRAME_FPS_ONLY") == "hover" {
+			ids = app.hover[:]
 		}
-		g.check = &fpsFlashCheck{label: image.Rect(int(box.X)-4, int(box.Y)-4, int(box.X+box.W)+4, int(box.Y+box.H)+4)}
+		g.check = &fpsFlashCheck{}
+		for _, id := range ids {
+			box, ok := p.BoxByID(id)
+			if !ok {
+				t.Fatalf("no box %q to check", id)
+			}
+			g.check.allowed = append(g.check.allowed,
+				image.Rect(int(box.X)-4, int(box.Y)-4, int(box.X+box.W)+4, int(box.Y+box.H)+4))
+		}
 	}
 	if err := ebiten.RunGame(g); err != nil {
 		t.Fatal(err)
 	}
 	if c := g.check; c != nil {
-		t.Logf("flash check: %d frames, %d changed the label, %d changed pixels outside it (worst %d)", c.frames, c.inside, c.outside, c.worst)
+		t.Logf("flash check: %d frames, %d changed the expected boxes, %d changed pixels outside them (worst %d, in %v, by up to %d of 255)",
+			c.frames, c.inside, c.outside, c.worst, c.where, c.delta)
 		if c.inside == 0 || c.outside > 0 {
 			t.Errorf("%s: an update must repaint its label and nothing else", name)
 		}
@@ -249,12 +259,16 @@ func (g *fpsGame) Draw(screen *ebiten.Image) {
 }
 
 // fpsFlashCheck compares each finished frame with the one before. Use it with
-// OWNFRAME_FPS_ONLY=update, where only the label may differ. Reading pixels
-// stalls the GPU, so timings from a checked run mean nothing.
+// OWNFRAME_FPS_ONLY=update, where only the label may differ, or with hover, where
+// only the two hovered boxes may. Reading pixels stalls the GPU, so timings from a checked run mean nothing.
 type fpsFlashCheck struct {
-	label                          image.Rectangle
+	allowed                        []image.Rectangle
 	prev, next                     []byte
 	frames, inside, outside, worst int
+	// where bounds the unexpected changes, and delta is the largest of them in
+	// one color channel.
+	where image.Rectangle
+	delta int
 }
 
 func (c *fpsFlashCheck) frame(screen *ebiten.Image) {
@@ -269,10 +283,15 @@ func (c *fpsFlashCheck) frame(screen *ebiten.Image) {
 			if c.next[i] == c.prev[i] && c.next[i+1] == c.prev[i+1] && c.next[i+2] == c.prev[i+2] {
 				continue
 			}
-			if image.Pt(i/4%w, i/4/w).In(c.label) {
+			at := image.Pt(i/4%w, i/4/w)
+			if slices.ContainsFunc(c.allowed, at.In) {
 				in++
 			} else {
 				out++
+				c.where = c.where.Union(image.Rectangle{Min: at, Max: at.Add(image.Pt(1, 1))})
+				for k := range 3 {
+					c.delta = max(c.delta, int(c.next[i+k])-int(c.prev[i+k]), int(c.prev[i+k])-int(c.next[i+k]))
+				}
 			}
 		}
 		if in > 0 {
