@@ -120,10 +120,10 @@ func (g *paceGame) frame(screen *ebiten.Image, now time.Time) {
 }
 
 // frameDeadline is the next frame the page or the window itself needs. The
-// window's own deadlines are a hover update waiting for a scroll to settle,
-// live metrics, and the cache trim.
+// window's own deadlines are a hover update waiting for a scroll to settle, an
+// input method waiting for the caret to rest, live metrics, and the cache trim.
 func (g *paceGame) frameDeadline() time.Time {
-	want := earliest(g.want, g.shell.scrollHover.wake)
+	want := earliest(g.want, earliest(g.shell.scrollHover.wake, g.shell.imeMove.wake))
 	cache := &g.shell.dev.panelCache
 	if g.shell.dev.on && cache.valid && !cache.next.IsZero() && (want.IsZero() || cache.next.Before(want)) {
 		want = cache.next

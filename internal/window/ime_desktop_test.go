@@ -6,6 +6,7 @@ import (
 	"context"
 	"image"
 	"testing"
+	"time"
 
 	"github.com/chinmay-sawant/blinkless/layout"
 )
@@ -159,5 +160,51 @@ func TestIMEResizeIgnoresCaretJitter(t *testing.T) {
 	}
 	if !imeNear(image.Rect(0, 0, 4, 4), image.Rect(4, 4, 8, 8)) {
 		t.Fatal("slack boundary changed")
+	}
+}
+
+// On Windows a restart blocks the frame, so a caret that moves every frame
+// must cost one restart once it rests, not one per frame.
+func TestIMEResizeWaitsForCaretToRest(t *testing.T) {
+	s, app := newIMEShell("f")
+	s.imeMove.settle = time.Hour
+	s.ime.last = "idle"
+	for range 20 {
+		app.anchor.X += 8
+		s.imeResize()
+		if s.ime.last != "idle" {
+			t.Fatal("a moving caret restarted the session")
+		}
+	}
+	g := &paceGame{shell: s}
+	if s.imeMove.wake.IsZero() || !g.frameDeadline().Equal(s.imeMove.wake) {
+		t.Fatal("the pacer does not know about the pending restart")
+	}
+
+	s.imeMove.at = time.Now().Add(-2 * time.Hour)
+	s.imeResize()
+	if s.ime.last != "" || !s.imeMove.wake.IsZero() {
+		t.Fatalf("resting caret: last = %q, wake = %v, want one restart", s.ime.last, s.imeMove.wake)
+	}
+}
+
+func TestIMEPendingMoveDropsWhenCaretReturnsOrComposes(t *testing.T) {
+	for name, end := range map[string]func(*shell, *imeCompositionScreen){
+		"returned":  func(_ *shell, app *imeCompositionScreen) { app.anchor.X -= 50 },
+		"composing": func(s *shell, _ *imeCompositionScreen) { s.imePreedit("か", 3, 3) },
+		"blurred":   func(s *shell, _ *imeCompositionScreen) { s.ime.field = "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, app := newIMEShell("f")
+			s.imeMove.settle = time.Hour
+			s.ime.last = "idle"
+			app.anchor.X += 50
+			s.imeResize()
+			end(s, app)
+			s.imeResize()
+			if s.ime.last != "idle" || !s.imeMove.wake.IsZero() {
+				t.Fatalf("last = %q, wake = %v, want no restart and nothing pending", s.ime.last, s.imeMove.wake)
+			}
+		})
 	}
 }

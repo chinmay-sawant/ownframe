@@ -29,6 +29,27 @@ func (s *shell) imeScreenRect(box layout.Box) image.Rectangle {
 		int(math.Ceil((box.X+box.W)*sx+ox)), int(math.Ceil((box.Y+box.H)*sy+oy)))
 }
 
+// imeMoveSettle is how long the caret must rest on Windows before its new
+// place reaches the input method.
+const imeMoveSettle = 80 * time.Millisecond
+
+// imeMove delays the session restart that reports a moved caret. Ebiten takes
+// caret bounds only when a session starts, and on Windows ending and starting
+// one detaches and attaches the input context on the main thread. Those two
+// calls block the frame for 2-3 ms, so a caret that moves on every frame, as in
+// a scroll or a held arrow key, would pay that every frame. Typed text does
+// not wait: each commit opens a new session at the current caret. A zero
+// settle restarts at once, for platforms that do not stall and that read the
+// text around the caret from the session.
+type imeMove struct {
+	settle time.Duration
+	to     image.Rectangle
+	at     time.Time
+	// wake is when the restart is due. The pacer reads it, so a parked window
+	// still moves the candidate window before the next key.
+	wake time.Time
+}
+
 const imeRotationWait = 250 * time.Millisecond
 
 type imeRotationState struct {

@@ -197,6 +197,7 @@ type shell struct {
 	frameOptIn bool
 	dev        devState
 	ime        imeState
+	imeMove    imeMove
 	a11y       a11yHost
 	a11yOrigin func() (int, int)
 	commits    uint64
