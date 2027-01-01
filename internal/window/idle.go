@@ -229,7 +229,11 @@ func (g *paceGame) refreshMonitorHz(now time.Time) {
 	if !g.autoMonitorHz {
 		return
 	}
-	if !g.lastMonitorCheck.IsZero() && now.Sub(g.lastMonitorCheck) < monitorCheckInterval {
+	every := monitorCheckInterval
+	if !g.lastMonitor.found {
+		every = monitorStartInterval
+	}
+	if !g.lastMonitorCheck.IsZero() && now.Sub(g.lastMonitorCheck) < every {
 		return
 	}
 	g.lastMonitorCheck = now
@@ -445,8 +449,10 @@ func (g *paceGame) Draw(screen *ebiten.Image) {
 	if g.skipFrame {
 		return
 	}
-	now := time.Now()
-	g.refreshMonitorHz(now)
+	g.refreshMonitorHz(time.Now())
+	// now is on the limiter's clock. Policy deadlines come from the page on
+	// the wall clock, so frame gets its own reading.
+	now := paceNow()
 	if g.maxFPS <= 0 {
 		g.notePresent(now)
 		g.shell.Draw(screen)
@@ -457,8 +463,9 @@ func (g *paceGame) Draw(screen *ebiten.Image) {
 		g.lastLoop = now
 		g.lastPresent = now
 		g.notePresent(now)
+		at := time.Now()
 		g.shell.Draw(screen)
-		g.frame(screen, now)
+		g.frame(screen, at)
 		return
 	}
 	// Pace the loop to the present cap with a monotonic sleep (no VSync,
@@ -472,13 +479,14 @@ func (g *paceGame) Draw(screen *ebiten.Image) {
 	// MaxFPS+20. TPS/ActualTPS carries the hotter rate, FPS the cap.
 	if wait := loopWait(g.maxFPS, g.lastLoop, now); wait > 0 {
 		paceSleepUntil(now.Add(wait))
-		now = time.Now()
+		now = paceNow()
 	}
 	g.lastLoop = nextLoopBase(g.maxFPS, g.lastLoop, now)
 	g.lastPresent = now
 	g.notePresent(now)
+	at := time.Now()
 	g.shell.Draw(screen)
-	g.frame(screen, now)
+	g.frame(screen, at)
 }
 
 // notePresent records one heavy present and refreshes the 1s sliding

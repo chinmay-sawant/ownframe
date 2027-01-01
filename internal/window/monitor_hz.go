@@ -18,6 +18,9 @@ const (
 	// monitorCheckInterval bounds how often the active loop polls window
 	// placement for a monitor move.
 	monitorCheckInterval = 250 * time.Millisecond
+	// monitorStartInterval replaces it until the window can be found, so a
+	// window that opens on the other monitor gets its rate within a few frames.
+	monitorStartInterval = 20 * time.Millisecond
 	// monitorReprobeInterval re-queries the active monitor's refresh rate
 	// even while the window stays put, catching in-place display mode or
 	// battery refresh-rate switches without per-frame syscalls.
@@ -31,6 +34,9 @@ type monitorSample struct {
 	posX, posY int
 	winW, winH int
 	monitor    *ebiten.MonitorType
+	// found reports that the probe can see the window. Finding it changes the
+	// sample, which asks for a new probe at once.
+	found bool
 }
 
 // monitorProbeFunc returns the refresh rate (Hz) of the monitor hosting the
@@ -67,5 +73,6 @@ func defaultMonitorSample() monitorSample {
 		winW:    w,
 		winH:    h,
 		monitor: ebiten.Monitor(),
+		found:   monitorWindowFound(),
 	}
 }

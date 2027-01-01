@@ -380,3 +380,9 @@ func nextLoopBase(maxFPS int, lastLoop, now time.Time) time.Time {
 	}
 	return target
 }
+
+// counterDuration converts ticks of a counter that runs at freq ticks per
+// second. Splitting off whole seconds keeps the product inside an int64.
+func counterDuration(ticks, freq int64) time.Duration {
+	return time.Duration(ticks/freq)*time.Second + time.Duration(ticks%freq*int64(time.Second)/freq)
+}

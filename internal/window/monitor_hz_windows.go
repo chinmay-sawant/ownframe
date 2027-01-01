@@ -59,6 +59,11 @@ var (
 	_ [unsafe.Offsetof(winDevModeW{}.displayFrequency) - 184]byte
 )
 
+// monitorWindowFound reports that the refresh-rate probe can see the window.
+// Ebiten keeps it hidden until the first present, and detectMonitorHz has to
+// guess the monitor until then.
+func monitorWindowFound() bool { return fitWindow() != 0 }
+
 // detectMonitorHz queries the refresh rate (Hz) of the Windows monitor
 // currently hosting this process's window. It prefers MonitorFromWindow on the
 // live GLFW HWND so mixed-DPI multi-monitor setups match exact physical

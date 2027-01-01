@@ -530,3 +530,35 @@ func TestLateFrameDoesNotCauseShortCatchup(t *testing.T) {
 		}
 	}
 }
+
+// The limiter trusts that a wait never ends before its deadline on its own
+// clock. nextLoopBase would re-anchor early and run above the cap otherwise.
+func TestPaceSleepUntilReachesDeadline(t *testing.T) {
+	prev := paceNow()
+	for _, wait := range []time.Duration{-time.Millisecond, 200 * time.Microsecond, 3 * time.Millisecond} {
+		deadline := paceNow().Add(wait)
+		paceSleepUntil(deadline)
+		now := paceNow()
+		if now.Before(deadline) || now.Before(prev) {
+			t.Fatalf("wait %v ended at %v, %v before its deadline", wait, now, deadline.Sub(now))
+		}
+		prev = now
+	}
+}
+
+func TestCounterDuration(t *testing.T) {
+	const freq = 10_000_000
+	for _, tc := range []struct {
+		ticks int64
+		want  time.Duration
+	}{
+		{1, 100 * time.Nanosecond},
+		{freq / 144, 6944400 * time.Nanosecond},
+		// A year of uptime overflows a plain ticks*1e9.
+		{365*24*3600*freq + 5, 365*24*time.Hour + 500*time.Nanosecond},
+	} {
+		if got := counterDuration(tc.ticks, freq); got != tc.want {
+			t.Errorf("counterDuration(%d) = %v, want %v", tc.ticks, got, tc.want)
+		}
+	}
+}
