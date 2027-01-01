@@ -227,3 +227,23 @@ func TestAccessibilityTreeRedactsAndDetaches(t *testing.T) {
 		t.Fatal("snapshot aliases page state")
 	}
 }
+
+func TestAccessibilityDataPatchRetainsParsedDocument(t *testing.T) {
+	p, err := New(Config{HTML: `<div><p id="a">{{.}}</p><p id="b">unchanged</p></div>`, Width: 640, Height: 480, RetainState: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, text := range []string{"first", "other", "third"} {
+		p.SetData(text)
+		if err := p.RedrawIfChanged(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if i > 0 && !a11yState(p).Attached() {
+			t.Error("plain text patch discarded semantic document")
+		}
+		tree, err := p.AccessibilityTree()
+		if err != nil || len(tree.Nodes) < 2 || tree.Nodes[1].Name != text {
+			t.Fatalf("unexpected snapshot %+v %v", tree, err)
+		}
+	}
+}

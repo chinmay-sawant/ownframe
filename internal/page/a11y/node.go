@@ -27,19 +27,29 @@ func (b *builder) makeNode(
 		node.Disabled = true
 	}
 
+	if !b.setBounds(&node, n) {
+		return node
+	}
+	return b.applyControl(node, n, ariaDisabled)
+}
+
+// setBounds reports whether a control can be routed by unique element ID.
+func (b *builder) setBounds(node *host.AccessibilityNode, n *markup.Node) bool {
+	node.Bounds = host.AccessibilityBounds{}
+	node.HasBounds = false
 	if node.ElementID == "" || len(b.names.IDs[node.ElementID]) != 1 {
 		if box, ok := b.nodeBox[n]; ok {
 			node.Bounds = host.AccessibilityBounds{X: box.X, Y: box.Y, W: box.W, H: box.H}
 			node.HasBounds = true
 		}
-		return node
+		return false
 	}
 	if b.counts[node.ElementID] == 1 {
 		box := b.boxes[node.ElementID]
 		node.Bounds = host.AccessibilityBounds{X: box.X, Y: box.Y, W: box.W, H: box.H}
 		node.HasBounds = true
 	}
-	return b.applyControl(node, n, ariaDisabled)
+	return true
 }
 
 func (b *builder) applyControl(node host.AccessibilityNode, n *markup.Node, ariaDisabled bool) host.AccessibilityNode {

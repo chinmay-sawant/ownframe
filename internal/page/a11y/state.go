@@ -13,6 +13,8 @@ type State struct {
 	root      *markup.Node
 	names     Names
 	nodeCount int
+	snapshot  *snapshot
+	patched   bool
 	document  uint64
 	retire    bool
 }
@@ -27,7 +29,9 @@ func (s *State) Commit(source string) {
 	}
 	if s.source != source {
 		s.root = nil
+		s.patched = false
 		s.names = Names{}
+		s.snapshot = nil
 	}
 	s.source = source
 }
@@ -71,6 +75,7 @@ func (s *State) Apply(id string, edits []Edit) {
 	if s == nil || s.root == nil {
 		return
 	}
+	s.patched = true
 	for _, e := range edits {
 		if e.ID == "" {
 			e.ID = id
@@ -79,6 +84,7 @@ func (s *State) Apply(id string, edits []Edit) {
 		if e.Remove {
 			detachMarkupNodes(s.root, names.IDs[e.ID])
 			s.names = Names{}
+			s.snapshot = nil
 			continue
 		}
 		needsReindex := indexedAttribute(e.Attribute) || indexedAttribute(e.RemoveAttribute)
@@ -94,10 +100,17 @@ func (s *State) Apply(id string, edits []Edit) {
 			if e.Text != nil {
 				// Replacing a single text leaf preserves all parent and ID links.
 				if len(n.Children) == 1 && n.Children[0].Type == markup.TypeText {
-					n.Children[0].Text = *e.Text
+					s.changeText(n.Children[0], *e.Text)
 				} else {
 					n.Children = []*markup.Node{{Type: markup.TypeText, Text: *e.Text}}
 					needsReindex = true
+				}
+			}
+			if s.snapshot != nil && (e.Attribute != "" || e.RemoveAttribute != "") {
+				if changesStructure(e.Attribute) || changesStructure(e.RemoveAttribute) {
+					s.snapshot = nil
+				} else if slot, ok := s.snapshot.slots[n]; ok {
+					s.snapshot.dirty[slot] = true
 				}
 			}
 			if e.Attribute != "" {
@@ -121,8 +134,17 @@ func (s *State) Apply(id string, edits []Edit) {
 		}
 		if needsReindex {
 			s.names = Names{}
+			s.snapshot = nil
 		}
 	}
+}
+
+func changesStructure(key string) bool {
+	switch strings.ToLower(key) {
+	case "id", "for", "role", "type", "hidden", "aria-hidden", "aria-labelledby", "aria-describedby", "aria-label", "href", "alt", "title":
+		return true
+	}
+	return false
 }
 
 func indexedAttribute(key string) bool {

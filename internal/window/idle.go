@@ -165,6 +165,7 @@ func (g *paceGame) applyFast() {
 	}
 
 	g.idle = false
+	g.lastLoop = time.Time{}
 	if g.shell != nil {
 		g.shell.renderer.Wake()
 	}
@@ -460,7 +461,7 @@ func (g *paceGame) Draw(screen *ebiten.Image) {
 	// TPS headroom, so the FE shows MaxFPS while the app ticks at
 	// MaxFPS+20. TPS/ActualTPS carries the hotter rate, FPS the cap.
 	if wait := loopWait(g.maxFPS, g.lastLoop, now); wait > 0 {
-		paceSleep(wait)
+		paceSleepUntil(now.Add(wait))
 		now = time.Now()
 	}
 	g.lastLoop = nextLoopBase(g.maxFPS, g.lastLoop, now)

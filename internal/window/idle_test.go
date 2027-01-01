@@ -518,3 +518,15 @@ func TestLoopWaitNeverExceedsOnePresentInterval(t *testing.T) {
 		t.Fatalf("30 FPS interval %v exceeds the 34 ms input budget", got)
 	}
 }
+
+func TestLateFrameDoesNotCauseShortCatchup(t *testing.T) {
+	for _, fps := range []int{60, 100, 120, 144, 240} {
+		start := time.Unix(1, 0)
+		interval := PresentInterval(fps)
+		late := start.Add(interval + interval*9/10)
+		anchor := nextLoopBase(fps, start, late)
+		if wait := loopWait(fps, anchor, late); wait < interval*7/8 || wait > interval {
+			t.Errorf("at %d FPS a late frame leaves only %v of %v", fps, wait, interval)
+		}
+	}
+}

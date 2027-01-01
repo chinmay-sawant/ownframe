@@ -6,7 +6,8 @@ import "time"
 
 func beginPaceTimer() func() { return func() {} }
 
-func paceSleep(wait time.Duration) {
+func paceSleepUntil(deadline time.Time) {
+	wait := time.Until(deadline)
 	if wait > 0 {
 		time.Sleep(wait)
 	}

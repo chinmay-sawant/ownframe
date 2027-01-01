@@ -324,13 +324,14 @@ func drawStaged(ctx context.Context, p *Page,
 		draw.Note(track, &p.stats.layoutTime, ds)
 		if err == nil && patched != nil {
 			p.cache.SetStyled(styled)
+			previous := p.committedSource
 			p.cache.SetSource(plan.source)
 			p.statePseudos = p.cache.StatePseudos()
 			noteCacheSource(p)
 			p.committedSource = plan.source
 			noteRelayed(p, state)
 			paintOverlays(p, patched)
-			commitSubtreeRedrawDisplay(p, patched, plan.relayouts, executed, drawStart, state)
+			commitSubtreeRedrawDisplay(p, patched, plan, previous, executed, drawStart, state)
 			return nil
 		}
 		if ctx.Err() != nil {

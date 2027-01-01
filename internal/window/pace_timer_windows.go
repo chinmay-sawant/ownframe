@@ -30,14 +30,15 @@ func beginPaceTimer() func() {
 	}
 }
 
-// paceSleep sleeps for most of wait and finishes the last sub-millisecond with
+// paceSleepUntil sleeps for most of wait and finishes the last sub-millisecond with
 // a brief monotonic check so 120-240 Hz frame pacing does not lose 1-2 ms per
 // frame to Windows scheduler wakeup jitter.
-func paceSleep(wait time.Duration) {
+func paceSleepUntil(deadline time.Time) {
+	wait := time.Until(deadline)
 	if wait <= 0 {
 		return
 	}
-	deadline := time.Now().Add(wait)
+
 	const spinTail = 1200 * time.Microsecond
 	if sleep := wait - spinTail; sleep > 0 {
 		time.Sleep(sleep)

@@ -151,3 +151,21 @@ func accessibilityEdits(edits []ElementEdit) []a11y.Edit {
 	}
 	return out
 }
+
+func commitAccessibilityChanges(p *Page, previous, executed string, plan *subtreePatchPlan) {
+	s := a11yState(p)
+	if s.Attached() && plan.source == executed && previous == s.Source() {
+		edits := make([]a11y.Edit, 0, len(plan.patches))
+		for _, patch := range plan.patches {
+			if len(patch.Edits) != 1 || patch.Edits[0].Text == nil {
+				commitAccessibility(p, executed)
+				return
+			}
+			edits = append(edits, a11y.Edit{ID: patch.ID, Text: patch.Edits[0].Text})
+		}
+		if s.CommitText(previous, executed, edits) {
+			return
+		}
+	}
+	commitAccessibility(p, executed)
+}
