@@ -304,12 +304,12 @@ func hasEscapingSubtreeCSS(cssText string) bool {
 func commitSubtreeRedrawDisplay(
 	p *Page,
 	display *Display,
-	roots []string,
-	executed string,
+	plan *subtreePatchPlan,
+	previous, executed string,
 	drawStart time.Time,
 	state render.State,
 ) {
-	p.commitRoots = append([]string{}, roots...)
+	p.commitRoots = append([]string{}, plan.relayouts...)
 	paintOnly := p.draw.Display != nil && display != nil && sameBoxList(p.draw.Display.Boxes, display.Boxes)
 	if paintOnly {
 		carryDisplayDeclarations(p, p.draw.Display, display)
@@ -323,7 +323,7 @@ func commitSubtreeRedrawDisplay(
 		releaseDisplay(p, prev)
 	}
 	remember(p, state)
-	commitAccessibility(p, executed)
+	commitAccessibilityChanges(p, previous, executed, plan)
 	applyPending(p)
 	runAfterRedraw(p)
 }

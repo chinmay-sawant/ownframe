@@ -372,7 +372,10 @@ func nextLoopBase(maxFPS int, lastLoop, now time.Time) time.Time {
 		return now
 	}
 	target := lastLoop.Add(interval)
-	if now.Before(target) || now.Sub(target) >= interval {
+	// Keep small wake-up errors phase locked. A nearly missed second
+	// deadline would otherwise be followed by a frame only microseconds
+	// later. Limit recovery to one eighth of a frame.
+	if now.Before(target) || now.Sub(target) > interval/8 {
 		return now
 	}
 	return target

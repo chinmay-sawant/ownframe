@@ -9,10 +9,14 @@ import (
 // State is the accessibility document retained between redraws.
 // A zero document means the tree is not available yet.
 type State struct {
-	source   string
-	root     *markup.Node
-	document uint64
-	retire   bool
+	source    string
+	root      *markup.Node
+	names     Names
+	nodeCount int
+	snapshot  *snapshot
+	patched   bool
+	document  uint64
+	retire    bool
 }
 
 // Commit records source as the current document. The first commit, and
@@ -25,6 +29,9 @@ func (s *State) Commit(source string) {
 	}
 	if s.source != source {
 		s.root = nil
+		s.patched = false
+		s.names = Names{}
+		s.snapshot = nil
 	}
 	s.source = source
 }
@@ -68,19 +75,19 @@ func (s *State) Apply(id string, edits []Edit) {
 	if s == nil || s.root == nil {
 		return
 	}
-	names := NewNames()
-	names.Index(s.root, nil)
+	s.patched = true
 	for _, e := range edits {
 		if e.ID == "" {
 			e.ID = id
 		}
+		names := s.index()
 		if e.Remove {
 			detachMarkupNodes(s.root, names.IDs[e.ID])
-			names = NewNames()
-			names.Index(s.root, nil)
+			s.names = Names{}
+			s.snapshot = nil
 			continue
 		}
-		needsReindex := false
+		needsReindex := indexedAttribute(e.Attribute) || indexedAttribute(e.RemoveAttribute)
 		for _, n := range names.IDs[e.ID] {
 			if e.InnerHTML != nil {
 				n.Children = parseMarkupFragment(*e.InnerHTML)
@@ -91,8 +98,20 @@ func (s *State) Apply(id string, edits []Edit) {
 				needsReindex = true
 			}
 			if e.Text != nil {
-				n.Children = []*markup.Node{{Type: markup.TypeText, Text: *e.Text}}
-				needsReindex = true
+				// Replacing a single text leaf preserves all parent and ID links.
+				if len(n.Children) == 1 && n.Children[0].Type == markup.TypeText {
+					s.changeText(n.Children[0], *e.Text)
+				} else {
+					n.Children = []*markup.Node{{Type: markup.TypeText, Text: *e.Text}}
+					needsReindex = true
+				}
+			}
+			if s.snapshot != nil && (e.Attribute != "" || e.RemoveAttribute != "") {
+				if changesStructure(e.Attribute) || changesStructure(e.RemoveAttribute) {
+					s.snapshot = nil
+				} else if slot, ok := s.snapshot.slots[n]; ok {
+					s.snapshot.dirty[slot] = true
+				}
 			}
 			if e.Attribute != "" {
 				if n.Attrs == nil {
@@ -114,10 +133,31 @@ func (s *State) Apply(id string, edits []Edit) {
 			}
 		}
 		if needsReindex {
-			names = NewNames()
-			names.Index(s.root, nil)
+			s.names = Names{}
+			s.snapshot = nil
 		}
 	}
+}
+
+func changesStructure(key string) bool {
+	switch strings.ToLower(key) {
+	case "id", "for", "role", "type", "hidden", "aria-hidden", "aria-labelledby", "aria-describedby", "aria-label", "href", "alt", "title":
+		return true
+	}
+	return false
+}
+
+func indexedAttribute(key string) bool {
+	return strings.EqualFold(key, "id") || strings.EqualFold(key, "for")
+}
+
+// index belongs to the parsed root. Structural edits invalidate it lazily.
+func (s *State) index() Names {
+	if s.names.IDs == nil {
+		s.names = NewNames()
+		s.names.Index(s.root, nil)
+	}
+	return s.names
 }
 
 type classOp uint8

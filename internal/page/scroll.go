@@ -53,7 +53,12 @@ func (p *Page) SetWindowing(on bool) { p.scroll.SetOn(on) }
 func (p *Page) Windowing() bool { return p.scroll.On() }
 
 // ScrollOffset returns the last offset the window reported, in CSS pixels.
-func (p *Page) ScrollOffset() (int, int) { return p.scroll.Offset() }
+func (p *Page) ScrollOffset() (int, int) {
+	if p.executingTemplate {
+		p.templateReadsScroll = true
+	}
+	return p.scroll.Offset()
+}
 
 // SetScrollOffset records the window offset. The window calls it when the
 // offset changes; tests call it to drive the row window headlessly.
@@ -62,7 +67,11 @@ func (p *Page) SetScrollOffset(x, y int) {
 	if p.hasViewportSticky && p.stickyViewport == nil {
 		p.stickyBoxesDirty = true
 	}
-	markFormDirty(p)
+	// Ordinary panning only moves the viewport. Windowed data and render
+	// functions that read the offset still need a fresh body.
+	if p.scroll.On() || p.templateReadsScroll {
+		markFormDirty(p)
+	}
 }
 
 // SetScrollWindow installs a row-window callback. It returns true after

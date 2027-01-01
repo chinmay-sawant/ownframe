@@ -15,10 +15,22 @@ type cleanList struct {
 // paintOverlays keeps the clean operations when d has anything to paint over
 // them, then paints. The caller commits d next, which bumps the generation.
 func paintOverlays(p *Page, d *Display) {
+	prev := p.clean.ops
 	p.clean = cleanList{}
 	if p.retainState && hasOverlays(p, d) {
 		clone := *d
-		clone.Ops = slices.Clone(d.Ops)
+		// The previous splice has finished. Reuse only the page's private
+		// scratch slice, never the operations being handed to the renderer.
+		n := len(d.Ops)
+		if prev != nil && len(prev.Ops) > 0 && n > 0 && n <= cap(prev.Ops) && n >= cap(prev.Ops)/2 && &prev.Ops[0] != &d.Ops[0] {
+			if n < len(prev.Ops) {
+				clear(prev.Ops[n:])
+			}
+			clone.Ops = prev.Ops[:n]
+			copy(clone.Ops, d.Ops)
+		} else {
+			clone.Ops = slices.Clone(d.Ops)
+		}
 		clone.Order = slices.Clone(d.Order)
 		p.clean = cleanList{of: d, ops: &clone, seen: p.generation + 1}
 	}

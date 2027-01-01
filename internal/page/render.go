@@ -148,6 +148,9 @@ func execTemplate(p *Page, track bool) (string, error) {
 		p.lastSyncBody,
 		&p.stats.lastTemplate,
 		func(w *bytes.Buffer) error {
+			p.executingTemplate = true
+			p.templateReadsScroll = false
+			defer func() { p.executingTemplate = false }()
 			if p.renderFn != nil {
 				return p.renderFn(w, p.data)
 			}
@@ -321,13 +324,14 @@ func drawStaged(ctx context.Context, p *Page,
 		draw.Note(track, &p.stats.layoutTime, ds)
 		if err == nil && patched != nil {
 			p.cache.SetStyled(styled)
+			previous := p.committedSource
 			p.cache.SetSource(plan.source)
 			p.statePseudos = p.cache.StatePseudos()
 			noteCacheSource(p)
 			p.committedSource = plan.source
 			noteRelayed(p, state)
 			paintOverlays(p, patched)
-			commitSubtreeRedrawDisplay(p, patched, plan.relayouts, executed, drawStart, state)
+			commitSubtreeRedrawDisplay(p, patched, plan, previous, executed, drawStart, state)
 			return nil
 		}
 		if ctx.Err() != nil {
@@ -641,7 +645,9 @@ type renderTrack struct {
 	// execSkipped reports that execTemplate returned without executing:
 	// either the template is static or the form is clean and the cached
 	// body was reused. The SyncForm adapter consumes it.
-	execSkipped bool
+	execSkipped         bool
+	executingTemplate   bool
+	templateReadsScroll bool
 	// committedSource records the synced HTML that both p.cache and the
 	// committed PathList display represent, enabling ID-subtree reuse on Redraw.
 	committedSource  string

@@ -22,6 +22,7 @@ type a11yHost struct {
 
 	mu        sync.Mutex
 	queued    int
+	newest    uint64 // last generation submitted, including any job in flight
 	running   bool
 	closed    bool
 	shutdown  bool
@@ -128,7 +129,9 @@ func (s *shell) publishA11y() {
 		a.mu.Unlock()
 		return
 	}
-	if a.published && !a.retry && a.gen == gen {
+	// Update and Draw may sync the same generation before the worker
+	// finishes. A failed job can be retried once it leaves the queue.
+	if (a.queued > 0 && a.newest == gen) || (a.queued == 0 && a.published && !a.retry && a.gen == gen) {
 		a.mu.Unlock()
 		return
 	}
@@ -158,6 +161,7 @@ func (s *shell) publishA11y() {
 	select {
 	case a.jobs <- job:
 		a.queued++
+		a.newest = gen
 	default:
 		return
 	}

@@ -27,24 +27,32 @@ func Tree(s *State, view View) (host.AccessibilityTree, error) {
 		return host.AccessibilityTree{}, err
 	}
 	view.Document = s.document
-	return build(root, view), nil
+	if s.snapshot == nil {
+		cache := newSnapshot(s.nodeCount)
+		b := newBuilder(root, view, s.index(), s.nodeCount)
+		b.snapshot = cache
+		cache.tree = b.build(root, view)
+		s.nodeCount = len(cache.tree.Nodes)
+		s.snapshot = cache
+	} else {
+		s.snapshot.refresh(root, s.index(), view)
+	}
+	return s.snapshot.detach(view), nil
 }
 
 type builder struct {
+	snapshot *snapshot
 	controls map[string]Control
 	focusID  string
 	tree     host.AccessibilityTree
 	focused  host.AccessibilityNodeID
 	names    Names
-	boxes    map[string]layout.Box
+	boxes    map[string]*layout.Box
 	counts   map[string]int
 	nodeBox  map[*markup.Node]layout.Box
-	nodeAt   map[host.AccessibilityNodeID]int
 }
 
-func newBuilder(root *markup.Node, view View) *builder {
-	names := NewNames()
-	names.Index(root, nil)
+func newBuilder(root *markup.Node, view View, names Names, capacity int) *builder {
 	boxes, counts := UniqueBoxes(view.Boxes)
 	b := &builder{
 		controls: view.Controls,
@@ -53,19 +61,22 @@ func newBuilder(root *markup.Node, view View) *builder {
 		boxes:    boxes,
 		counts:   counts,
 		nodeBox:  nodeBoxesForRoles(root, view.Boxes),
-		nodeAt:   map[host.AccessibilityNodeID]int{"document": 0},
 	}
-	b.tree.Nodes = []host.AccessibilityNode{{
+	b.tree.Nodes = make([]host.AccessibilityNode, 1, max(1, capacity))
+	b.tree.Nodes[0] = host.AccessibilityNode{
 		ID:   "document",
 		Role: host.AccessibilityDocument,
 		Name: view.Title,
-	}}
+	}
 	return b
 }
 
-func build(root *markup.Node, view View) host.AccessibilityTree {
-	b := newBuilder(root, view)
-	b.walk(root, "document", "")
+func build(root *markup.Node, view View, names Names, capacity int) host.AccessibilityTree {
+	return newBuilder(root, view, names, capacity).build(root, view)
+}
+
+func (b *builder) build(root *markup.Node, view View) host.AccessibilityTree {
+	b.walk(root, 0, "")
 	b.tree.Document = view.Document
 	b.tree.Revision = view.Revision
 	b.tree.Root = "document"
@@ -73,7 +84,7 @@ func build(root *markup.Node, view View) host.AccessibilityTree {
 	return b.tree
 }
 
-func (b *builder) walk(n *markup.Node, parent host.AccessibilityNodeID, path string) {
+func (b *builder) walk(n *markup.Node, parent int, path string) {
 	if n == nil {
 		return
 	}
@@ -90,37 +101,39 @@ func (b *builder) walk(n *markup.Node, parent host.AccessibilityNodeID, path str
 		node := b.makeNode(
 			n,
 			id,
-			parent,
+			b.tree.Nodes[parent].ID,
 			role,
 		)
 		b.tree.Nodes = append(b.tree.Nodes, node)
-		b.nodeAt[id] = len(b.tree.Nodes) - 1
-		parentIndex := b.nodeAt[parent]
-		b.tree.Nodes[parentIndex].Children = append(b.tree.Nodes[parentIndex].Children, id)
+		b.tree.Nodes[parent].Children = append(b.tree.Nodes[parent].Children, id)
 		if node.Focused {
 			b.focused = id
 		}
-		parent = id
+		parent = len(b.tree.Nodes) - 1
+		if b.snapshot != nil {
+			b.snapshot.bind(n, parent, b)
+		}
 	}
 	for i, child := range n.Children {
 		b.walk(child, parent, ChildPath(path, i))
 	}
 }
 
-func (b *builder) appendText(n *markup.Node, parent host.AccessibilityNodeID, path string) {
+func (b *builder) appendText(n *markup.Node, parent int, path string) {
 	name := collapseSpaces(n.Text)
-	if name == "" || TextNamedByParent(b.tree.Nodes[b.nodeAt[parent]].Role) {
+	if name == "" || TextNamedByParent(b.tree.Nodes[parent].Role) {
 		return
+	}
+	if b.snapshot != nil {
+		b.snapshot.slots[n] = len(b.tree.Nodes)
 	}
 	id := host.AccessibilityNodeID("path:" + path)
 	node := host.AccessibilityNode{
 		ID:     id,
-		Parent: parent,
+		Parent: b.tree.Nodes[parent].ID,
 		Role:   host.AccessibilityText,
 		Name:   name,
 	}
-	b.nodeAt[id] = len(b.tree.Nodes)
 	b.tree.Nodes = append(b.tree.Nodes, node)
-	i := b.nodeAt[parent]
-	b.tree.Nodes[i].Children = append(b.tree.Nodes[i].Children, id)
+	b.tree.Nodes[parent].Children = append(b.tree.Nodes[parent].Children, id)
 }

@@ -508,3 +508,30 @@ func TestLinuxA11yBurstKeepsNewestSnapshot(t *testing.T) {
 		t.Fatalf("queued = %d, want 1", s.a11y.queued)
 	}
 }
+
+type countingAccessibleScreen struct {
+	accessibleFakeScreen
+	snapshots int
+}
+
+func (a *countingAccessibleScreen) AccessibilityTree() (host.AccessibilityTree, error) {
+	a.snapshots++
+	return a.tree, nil
+}
+
+func TestLinuxA11yCoalescesPendingGeneration(t *testing.T) {
+	app := &countingAccessibleScreen{}
+	s := newShell(context.Background(), app)
+	defer s.closeA11y()
+	s.a11y.running = true
+	s.publishA11y()
+	s.publishA11y()
+	if app.snapshots != 1 {
+		t.Fatalf("built %d snapshots for one pending generation", app.snapshots)
+	}
+	app.redraws++
+	s.publishA11y()
+	if app.snapshots != 2 {
+		t.Fatal("new generation not captured")
+	}
+}

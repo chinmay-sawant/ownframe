@@ -706,7 +706,7 @@ func hoverIDAt(p *Page, x, y float64) string {
 	}
 
 	for i := len(p.boxes) - 1; i >= 0; i-- {
-		b := p.boxes[i]
+		b := &p.boxes[i]
 		if b.ID == "" {
 			continue
 		}

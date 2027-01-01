@@ -3,6 +3,7 @@ package page
 import (
 	"context"
 	"github.com/chinmay-sawant/ownframe/internal/host"
+	"strings"
 	"testing"
 )
 
@@ -193,5 +194,47 @@ func TestPageWheelHandler(t *testing.T) {
 
 	if got.x != 12 || got.y != 34 || got.dx != 5 || got.dy != 6 {
 		t.Fatalf("args = %+v", got)
+	}
+}
+
+func TestPanReusesTemplateUnlessItReadsScroll(t *testing.T) {
+	for _, dependent := range []bool{false, true} {
+		p, err := New(Config{HTML: "<p>{{call .}}</p>", Width: 200, Height: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		calls := 0
+		p.SetData(func() int {
+			calls++
+			if dependent {
+				_, y := p.ScrollOffset()
+				return y
+			}
+			return 0
+		})
+		if err := p.Redraw(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		before := calls
+		p.SetScrollOffset(0, 42)
+		if err := p.RedrawIfChanged(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if dependent {
+			if calls != before+1 || !strings.Contains(p.lastSyncBody, "42") {
+				t.Fatalf("stale scroll template %q", p.lastSyncBody)
+			}
+		} else if calls != before {
+			t.Errorf("pan executed a clean template %d times", calls-before)
+		}
+		p.SetWindowing(true)
+		p.SetScrollOffset(0, 80)
+		before = calls
+		if err := p.RedrawIfChanged(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if calls == before {
+			t.Error("windowed page skipped template")
+		}
 	}
 }
