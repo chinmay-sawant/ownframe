@@ -101,10 +101,12 @@ func (d *Set) finish() {
 		return
 	}
 
-	for _, r := range *d.late {
-		if d.full {
-			break
-		}
+	waiting := *d.late
+	if d.full {
+		waiting = nil
+	}
+
+	for _, r := range joinRuns(waiting, maxLateMerges) {
 		// The closest pair becomes one box, which can reach any other.
 		if d.N == len(d.Rects) {
 			d.mergeClosest()
@@ -119,6 +121,27 @@ func (d *Set) finish() {
 		lateCache.Store(d.late)
 	}
 	d.late = nil
+}
+
+// maxLateMerges caps how many boxes finish merges one by one. Each costs a
+// look at every pair of kept boxes.
+const maxLateMerges = 4 * MaxRects
+
+// joinRuns shortens rects to at most limit boxes by joining neighbors of the
+// list, in place. Operations follow the document, so neighbors are near each
+// other on the page.
+func joinRuns(rects []image.Rectangle, limit int) []image.Rectangle {
+	if len(rects) <= limit {
+		return rects
+	}
+
+	run := (len(rects) + limit - 1) / limit
+	out := rects[:0]
+	for at := 0; at < len(rects); at += run {
+		out = append(out, BoundingBox(rects[at:min(at+run, len(rects))]))
+	}
+
+	return out
 }
 
 // coalesce merges every pair that meets within Gap.

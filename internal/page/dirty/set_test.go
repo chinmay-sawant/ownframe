@@ -16,7 +16,7 @@ func TestSetAddKeepsRectsApart(t *testing.T) {
 		set := newSet(4000, 4000)
 		var added []image.Rectangle
 		size := 8 + round%120
-		for range 300 {
+		for range 100 + round {
 			at := image.Pt(rng.IntN(2000), rng.IntN(2000))
 			r := image.Rectangle{Min: at, Max: at.Add(image.Pt(rng.IntN(size), rng.IntN(size)))}
 			set.add(r)

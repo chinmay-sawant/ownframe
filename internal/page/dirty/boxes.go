@@ -19,6 +19,12 @@ func BoxRect(b layout.Box) image.Rectangle {
 	return image.Rect(int(b.X), int(b.Y), int(b.X+b.W+boxRound), int(b.Y+b.H+boxRound))
 }
 
+// BoxRectOf is BoxRect for a box of a list. A box is a large value, so a walk
+// over a page does not copy each one.
+func BoxRectOf(b *layout.Box) image.Rectangle {
+	return image.Rect(int(b.X), int(b.Y), int(b.X+b.W+boxRound), int(b.Y+b.H+boxRound))
+}
+
 // GrowBox covers the boxes inside r, so a nested span repaints with its
 // parent. An empty r is returned unchanged.
 //
