@@ -1,6 +1,7 @@
 package page
 
 import (
+	"errors"
 	"math/rand/v2"
 	"reflect"
 	"strings"
@@ -265,7 +266,7 @@ func randomSource(rng *rand.Rand, tokens []string, n int) string {
 func TestPlainTextChangeKeepsVerdicts(t *testing.T) {
 	t.Parallel()
 
-	rng := rand.New(rand.NewPCG(1, 2))
+	rng := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // reason: a fixed seed repeats the same edits.
 	tokens := labelTokens()
 	accepted := 0
 	for range 400_000 {
@@ -275,11 +276,11 @@ func TestPlainTextChangeKeepsVerdicts(t *testing.T) {
 		if !plainTextChange(prev, next) {
 			continue
 		}
-		if got, want := checkDOMLimits(next), checkDOMLimits(prev); got != want {
+		if got, want := checkDOMLimits(next), checkDOMLimits(prev); !errors.Is(got, want) {
 			t.Fatalf("DOM limits %v, was %v\n%q\n%q", got, want, prev, next)
 		}
 		for _, depth := range []int{1, 2} {
-			if got, want := source.CheckDOM(next, depth, 2), source.CheckDOM(prev, depth, 2); got != want {
+			if got, want := source.CheckDOM(next, depth, 2), source.CheckDOM(prev, depth, 2); !errors.Is(got, want) {
 				t.Fatalf("depth %d: %v, was %v\n%q\n%q", depth, got, want, prev, next)
 			}
 		}
@@ -305,7 +306,7 @@ func TestPlainTextChangeKeepsVerdicts(t *testing.T) {
 func TestLabelDiffMatchesFullDiff(t *testing.T) {
 	t.Parallel()
 
-	rng := rand.New(rand.NewPCG(3, 4))
+	rng := rand.New(rand.NewPCG(3, 4)) //nolint:gosec // reason: a fixed seed repeats the same edits.
 	tokens := []string{"a", "1", " ", "&amp;", "=", ">", "id=\"k\"", "<b>x</b>", `<i id="n">y</i>`, "<svg></svg>", "-"}
 	remembered := 0
 	for range 3000 {

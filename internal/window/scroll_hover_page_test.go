@@ -63,7 +63,7 @@ func TestScrollUnderStillPointerDefersHover(t *testing.T) {
 	}
 	// A slow host may pause longer than the settle time between two steps.
 	spent := time.Since(start)
-	if got := p.Generation() - before; got > 1+uint64(spent/(50*time.Millisecond)) {
+	if got := p.Generation() - before; float64(got) > 1+spent.Seconds()/0.05 {
 		t.Errorf("%d scrolled frames in %v redrew the page %d times", steps, spent, got)
 	}
 

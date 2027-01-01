@@ -141,7 +141,7 @@ func TestFPSSuite(t *testing.T) {
 	}
 	t.Log("\n" + fpsHeader + "\n" + strings.Join(rows, "\n"))
 	if path := os.Getenv("OWNFRAME_FPS_OUT"); path != "" {
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600) //nolint:gosec // reason: the person who runs the suite names the file.
 		if err != nil {
 			t.Fatal(err)
 		}

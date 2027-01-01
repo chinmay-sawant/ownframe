@@ -121,8 +121,7 @@ func TestFPSShapesReuseLayout(t *testing.T) {
 			step := func(scenario string, i int) {
 				switch scenario {
 				case "stream":
-					rows := slices.Clone(model.Rows[1:])
-					model.Rows = append(rows, model.Rows[0])
+					model.Rows = slices.Concat(model.Rows[1:], model.Rows[:1])
 				case "innerScroll":
 					model.View = model.Rows[i+1 : i+1+app.view]
 				case "restyle":
