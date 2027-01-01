@@ -621,7 +621,7 @@ func extendContentSameIDs(p *Page, old, boxes []Box, w, h int) (image.Rectangle,
 		if o.X == b.X && o.Y == b.Y && o.W == b.W && o.H == b.H {
 			continue
 		}
-		or, r := boxRect(*o), boxRect(*b)
+		or, r := dirty.BoxRectOf(o), dirty.BoxRectOf(b)
 		if r == or {
 			continue
 		}
@@ -645,13 +645,13 @@ func extendContent(p *Page, oldIndex map[string]*Box, boxes []Box, w, h int) (im
 	content := p.content
 	for i := range boxes {
 		b := &boxes[i]
-		r := boxRect(*b)
+		r := dirty.BoxRectOf(b)
 		ob, found := oldIndex[b.ID]
 		if !found {
 			content = content.Union(r)
 			continue
 		}
-		if or := boxRect(*ob); r != or {
+		if or := dirty.BoxRectOf(ob); r != or {
 			if !or.In(r) {
 				return content, false
 			}
@@ -687,7 +687,7 @@ func finishContent(p *Page, old []Box, content image.Rectangle, ok, sameIDs bool
 func unionBoxes(boxes []Box) image.Rectangle {
 	r := image.Rectangle{}
 	for i := range boxes {
-		r = r.Union(boxRect(boxes[i]))
+		r = r.Union(dirty.BoxRectOf(&boxes[i]))
 	}
 	return r
 }
