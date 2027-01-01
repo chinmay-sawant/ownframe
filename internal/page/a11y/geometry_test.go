@@ -68,7 +68,9 @@ func TestAnonymousControlsPreserveDeclaredState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tree := build(root, View{})
+	names := NewNames()
+	names.Index(root, nil)
+	tree := build(root, View{}, names, 0)
 	found := map[host.AccessibilityRole]int{}
 	passwords, drafts := 0, 0
 	for _, node := range tree.Nodes {
@@ -95,4 +97,34 @@ func TestAnonymousControlsPreserveDeclaredState(t *testing.T) {
 	if found[host.AccessibilityCheckbox] != 1 || found[host.AccessibilityRadio] != 1 || passwords != 1 || drafts != 1 {
 		t.Fatal("control nodes missing")
 	}
+}
+
+func TestPatchNamesAndSnapshotIsolation(t *testing.T) {
+	var s State
+	s.Commit(`<button id="b" aria-labelledby="caption"></button><span id="caption">before</span>`)
+	snapshot := func(want string) {
+		t.Helper()
+		tree, err := Tree(&s, View{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, ok := Lookup(tree, "id:b")
+		if !ok || n.Name != want {
+			t.Fatalf("button name %q, want %q", n.Name, want)
+		}
+		tree.Nodes[0].Children[0] = "mutated"
+		tree.Nodes[1].Name = "mutated"
+	}
+	snapshot("before")
+	text := "after"
+	s.Apply("caption", []Edit{{Text: &text}})
+	snapshot("after")
+	text = "renamed"
+	s.Apply("caption", []Edit{{Attribute: "id", Value: "new"}, {ID: "new", Text: &text}, {ID: "b", Attribute: "aria-labelledby", Value: "new"}})
+	snapshot("renamed")
+	html := `<span id="child">nested</span>`
+	s.Apply("new", []Edit{{InnerHTML: &html}, {ID: "child", Text: &text}})
+	snapshot("renamed")
+	s.Commit(`<button id="b">replaced</button>`)
+	snapshot("replaced")
 }

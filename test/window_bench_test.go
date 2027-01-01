@@ -23,19 +23,20 @@ type windowScenario struct {
 	step func(i int) error // nil leaves the page still
 }
 
-type windowSample struct{ op, draw, frame []time.Duration }
+type windowSample struct{ op, update, draw, frame []time.Duration }
 
 // windowBench drives the real window game, one scenario after another, and
 // times each operation, each Draw call and the gap between frames.
 type windowBench struct {
 	ebiten.Game
-	page      *ownframe.Page
-	scenarios []windowScenario
-	samples   []windowSample
-	current   int
-	steps     int
-	started   time.Time
-	lastDraw  time.Time
+	page          *ownframe.Page
+	scenarios     []windowScenario
+	samples       []windowSample
+	current       int
+	steps         int
+	started       time.Time
+	lastDraw      time.Time
+	verifyMonitor *ebiten.MonitorType
 }
 
 func (w *windowBench) measuring() bool { return time.Since(w.started) > windowWarmup }
@@ -50,6 +51,9 @@ func (w *windowBench) Update() error {
 	if w.current >= len(w.scenarios) {
 		return ebiten.Termination
 	}
+	if w.verifyMonitor != nil && w.steps == 0 && ebiten.Monitor() != w.verifyMonitor {
+		return fmt.Errorf("benchmark moved off the requested monitor")
+	}
 	w.page.WantFrameIn(0) // keep the loop from parking between operations
 	if step := w.scenarios[w.current].step; step != nil {
 		begin := time.Now()
@@ -61,7 +65,13 @@ func (w *windowBench) Update() error {
 		}
 		w.steps++
 	}
-	return w.Game.Update()
+	begin := time.Now()
+	err := w.Game.Update()
+	if w.measuring() {
+		s := &w.samples[w.current]
+		s.update = append(s.update, time.Since(begin))
+	}
+	return err
 }
 
 func (w *windowBench) Draw(screen *ebiten.Image) {
