@@ -233,6 +233,14 @@ The native `presents` counter counts calls that draw OwnFrame content. It is
 not a GPU swap counter. A zero delta proves that OwnFrame skipped rendering;
 it does not prove that the window backend submitted no buffers.
 
+## Hover while scrolling
+
+When content scrolls under a resting pointer, the window holds the hover update
+until the page has been still for 80 ms, or for at most 250 ms during a long
+scroll. A pointer move, press, or release resolves hover at once. The pacer
+counts the pending update as a frame deadline, so a parked window still
+delivers the last one (`scrollHover` in `internal/window/pointer.go`).
+
 ## Hover patch fallbacks
 
 A hover change re-lays only the subtree the cascade names. When the engine

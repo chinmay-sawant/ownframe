@@ -119,9 +119,11 @@ func (g *paceGame) frame(screen *ebiten.Image, now time.Time) {
 	}
 }
 
-// frameDeadline keeps metrics live even when the page asks for a later frame.
+// frameDeadline is the next frame the page or the window itself needs. The
+// window's own deadlines are a hover update waiting for a scroll to settle,
+// live metrics, and the cache trim.
 func (g *paceGame) frameDeadline() time.Time {
-	want := g.want
+	want := earliest(g.want, g.shell.scrollHover.wake)
 	cache := &g.shell.dev.panelCache
 	if g.shell.dev.on && cache.valid && !cache.next.IsZero() && (want.IsZero() || cache.next.Before(want)) {
 		want = cache.next
@@ -133,6 +135,14 @@ func (g *paceGame) frameDeadline() time.Time {
 		}
 	}
 	return want
+}
+
+// earliest returns the sooner of two deadlines, where zero means none.
+func earliest(a, b time.Time) time.Time {
+	if a.IsZero() || (!b.IsZero() && b.Before(a)) {
+		return b
+	}
+	return a
 }
 
 const idleTrimDelay = 5 * time.Second

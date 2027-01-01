@@ -7,6 +7,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2"
+	"image"
 	"math"
 	"os"
 	"time"
@@ -58,7 +59,10 @@ var stages = [...]updateStage{
 	{"smoothScroll", func(s *shell) error { s.stepSmoothScroll(time.Now()); return nil }, false},
 	{"devRefresh", void((*shell).devRefresh), false},
 	{"wheel", (*shell).wheel, false},
-	{"scrollWin", func(s *shell) error { return s.syncScrollWindow() }, false},
+	{"scrollWin", func(s *shell) error {
+		s.scrollHover.scrolled(image.Pt(s.scrollX, s.scrollY), time.Now())
+		return s.syncScrollWindow()
+	}, false},
 	{"bitmap", func(s *shell) error { return s.prepareBitmapViewport() }, false},
 }
 

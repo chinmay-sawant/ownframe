@@ -186,6 +186,7 @@ type shell struct {
 	lastRelayout     time.Time
 	cursorX, cursorY int
 	hover            hoverState
+	scrollHover      scrollHover
 
 	lastPoll time.Time
 	lastNote string
