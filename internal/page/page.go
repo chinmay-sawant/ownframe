@@ -11,6 +11,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/motion"
 	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
+	"github.com/chinmay-sawant/ownframe/internal/page/hit"
 	"github.com/chinmay-sawant/ownframe/internal/page/nav"
 	"github.com/chinmay-sawant/ownframe/internal/page/scroll"
 	"github.com/chinmay-sawant/ownframe/internal/page/source"
@@ -163,7 +164,7 @@ type Page struct {
 	stickyViewFrom    *layout.Display
 	stickyViewGen     uint64
 	stickyViewAt      scrollViewport
-	stickyOrder       []int
+	stickyHits        hit.PaintList
 	stickyOrderFrom   *layout.Display
 	// commitRoots scopes the current commit to the patched element ids: the
 	// hover patch roots, one PatchElement id, or a PatchElements id list. A

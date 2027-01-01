@@ -6,7 +6,6 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
 	"github.com/chinmay-sawant/ownframe/internal/page/hit"
 	"image"
-	"sort"
 	"sync"
 )
 
@@ -825,9 +824,12 @@ func setPlacedBoxes(p *Page, d *Display) {
 	if hitsReusable(p, d.Boxes, fixed) {
 		// Same elements, same rectangles, same pins: the stored list already
 		// describes the new display, so keep it and its capacity instead of
-		// recopying every item. The index still repoints at the new boxes.
+		// rebuilding it. The items and the index still repoint at the new boxes.
 		keep := p.hits
 		setBoxes(p, d.Boxes)
+		for i := range keep {
+			keep[i].Box = &d.Boxes[i]
+		}
 		p.hits = keep
 
 		return
@@ -846,7 +848,7 @@ func hitsReusable(p *Page, boxes, fixed []Box) bool {
 		return false
 	}
 	for i := range boxes {
-		if !sameBox(p.hits[i].Box, boxes[i]) {
+		if !sameBox(*p.hits[i].Box, boxes[i]) {
 			return false
 		}
 	}
@@ -868,7 +870,7 @@ func sameFixedRoots(hits []hitItem, fixed []Box) bool {
 		if pi := hits[i].Box.ParentIndex; pi >= 0 && pi < len(hits) && hits[pi].Fixed {
 			continue
 		}
-		roots = append(roots, hits[i].Box)
+		roots = append(roots, *hits[i].Box)
 	}
 	if len(roots) != len(fixed) {
 		return false
@@ -1137,7 +1139,7 @@ func setDisplayBoxes(p *Page, display *Display) {
 		p.stickyBuf = nil
 		p.stickyBufFrom = nil
 		p.stickyViewFrom = nil
-		p.stickyOrder = nil
+		p.stickyHits = hit.PaintList{}
 		setPlacedBoxes(p, display)
 		return
 	}
@@ -1158,12 +1160,12 @@ func markKidRectsStale(p *Page) {
 // the same source display, reusing the paint-order permutation computed at
 // layout time instead of re-sorting on every scroll position.
 func updateStickyBoxes(p *Page, source, view *Display) {
-	if p.stickyOrderFrom == source && len(p.stickyOrder) == len(view.Boxes) && len(p.hits) == len(view.Boxes) {
+	if p.stickyOrderFrom == source && len(p.stickyHits.Order) == len(view.Boxes) && len(p.hits) == len(view.Boxes) {
 		hits := p.hits
 		setBoxes(p, view.Boxes)
 		markKidRectsStale(p)
-		for index, original := range p.stickyOrder {
-			hits[index].Box = view.Boxes[original]
+		for index, original := range p.stickyHits.Order {
+			hits[index].Box = &view.Boxes[original]
 		}
 		p.hits = hits
 		return
@@ -1174,35 +1176,8 @@ func updateStickyBoxes(p *Page, source, view *Display) {
 // A sticky stacking context can paint above a later in-flow sibling. Preserve
 // document order in Boxes, but route pointer input in the engine's paint order.
 func setStickyBoxes(p *Page, source, display *Display) {
-	fixed := fixedBoxes(display)
+	hits := p.hits // setBoxes drops the list, and its storage is reused here
 	setBoxes(p, display.Boxes)
-	items := hit.List(nil, display.Boxes, fixed)
-	ranks := make([]int, len(items))
-	for rank, operation := range display.Order {
-		if operation < 0 || operation >= len(display.OpOwners) || display.Ops[operation].Outline() {
-			continue
-		}
-		owner := display.OpOwners[operation]
-		if owner >= 0 && owner < len(ranks) {
-			ranks[owner] = rank + 1
-		}
-	}
-	for index, box := range display.Boxes {
-		// An ancestor never takes a click from the element inside it, even
-		// when it owns an operation painted after that element's own.
-		if box.ParentIndex >= 0 && box.ParentIndex < index {
-			ranks[index] = max(ranks[index], ranks[box.ParentIndex])
-		}
-	}
-	order := make([]int, len(items))
-	for index := range order {
-		order[index] = index
-	}
-	sort.SliceStable(order, func(a, b int) bool { return ranks[order[a]] < ranks[order[b]] })
-	p.hits = make([]hitItem, len(items))
-	for index, original := range order {
-		p.hits[index] = items[original]
-	}
-	p.stickyOrder = order
+	p.hits = p.stickyHits.List(hits, display, fixedBoxes(display))
 	p.stickyOrderFrom = source
 }

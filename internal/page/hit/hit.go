@@ -87,11 +87,11 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 				spot = &pinned
 			}
 		}
-		if !contains(item.Box, px, py) {
+		if !contains(*item.Box, px, py) {
 			continue
 		}
 
-		spot.Box = item.Box
+		spot.Box = *item.Box
 		spot.OK = true
 		if item.Box.ID != "" {
 			spot.ID = item.Box.ID

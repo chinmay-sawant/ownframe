@@ -5,8 +5,11 @@ import "github.com/chinmay-sawant/blinkless/layout"
 // Item is one box in the hit list, with the space its rectangle lives in.
 // A box the window pins to the viewport is tested in viewport coordinates,
 // because the window paints it there while the content below scrolls under it.
+//
+// Box points into the box list the item was built from, so a list of items is
+// only good for as long as that box list is.
 type Item struct {
-	Box   layout.Box
+	Box   *layout.Box
 	Fixed bool
 }
 
@@ -30,7 +33,7 @@ func List(out []Item, boxes, fixed []layout.Box) []Item {
 	}
 	if len(fixed) == 0 {
 		for i := range boxes {
-			out[i] = Item{Box: boxes[i]}
+			out[i] = Item{Box: &boxes[i]}
 		}
 
 		return out
@@ -41,7 +44,7 @@ func List(out []Item, boxes, fixed []layout.Box) []Item {
 
 	roots := fixedRootSet(boxes, fixed)
 	for i := range boxes {
-		out[i] = Item{Box: boxes[i], Fixed: inFixedSet(boxes, i, roots)}
+		out[i] = Item{Box: &boxes[i], Fixed: inFixedSet(boxes, i, roots)}
 	}
 
 	return out
@@ -110,7 +113,7 @@ func listKeyed(out []Item, boxes, fixed []layout.Box) []Item {
 		roots[keyOf(b)] = true
 	}
 	for i := range boxes {
-		out[i] = Item{Box: boxes[i], Fixed: inFixed(boxes, i, roots)}
+		out[i] = Item{Box: &boxes[i], Fixed: inFixed(boxes, i, roots)}
 	}
 
 	return out
