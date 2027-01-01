@@ -164,8 +164,10 @@ type Page struct {
 	stickyViewFrom    *layout.Display
 	stickyViewGen     uint64
 	stickyViewAt      scrollViewport
-	stickyHits        hit.PaintList
-	stickyOrderFrom   *layout.Display
+	paintHits         hit.PaintList
+	// paintOrdered marks hits that follow the paint order, not the box order.
+	paintOrdered    bool
+	stickyOrderFrom *layout.Display
 	// commitRoots scopes the current commit to the patched element ids: the
 	// hover patch roots, one PatchElement id, or a PatchElements id list. A
 	// nil slice means a full layout, whose change can reach any box.

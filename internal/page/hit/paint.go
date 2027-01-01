@@ -58,6 +58,7 @@ func (l *PaintList) List(out []Item, d *layout.Display, fixed []layout.Box) []It
 		l.slots[rank]++
 		l.Order[at], out[at] = i, l.items[i]
 	}
+	clear(l.items) // the boxes belong to the display
 
 	return out
 }
@@ -68,4 +69,46 @@ func zeroed(buf []int, size int) []int {
 	clear(buf)
 
 	return buf
+}
+
+// Reordered reports whether a positioned box paints below one that comes
+// earlier in the box list. The engine lists an absolute or fixed box after its
+// in-flow siblings, but paints positioned boxes in tree order, so the last box
+// under a point is then not the one on top.
+func (l *PaintList) Reordered(d *layout.Display) bool {
+	positioned := false
+	for i := range d.Ops {
+		owner := opOwner(d, i)
+		if !d.Ops[i].Positioned || owner < 0 || owner >= len(d.Boxes) {
+			continue
+		}
+		if !positioned {
+			positioned = true
+			l.ranks = zeroed(l.ranks, len(d.Boxes))
+		}
+		l.ranks[owner] = max(l.ranks[owner], int(d.Ops[i].PositionedSeq))
+	}
+	if !positioned {
+		return false
+	}
+
+	// A box without a number of its own carries the one of the positioned box
+	// around it. The own numbers rise along the list unless a box moved.
+	highest := 0
+	for i := range d.Boxes {
+		around := 0
+		if parent := d.Boxes[i].ParentIndex; parent >= 0 && parent < i {
+			around = l.ranks[parent]
+		}
+		if l.ranks[i] <= around {
+			l.ranks[i] = around
+			continue
+		}
+		if l.ranks[i] < highest {
+			return true
+		}
+		highest = l.ranks[i]
+	}
+
+	return false
 }

@@ -120,7 +120,7 @@ func TestListRebuildReusesStorage(t *testing.T) {
 		t.Fatal("shortened list did not update its fixed root")
 	}
 	for _, item := range items[:cap(items)][1:] {
-		if item.Box.ID != "" || item.Fixed {
+		if item.Box != nil || item.Fixed {
 			t.Fatal("shortened list retained a removed box")
 		}
 	}

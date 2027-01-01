@@ -815,6 +815,14 @@ func displayDeclarations(p *Page, d *Display) (animations, transitions bool) {
 
 func setPlacedBoxes(p *Page, d *Display) {
 	fixed := fixedBoxes(d)
+	p.paintOrdered = p.paintHits.Reordered(d)
+	if p.paintOrdered {
+		hits := p.hits // setBoxes drops the list, and its storage is reused here
+		setBoxes(p, d.Boxes)
+		p.hits = p.paintHits.List(hits, d, fixed)
+
+		return
+	}
 	if len(fixed) == 0 {
 		setBoxes(p, d.Boxes)
 		p.hits = nil
@@ -933,7 +941,7 @@ func (p *Page) BoxAt(x, y float64) (Box, bool) {
 	}
 	ensureStickyBoxes(p)
 
-	if p.hasViewportSticky {
+	if p.hasViewportSticky || p.paintOrdered {
 		return hitBox(p, x, y)
 	}
 	return hit.Hit(p.boxes, x, y)
@@ -1139,7 +1147,6 @@ func setDisplayBoxes(p *Page, display *Display) {
 		p.stickyBuf = nil
 		p.stickyBufFrom = nil
 		p.stickyViewFrom = nil
-		p.stickyHits = hit.PaintList{}
 		setPlacedBoxes(p, display)
 		return
 	}
@@ -1160,11 +1167,11 @@ func markKidRectsStale(p *Page) {
 // the same source display, reusing the paint-order permutation computed at
 // layout time instead of re-sorting on every scroll position.
 func updateStickyBoxes(p *Page, source, view *Display) {
-	if p.stickyOrderFrom == source && len(p.stickyHits.Order) == len(view.Boxes) && len(p.hits) == len(view.Boxes) {
+	if p.stickyOrderFrom == source && len(p.paintHits.Order) == len(view.Boxes) && len(p.hits) == len(view.Boxes) {
 		hits := p.hits
 		setBoxes(p, view.Boxes)
 		markKidRectsStale(p)
-		for index, original := range p.stickyHits.Order {
+		for index, original := range p.paintHits.Order {
 			hits[index].Box = &view.Boxes[original]
 		}
 		p.hits = hits
@@ -1178,6 +1185,6 @@ func updateStickyBoxes(p *Page, source, view *Display) {
 func setStickyBoxes(p *Page, source, display *Display) {
 	hits := p.hits // setBoxes drops the list, and its storage is reused here
 	setBoxes(p, display.Boxes)
-	p.hits = p.stickyHits.List(hits, display, fixedBoxes(display))
+	p.hits = p.paintHits.List(hits, display, fixedBoxes(display))
 	p.stickyOrderFrom = source
 }

@@ -78,12 +78,12 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 	content := Spot{}
 	pinned := Spot{}
 
-	for i, item := range items {
+	for _, item := range items {
 		px, py := x, y
 		spot := &content
 		if item.Fixed {
 			px, py = vx, vy
-			if !unpainted(items, i) {
+			if !item.Bare {
 				spot = &pinned
 			}
 		}
@@ -105,18 +105,17 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 }
 
 // unpainted reports whether neither the fixed box at index nor any fixed
-// ancestor of it paints anything. items are in box order, so ParentIndex
-// indexes them.
-func unpainted(items []Item, index int) bool {
-	if !items[index].Box.Fixed {
+// ancestor of it paints anything.
+func unpainted(boxes []layout.Box, index int) bool {
+	if !boxes[index].Fixed {
 		return false
 	}
 
-	for i := index; items[i].Box.Fixed; {
-		if len(items[i].Box.OperationIDs) > 0 {
+	for i := index; boxes[i].Fixed; {
+		if len(boxes[i].OperationIDs) > 0 {
 			return false
 		}
-		next := items[i].Box.ParentIndex
+		next := boxes[i].ParentIndex
 		if next < 0 || next >= i {
 			break
 		}

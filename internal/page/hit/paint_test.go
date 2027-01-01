@@ -91,3 +91,24 @@ func TestPaintListReusesItsBuffers(t *testing.T) {
 		t.Fatalf("a warm rebuild allocated %g times", got)
 	}
 }
+
+// A fixed box that paints nothing still belongs to the painted bar around it,
+// also in paint order, where an item's place is not its box index.
+func TestPaintListFixedBoxInsideBar(t *testing.T) {
+	t.Parallel()
+
+	d := &layout.Display{
+		Boxes: []layout.Box{
+			{ID: "page", ParentIndex: -1, W: 100, H: 100},
+			{ID: "bar", ParentIndex: 0, W: 100, H: 100, Fixed: true, OperationIDs: []uint64{1}},
+			{ID: "button", ParentIndex: 1, W: 100, H: 100, Fixed: true},
+			{ID: "content", ParentIndex: 0, W: 100, H: 100, OperationIDs: []uint64{2}},
+		},
+		Ops: make([]layout.DisplayOp, 2), OpOwners: []int{1, 3}, Order: []int{1, 0},
+	}
+
+	var list PaintList
+	if got := ScanList(list.List(nil, d, FixedBoxes(d)), 10, 10, 0, 0).ID; got != "button" {
+		t.Fatalf("the pointer hits %q, want the button inside the bar", got)
+	}
+}
