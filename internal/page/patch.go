@@ -530,7 +530,9 @@ func layoutStaged(ctx context.Context, p *Page,
 	}
 	p.commitRoots = nil
 	p.stats.fullLayouts++
-	display, err := draw.List(ctx, styled, state)
+	// Without a clean copy of the operations there is nothing to copy from.
+	base, _ := spliceBase(p)
+	display, err := draw.List(ctx, styled, state, base)
 	previous := p.draw.Display
 	if err == nil && checkReflow && hoverRootReflowed(previous, display, scope.roots) &&
 		(len(refusedGeoRoots) == 0 || hoverRootReflowed(previous, display, refusedGeoRoots)) {
