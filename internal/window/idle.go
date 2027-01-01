@@ -180,6 +180,29 @@ func (g *paceGame) applyFast() {
 	g.applyTPS(g.base)
 }
 
+// syncDragRate runs one Update per drawn frame while a pointer drag is held.
+// A drag can change the layout on every move. With the loop ticking faster
+// than it draws, a slow frame is followed by several catch-up Updates, each
+// reading a newer pointer position and laying out again, so many layouts are
+// paid for one visible frame and the drag stutters. It runs after every
+// Update because waking from idle on the press restores the loop rate.
+func (g *paceGame) syncDragRate() {
+	loop := LoopFPS(g.maxFPS)
+	if loop <= 0 || g.idle {
+		// Uncapped and idle already update once per frame.
+		g.dragRate = false
+		return
+	}
+	switch held := g.shell.gesture.active; {
+	case held:
+		g.dragRate = true
+		g.applyTPS(ebiten.SyncWithFPS)
+	case g.dragRate:
+		g.dragRate = false
+		g.applyTPS(loop)
+	}
+}
+
 func (g *paceGame) applyTPS(tps int) {
 	if g.setTPS != nil {
 		g.setTPS(tps)
@@ -275,6 +298,8 @@ type paceGame struct {
 	sampleMonitor    func() monitorSample
 	probeMonitorHz   monitorProbeFunc
 	setTPS           func(int)
+	// dragRate marks the loop as slowed to the frame rate by a held drag.
+	dragRate bool
 	// chrome and chromeNext hold the previous and current frame's chrome
 	// rects, so an unchanged overlay reads as no work.
 	chrome     []image.Rectangle
@@ -282,11 +307,11 @@ type paceGame struct {
 	// lastLoop gates loop iterations to the loop rate; lastPresent gates
 	// heavy presents to the present cap. presents counts heavy presents for
 	// the Frame tab; presentFPS is the 1s sliding present rate shown there.
-	lastLoop         time.Time
-	lastPresent      time.Time
-	presents         uint64
-	presentFPS       float64
-	presentHist      []int64
+	lastLoop    time.Time
+	lastPresent time.Time
+	presents    uint64
+	presentFPS  float64
+	presentHist []int64
 	// updatesSinceDraw and updateOverrun break Ebiten's fixed-timestep catch-up
 	// spiral on high-Hz monitors: when one Update exceeds a LoopFPS tick slot,
 	// subsequent catch-up ticks before the next Draw return immediately unless
@@ -389,6 +414,7 @@ func (g *paceGame) Update() error {
 		return err
 	}
 	g.updatesSinceDraw++
+	g.syncDragRate()
 	if g.maxFPS > 0 {
 		if loop := LoopFPS(g.maxFPS); loop > 0 && time.Since(updateStart) >= time.Second/time.Duration(loop) {
 			g.updateOverrun = true
