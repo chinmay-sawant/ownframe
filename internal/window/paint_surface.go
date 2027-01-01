@@ -117,6 +117,9 @@ func (s *shell) usePaintSurface(next paintSurface) bool {
 	if next != surfaceBackdrop {
 		s.partial.backdropDisplay = nil
 		s.partial.backdropClean = false
+		if next != surfaceSticky {
+			s.renderer.ReleaseBackdrops()
+		}
 	}
 
 	switch next {
@@ -190,10 +193,13 @@ func (s *shell) paintFrame(dst *ebiten.Image, frame surfaceFrame) {
 	case surfaceBitmap:
 		s.drawBitmapPage(dst)
 	case surfaceSticky:
-		if !s.stretched() {
-			s.directReplay(dst, display)
-		} else {
+		switch {
+		case s.stretched():
 			s.drawReplayScaled(dst, display)
+		case s.renderer.HasBackdropFilter(display):
+			s.renderer.DrawBackdropFrame(dst, s.backdropFrame(display, nil))
+		default:
+			s.directReplay(dst, display)
 		}
 	case surfaceScaled:
 		s.drawReplayScaled(dst, s.display)
