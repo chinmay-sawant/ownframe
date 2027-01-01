@@ -26,6 +26,10 @@ type State struct {
 	// CullWindow is an opt-in vertical cull band forwarded to
 	// layout.DisplayListOptions. Nil emits the full document display list.
 	CullWindow *layout.CullWindow
+	// FontPaths names font files or directories indexed for the cascade. A
+	// face whose family the CSS does not name only supplies glyphs the
+	// bundled faces lack. Nil keeps the bundled faces only.
+	FontPaths []string
 }
 
 // options builds the screen cascade options for a viewport.
@@ -38,6 +42,8 @@ func (s State) options(width, height int) css.Options {
 		Focus:    s.Focus,
 		Hover:    s.Hover,
 		Active:   s.Active,
+
+		FontPaths: s.FontPaths,
 	}
 }
 

@@ -33,6 +33,11 @@ type Config struct {
 	// html/template reflection. Setting Render with HTML or File is an error.
 	Render func(w io.Writer, data any) error
 	Theme  string
+	// FontPaths names font files or directories to load beside the bundled
+	// faces. A face is used where CSS names its family, and otherwise only
+	// for glyphs the bundled faces lack (icons, Powerline symbols). Register
+	// only trusted files.
+	FontPaths []string
 	// ThemeFile reads the theme stylesheet from disk and watches it.
 	ThemeFile string
 	// DisableHotReload turns the file watch off. It is ignored without File
@@ -89,6 +94,7 @@ func renderState(p *Page) render.State {
 	}
 
 	st := draw.RenderState(p.HoverID(), activeID(p), focus, effectiveTheme(p), p.imageResolver, p.retainState)
+	st.FontPaths = p.fontPaths
 	if p.cullWindow {
 		if p.cullBottom <= p.cullTop {
 			_, scrollY := p.scroll.Offset()
