@@ -7,24 +7,40 @@ import (
 	"image"
 )
 
-// drawBackdrop resolves the entire scene into a texture for backdrop shaders.
+// drawBackdrop keeps the whole scene in a texture for backdrop shaders. The
+// renderer keeps the blurred backdrops too, and repaints only the damage while
+// nothing behind a pane changed.
 func (s *shell) drawBackdrop(dst *ebiten.Image, taker dirtyTaker, sameSurface bool) {
 	display := s.display
 	generation := s.app.Generation()
 	scroll := image.Pt(s.scrollX, s.scrollY)
 	bounds := dst.Bounds()
-	dirty := false
+	var damage []image.Rectangle
 	if taker != nil {
-		rects, available := taker.TakeDirtyRects()
-		dirty = available && len(rects) > 0
+		if rects, available := taker.TakeDirtyRects(); available {
+			damage = rects
+		}
 	}
 	sameBuf := s.scaleBuf != nil && s.scaleBuf.Bounds().Size() == bounds.Size()
-	clean := sameSurface && taker != nil && !s.fullReplay() && !dirty && sameBuf &&
-		s.partial.gen == generation && s.partial.scroll == scroll &&
-		s.partial.backdropDisplay == display && !s.frameOptIn
+	retained := sameSurface && taker != nil && !s.fullReplay() && sameBuf &&
+		s.partial.backdropDisplay != nil && s.partial.scroll == scroll && !s.frameOptIn
+	clean := retained && len(damage) == 0 && s.partial.gen == generation && s.partial.backdropDisplay == display
 	frame := s.ensureScaleBuf(bounds.Dx(), bounds.Dy())
 	if !clean {
-		s.paintFullReplay(frame, display)
+		// Damage is in page coordinates. Fixed and pinned paint agrees with
+		// them only while the page is not scrolled.
+		pinned := scroll != (image.Point{}) || s.redrawX != 0 || s.redrawY != 0
+		if !retained || s.motionActive() || len(damage) > maxRepaintRects || pinned && s.hasViewportOps() {
+			damage = nil
+		}
+		for i := range damage {
+			damage[i] = damage[i].Sub(scroll)
+		}
+		s.renderer.DrawBackdropFrame(frame, replay.BackdropFrame{
+			Display: display, Background: s.pageBackground(), Damage: damage,
+			Dx: -float64(s.scrollX), Dy: -float64(s.scrollY),
+			PinZ: s.viewportPinZ(), PinDx: -float64(s.redrawX), PinDy: -float64(s.redrawY),
+		})
 	}
 	op := &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy}
 	op.GeoM.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))

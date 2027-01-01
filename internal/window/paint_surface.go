@@ -117,6 +117,7 @@ func (s *shell) usePaintSurface(next paintSurface) bool {
 	if next != surfaceBackdrop {
 		s.partial.backdropDisplay = nil
 		s.partial.backdropClean = false
+		s.renderer.ReleaseBackdrops()
 	}
 
 	switch next {
