@@ -19,6 +19,7 @@ import (
 	"image"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -135,6 +136,7 @@ type Page struct {
 	transitionsOff   bool
 	triggerPress     triggerPressState
 	allocAt          time.Time // last allocator sample; zero means the next Perf redraw is due
+	fontPaths        []string
 	retainState      bool
 	restampRedraw    bool
 	layoutAdopting   bool
@@ -288,6 +290,7 @@ func assemblePage(cfg Config, tpl *template.Template, theme *css.Sheet, themeSrc
 		perfOptIn:        cfg.Perf,
 		motion:           motion.New(),
 		retainState:      cfg.RetainState,
+		fontPaths:        slices.Clone(cfg.FontPaths),
 		cullWindow:       cfg.CullWindow,
 		lockView:         cfg.LockView,
 		allowTouchZoom:   !cfg.DisableTouchZoom,
