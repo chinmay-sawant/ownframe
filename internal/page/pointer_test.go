@@ -269,7 +269,7 @@ func TestFallbackRebuildsFixedHits(t *testing.T) {
 func fixedHeaderPage(t *testing.T) *Page {
 	t.Helper()
 	p, err := New(Config{
-		HTML: `<div id="wrap"><div id="head" style="position:fixed;` +
+		HTML: `<div id="wrap"><div id="head" style="position:fixed;top:0;left:0;` +
 			`width:100px;height:50px;background:#c00"></div></div>` +
 			`<div id="body" style="width:100px;height:50px;background:#00c"></div>`,
 		Width:  200,
