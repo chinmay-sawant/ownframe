@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/chinmay-sawant/ownframe/internal/diag"
 	"github.com/chinmay-sawant/ownframe/internal/fetch"
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -56,6 +57,12 @@ func Run(ctx context.Context, app host.Screen) error {
 }
 
 func runWindow(ctx context.Context, app host.Screen, options Options) error {
+	if options.HighPerformanceGPU {
+		// The window works on any GPU, so a failed write is only reported.
+		if err := requestHighPerformanceGPU(); err != nil {
+			diag.Warn("window: could not request the high performance GPU", "err", err)
+		}
+	}
 	width, height := app.Size()
 	builtinChrome := usesTitlebar(options)
 	headerH := headerHeight(options)
@@ -272,6 +279,18 @@ type Options struct {
 	// choices 60/120/144/240); anything else falls back to uncapped. Idle
 	// parking is untouched: keep-alive wakes are far slower than the limiter.
 	MaxFPS int
+	// HighPerformanceGPU asks Windows to run this executable on the high
+	// performance GPU. A laptop with two GPUs otherwise picks the integrated
+	// one, even for a window on a monitor the discrete GPU drives. Other
+	// platforms ignore it.
+	//
+	// It writes a per-user registry value, named after the executable's full
+	// path, under HKCU\Software\Microsoft\DirectX\UserGpuPreferences. The value
+	// stays after the app exits and applies to later launches. A GPU preference
+	// already stored there is never changed. To undo it, open Windows Settings >
+	// System > Display > Graphics and change or remove the app; turning this
+	// option off does not remove the value. The discrete GPU uses more power.
+	HighPerformanceGPU bool
 }
 
 // RunWithOptions opens a window with optional desktop settings.

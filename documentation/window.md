@@ -100,6 +100,22 @@ requests a window above normal windows, and `FixedSize` disables resizing.
 OwnFrame disables VSync and never uses it for capping. `MaxFPS` caps heavy presents (on desktop, `0` matches monitor refresh rate and negative runs uncapped); the loop is paced with sleep, the app ticks at cap+20, and the retained screen (`SetScreenClearedEveryFrame(false)`) keeps the last frame.
 The desktop idle policy can still park a static page between scheduled frames.
 
+### GPU choice on Windows
+
+Ebiten has no option to choose a graphics adapter. On a laptop with two GPUs,
+Windows usually picks the integrated one, even for a window on a monitor the
+discrete GPU drives. `HighPerformanceGPU: true` asks Windows for the high
+performance GPU. It is off by default and does nothing on other platforms.
+
+The option writes a per-user registry value before the graphics device is
+created: `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, named after the
+full path of the executable, with `GpuPreference=2;`. The value stays after the
+app exits. Other settings in it are kept, and a GPU preference already stored
+there is never changed. If the write fails, the window opens anyway.
+
+To undo it, open Windows Settings > System > Display > Graphics, then change or
+remove the app. Turning the option off in code does not remove the value.
+
 ### Shared desktop header
 
 Desktop `Run` and `RunWithOptions` provide an OwnFrame header with drag,
