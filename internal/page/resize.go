@@ -41,7 +41,7 @@ type resizeDrag struct {
 // resizableAxes reports the axes of box, or false when the user cannot drag it.
 // The engine does not export overflow, so a declared resize on any element with
 // an id counts; resize: none and an undeclared resize do not.
-func resizableAxes(box layout.Box) (horiz, vert bool) {
+func resizableAxes(box *layout.Box) (horiz, vert bool) {
 	if box.ID == "" || box.W <= 0 || box.H <= 0 {
 		return false, false
 	}
@@ -58,9 +58,9 @@ func gripBoxAt(p *Page, x, y float64) (layout.Box, bool) {
 	ensureStickyBoxes(p)
 
 	for i := len(p.boxes) - 1; i >= 0; i-- {
-		b := p.boxes[i]
+		b := &p.boxes[i]
 		if h, v := resizableAxes(b); (h || v) && inGrip(x, y, b.X, b.Y, b.W, b.H) {
-			return b, true
+			return *b, true
 		}
 	}
 
@@ -103,8 +103,12 @@ func effectiveTheme(p *Page) *css.Sheet {
 // painted order of the page does not change.
 func paintGrips(p *Page, d *layout.Display) {
 	p.resize.have = false
+	if !displayResizable(p, d) {
+		return
+	}
 
-	for _, b := range d.Boxes {
+	for i := range d.Boxes {
+		b := &d.Boxes[i]
 		h, v := resizableAxes(b)
 		if !h && !v {
 			continue
@@ -153,7 +157,7 @@ func resizeCursor(p *Page) (host.Shape, bool) {
 			return host.ShapeDefault, false
 		}
 
-		h, v = resizableAxes(b)
+		h, v = resizableAxes(&b)
 	}
 
 	switch gripShape(h, v) {
@@ -175,7 +179,7 @@ func beginResize(p *Page, x, y float64) bool {
 		return false
 	}
 
-	h, v := resizableAxes(b)
+	h, v := resizableAxes(&b)
 	p.resize.drag = resizeDrag{active: true, id: b.ID, horiz: h, vert: v, x: x, y: y, startW: b.W, startH: b.H}
 
 	return true

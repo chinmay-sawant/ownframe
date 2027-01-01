@@ -49,12 +49,8 @@ func hasOverlays(p *Page, d *Display) bool {
 	if fs := formState(p); fs != nil && len(fs.ByID) > 0 {
 		return true
 	}
-	for _, b := range d.Boxes {
-		if h, v := resizableAxes(b); h || v {
-			return true
-		}
-	}
-	return false
+
+	return displayResizable(p, d)
 }
 
 // spliceBase returns the display a subtree patch may splice into. ok is false

@@ -2,24 +2,14 @@
 // page. It does not import page.
 package nav
 
-import "strings"
+import (
+	"strings"
 
-// FNV-1a 64-bit parameters, matching hash/fnv New64a. Hash folds them by
-// hand so one pass reports the hash with no heap state.
-const (
-	fnvOffset64 = 14695981039346656037
-	fnvPrime64  = 1099511628211
+	"github.com/chinmay-sawant/ownframe/internal/page/source"
 )
 
-// Hash returns the FNV-1a hash of s.
-func Hash(s string) uint64 {
-	hash := uint64(fnvOffset64)
-	for i := 0; i < len(s); i++ {
-		hash ^= uint64(s[i])
-		hash *= fnvPrime64
-	}
-	return hash
-}
+// Hash returns the source hash every page subsystem shares.
+func Hash(s string) uint64 { return source.Hash(s) }
 
 // Entry records a source and how to render it. The delimiter verdict is
 // stored so that revisiting the entry does not require another scan.

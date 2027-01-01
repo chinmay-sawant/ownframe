@@ -2,6 +2,7 @@
 package page
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"github.com/chinmay-sawant/blinkless/css"
@@ -90,6 +91,13 @@ type Page struct {
 	// path use markFormDirty to set the flag.
 	lastSyncBody string
 	formDirty    bool
+	// plain and execBuf serve the redraws that change a little text
+	// (plain_change.go). lock: page loop
+	plain   plainBody
+	execBuf *bytes.Buffer
+	// labels finds the element a redraw changed last (label_diff.go). lock:
+	// page loop
+	labels labelDiff
 	// files reads the watched template and theme files; nil means the OS.
 	files source.Reader
 	// syncCalls counts hashes and button rewrites on the sync path, so tests

@@ -552,6 +552,7 @@ type displayDecls struct {
 	display     *Display
 	animations  bool
 	transitions bool
+	resizable   bool
 }
 
 // setBoxes stores the hit-test boxes from a Redraw. It rebuilds the id index
@@ -789,13 +790,30 @@ func carryDisplayDeclarations(p *Page, prev, next *Display) {
 }
 
 func displayDeclarations(p *Page, d *Display) (animations, transitions bool) {
+	decls := declarationsOf(p, d)
+
+	return decls.animations, decls.transitions
+}
+
+// displayResizable reports whether any box of d carries a resize grip. A
+// display that took over the committed box list answers for that list, so a
+// patch that moved no box reads no box here.
+func displayResizable(p *Page, d *Display) bool {
+	if cur := p.draw.Display; cur != nil && d != nil && sameBoxList(cur.Boxes, d.Boxes) {
+		d = cur
+	}
+
+	return declarationsOf(p, d).resizable
+}
+
+func declarationsOf(p *Page, d *Display) displayDecls {
 	if d == nil {
-		return false, false
+		return displayDecls{}
 	}
 	e := lockedBoxes(p, true)
 	defer p.boxCache.mu.Unlock()
 	if e.decls.display != d {
-		a, tr := false, false
+		a, tr, grip := false, false, false
 		for i := range d.Boxes {
 			if !a && len(d.Boxes[i].Animations) > 0 {
 				a = true
@@ -803,14 +821,18 @@ func displayDeclarations(p *Page, d *Display) (animations, transitions bool) {
 			if !tr && len(d.Boxes[i].Transitions) != 0 {
 				tr = true
 			}
-			if a && tr {
+			if !grip {
+				h, v := resizableAxes(&d.Boxes[i])
+				grip = h || v
+			}
+			if a && tr && grip {
 				break
 			}
 		}
-		e.decls = displayDecls{display: d, animations: a, transitions: tr}
+		e.decls = displayDecls{display: d, animations: a, transitions: tr, resizable: grip}
 	}
 
-	return e.decls.animations, e.decls.transitions
+	return e.decls
 }
 
 func setPlacedBoxes(p *Page, d *Display) {

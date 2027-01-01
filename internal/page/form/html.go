@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/chinmay-sawant/ownframe/internal/page/source"
 )
 
 const formCSS = `<style>[data-ownframe-field]{display:inline-block;border:1px solid #c8c2b4;padding:4px 6px;min-width:10em;min-height:1.6em;white-space:pre-wrap}[data-ownframe-field][data-ownframe-focus="1"]{border:1px solid #1a56db;outline:1px solid #1a56db}[data-ownframe-line]{display:block;min-height:1.2em}[data-ownframe-selection]{background:#d6e2ff}[data-ownframe-composition]{text-decoration:underline}[data-ownframe-field][data-ownframe-placeholder="1"]{color:#6b7280}</style>`
@@ -629,28 +631,15 @@ const (
 )
 
 const (
-	// fnvOffset64 and fnvPrime64 are the FNV-1a 64-bit parameters used by
-	// HashSource. Named so the lint gate does not read them as magic numbers.
-	fnvOffset64 = 14695981039346656037
-	fnvPrime64  = 1099511628211
-
 	// probeCacheSize bounds the per-source scan memo. Four entries cover a
 	// page alternating between a few bodies without retaining a history.
 	probeCacheSize = 4
 )
 
-// HashSource hashes source with FNV-1a. The page sync hashes each executed
-// body once and threads the hash through the cached scan and rewrite, so no
-// pass hashes the source twice. It allocates nothing.
-func HashSource(source string) uint64 {
-	h := uint64(fnvOffset64)
-	for i := 0; i < len(source); i++ {
-		h ^= uint64(source[i])
-		h *= fnvPrime64
-	}
-
-	return h
-}
+// HashSource hashes an executed body. The page sync hashes each body once and
+// threads the hash through the cached scan and rewrite, so no pass hashes the
+// source twice. It allocates nothing.
+func HashSource(body string) uint64 { return source.Hash(body) }
 
 // probeResult memoizes one executed body: the control probe, the control
 // spans, and the form-style insertion offset. Spans are a pure function of
