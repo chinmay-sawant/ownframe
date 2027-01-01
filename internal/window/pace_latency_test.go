@@ -53,7 +53,11 @@ func TestPacedScrolling(t *testing.T) {
 	defer sh.renderer.Close()
 	game, stop := paceWindow(ctx, sh, Options{MaxFPS: 120, NoIdlePace: true})
 	defer stop()
-	g := &pacedScrollGame{paceGame: game.(*paceGame), page: p, target: target}
+	pace, ok := game.(*paceGame)
+	if !ok {
+		t.Fatalf("expected desktop pacing wrapper, got %T", game)
+	}
+	g := &pacedScrollGame{paceGame: pace, page: p, target: target}
 	if err := ebiten.RunGame(g); err != nil {
 		t.Fatal(err)
 	}
