@@ -281,7 +281,8 @@ func TestDiffRegionStamp_IdenticalShortCircuit(t *testing.T) {
 
 func TestDiffRegionStamp_GridPointerFallback(t *testing.T) {
 	// Distinct Grid pointers with equal content: stamps match, the
-	// pointer check refuses the skip, and the per-index scan decides.
+	// pointer check refuses the skip, and the per-index scan finds the same
+	// lines. A changed line still counts.
 	prev := genDisplay(t, 13, 5)
 	for i := range prev.Ops {
 		prev.Ops[i].Kind = layout.DisplayOpGridRun
@@ -298,7 +299,7 @@ func TestDiffRegionStamp_GridPointerFallback(t *testing.T) {
 	skipped := diffSkippedOps.Load()
 	legacySet, legacyFull, legacyChanged := legacyDiff(prev, next)
 
-	if changed != 5 || full != legacyFull || changed != legacyChanged || set.N != legacySet.N {
+	if changed != 0 || full != legacyFull || changed != legacyChanged || set.N != legacySet.N {
 		t.Fatalf("grid-pointer fallback diverged: got full=%v changed=%d rects=%d, legacy full=%v changed=%d rects=%d",
 			full, changed, set.N, legacyFull, legacyChanged, legacySet.N)
 	}
@@ -307,6 +308,11 @@ func TestDiffRegionStamp_GridPointerFallback(t *testing.T) {
 	}
 	if skipped != 0 {
 		t.Fatalf("pointer mismatch must skip nothing, skipped %d", skipped)
+	}
+
+	setGrid(t, &next.Ops[2], [][8]float64{{1, 2, 3, 4, 1, 0, 1, 0}})
+	if _, _, changed := Diff(prev, next); changed != 1 {
+		t.Fatalf("one changed line counts as %d changed operations, want 1", changed)
 	}
 }
 

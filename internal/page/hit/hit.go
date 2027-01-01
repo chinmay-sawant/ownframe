@@ -5,11 +5,22 @@ package hit
 import "github.com/chinmay-sawant/blinkless/layout"
 
 // Spot is one point query: the innermost box under the point and the
-// innermost id-bearing box under it.
+// innermost id-bearing box under it. Hover is the id the pointer hovers there.
 type Spot struct {
-	Box layout.Box
-	OK  bool
-	ID  string
+	Box   layout.Box
+	OK    bool
+	ID    string
+	Hover string
+}
+
+// HoverID returns the id a pointer over the box hovers, which is the id of the
+// table row for a cell without one. The row has no box that could be hit.
+func HoverID(b *layout.Box) string {
+	if b.ID != "" {
+		return b.ID
+	}
+
+	return b.RowID
 }
 
 // contains reports whether the point lies in the box, far edges included.
@@ -51,6 +62,9 @@ func Scan(boxes []layout.Box, x, y float64) Spot {
 		spot.Box, spot.OK = b, true
 		if b.ID != "" {
 			spot.ID = b.ID
+		}
+		if id := HoverID(&b); id != "" {
+			spot.Hover = id
 		}
 	}
 
@@ -95,6 +109,9 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 		spot.OK = true
 		if item.Box.ID != "" {
 			spot.ID = item.Box.ID
+		}
+		if id := HoverID(item.Box); id != "" {
+			spot.Hover = id
 		}
 	}
 	if pinned.OK {

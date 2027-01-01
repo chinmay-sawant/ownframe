@@ -1,6 +1,8 @@
 package dirty
 
 import (
+	"slices"
+
 	"github.com/chinmay-sawant/blinkless/layout"
 )
 
@@ -11,7 +13,7 @@ import (
 func SameOp(a, b *layout.DisplayOp) bool {
 	sameOpCalls.Add(1)
 	if a.Kind != b.Kind || a.Text != b.Text || a.Font != b.Font ||
-		a.Grid != b.Grid || a.Bold != b.Bold || a.FakeOblique != b.FakeOblique ||
+		a.Bold != b.Bold || a.FakeOblique != b.FakeOblique ||
 		a.IsJPEG != b.IsJPEG || a.IsBackground != b.IsBackground ||
 		a.Fixed != b.Fixed || a.Pinned != b.Pinned ||
 		a.Positioned != b.Positioned || a.ZIndex != b.ZIndex ||
@@ -37,7 +39,13 @@ func SameOp(a, b *layout.DisplayOp) bool {
 		return false
 	}
 
-	return samePayload(a, b)
+	return sameGrid(a, b) && samePayload(a, b)
+}
+
+// sameGrid compares the borders of two table rows. Every layout makes new
+// runs, so the pointers differ for a table that did not change.
+func sameGrid(a, b *layout.DisplayOp) bool {
+	return a.Grid == b.Grid || a.Grid != nil && b.Grid != nil && slices.Equal(a.Grid.Segs, b.Grid.Segs)
 }
 
 // samePayload compares the rare payload: link, image, blend, outline,

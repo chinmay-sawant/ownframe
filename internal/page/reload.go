@@ -117,13 +117,16 @@ func noteReloadError(p *Page, err error) {
 // resolveStates clears hover and active ids the new layout does not have.
 // syncForm does the same for focus when Redraw runs.
 func resolveStates(p *Page) {
-	ids := map[string]bool{}
+	ids, rows := map[string]bool{}, map[string]bool{}
 	for _, box := range p.boxes {
 		if box.ID != "" {
 			ids[box.ID] = true
 		}
+		if box.RowID != "" {
+			rows[box.RowID] = true
+		}
 	}
-	if p.HoverID() != "" && !ids[p.HoverID()] {
+	if p.HoverID() != "" && !ids[p.HoverID()] && !rows[p.HoverID()] {
 		clearHoverID(p)
 	}
 	if activeID(p) != "" && !ids[activeID(p)] {
