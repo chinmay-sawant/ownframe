@@ -45,6 +45,11 @@ const (
 // while untouched regions skip SameOp entirely.
 const diffRegionSize = 64
 
+// maxStampMisses is how many regions may differ before a diff stops stamping
+// and compares every operation. A list whose rows moved differs everywhere, and
+// there the stamps only add a pass over both displays.
+const maxStampMisses = 4
+
 const (
 	stampOffsetBasis uint64 = 14695981039346656037
 	stampPrime       uint64 = 1099511628211
@@ -205,6 +210,7 @@ func floatBits(v float64) uint64 {
 // merged rectangle list fits MaxRects.
 func Diff(prev, next *layout.Display) (Set, bool, int) {
 	set, full, changed := diffInner(prev, next, nil)
+	set.finish()
 	return set, full, changed
 }
 
@@ -213,7 +219,9 @@ func Diff(prev, next *layout.Display) (Set, bool, int) {
 // ops share string backing memory, direct comparison avoids hashing every byte
 // of every string and float in both displays.
 func DiffDirect(prev, next *layout.Display) (Set, bool, int) {
-	return diffDirectInner(prev, next, nil)
+	set, full, changed := diffDirectInner(prev, next, nil)
+	set.finish()
+	return set, full, changed
 }
 
 // DiffDirectWithBounds is the direct-comparison counterpart to DiffWithBounds.
@@ -227,6 +235,7 @@ func DiffDirectWithBounds(prev, next *layout.Display) (Set, bool, int, *BoundsMe
 
 	memo := rentBoundsMemo(len(next.Ops))
 	set, full, changed := diffDirectInner(prev, next, memo)
+	set.finish()
 	return set, full, changed, memo
 }
 
@@ -277,6 +286,7 @@ func DiffWithBounds(prev, next *layout.Display) (Set, bool, int, *BoundsMemo) {
 
 	memo := rentBoundsMemo(len(next.Ops))
 	set, full, changed := diffInner(prev, next, memo)
+	set.finish()
 	return set, full, changed, memo
 }
 
@@ -301,6 +311,7 @@ func diffInner(prev, next *layout.Display, memo *BoundsMemo) (Set, bool, int) {
 	changed := 0
 
 	n := len(prev.Ops)
+	changedRegions := 0
 	for base := 0; base < n; base += diffRegionSize {
 		end := base + diffRegionSize
 		if end > n {
@@ -311,12 +322,15 @@ func diffInner(prev, next *layout.Display, memo *BoundsMemo) (Set, bool, int) {
 		// valid. A matching stamp plus matching Font/Grid identities
 		// implies SameOp on every index, and the region skips the
 		// per-index scan.
-		if ps, ok := stampRegionOps(prev.Ops[base:end]); ok {
-			if ns, ok := stampRegionOps(next.Ops[base:end]); ok && ps == ns &&
-				regionPtrsEqual(prev.Ops[base:end], next.Ops[base:end]) {
-				diffSkippedOps.Add(uint64(end - base)) //nolint:gosec // reason: end-base is a positive region length that fits uint64.
-				continue
+		if changedRegions < maxStampMisses {
+			if ps, ok := stampRegionOps(prev.Ops[base:end]); ok {
+				if ns, ok := stampRegionOps(next.Ops[base:end]); ok && ps == ns &&
+					regionPtrsEqual(prev.Ops[base:end], next.Ops[base:end]) {
+					diffSkippedOps.Add(uint64(end - base)) //nolint:gosec // reason: end-base is a positive region length that fits uint64.
+					continue
+				}
 			}
+			changedRegions++
 		}
 
 		for i := base; i < end; i++ {

@@ -1,6 +1,9 @@
 package dirty
 
-import "image"
+import (
+	"image"
+	"sync/atomic"
+)
 
 // Set collects the rectangles one display diff found. It keeps at most
 // MaxRects of them: past the cap it unions the closest pair. The bounding
@@ -15,7 +18,16 @@ type Set struct {
 	union image.Rectangle
 	frame image.Rectangle
 	full  bool
+	// late holds the boxes that met none of the kept ones once the cap was
+	// reached. finish merges them, and a set that turns full drops them.
+	late *[]image.Rectangle
 }
+
+// lateCache keeps the backing of one late list between diffs, like
+// diffArenaCache.
+//
+//nolint:gochecknoglobals // reason: process-wide single reusable list, not shared state beyond the atomic slot.
+var lateCache atomic.Pointer[[]image.Rectangle]
 
 // Bounds is the box covering every rectangle added, including ones later
 // merged away. It is not recomputed from the live list.
@@ -43,13 +55,70 @@ func (d *Set) add(r image.Rectangle) {
 	}
 
 	d.union = u
-	if d.N == len(d.Rects) {
-		d.mergeClosest()
+
+	// No two kept rectangles meet, so only r can start a merge. A grown
+	// rectangle can reach others, and then the walk starts over.
+	rs := d.Rects[:d.N]
+	merged := false
+	for i := 0; i < len(rs); {
+		if !touches(rs[i], r, Gap) {
+			i++
+
+			continue
+		}
+		if r.In(rs[i]) && !merged {
+			return
+		}
+
+		r = r.Union(rs[i])
+		rs[i] = rs[len(rs)-1]
+		rs = rs[:len(rs)-1]
+		merged = true
+		i = 0
+	}
+	d.N = len(rs)
+
+	if d.N < len(d.Rects) {
+		d.Rects[d.N] = r
+		d.N++
+
+		return
 	}
 
-	d.Rects[d.N] = r
-	d.N++
-	d.coalesce()
+	// Merging at the cap compares every pair. Most large changes turn the set
+	// full a few operations later, so that work waits for finish.
+	if d.late == nil {
+		if d.late = lateCache.Swap(nil); d.late == nil {
+			d.late = new([]image.Rectangle)
+		}
+	}
+	*d.late = append(*d.late, r)
+}
+
+// finish merges the boxes that waited. A diff calls it once after its last add.
+func (d *Set) finish() {
+	if d.late == nil {
+		return
+	}
+
+	for _, r := range *d.late {
+		if d.full {
+			break
+		}
+		// The closest pair becomes one box, which can reach any other.
+		if d.N == len(d.Rects) {
+			d.mergeClosest()
+		}
+		d.Rects[d.N] = r
+		d.N++
+		d.coalesce()
+	}
+
+	if cap(*d.late) <= maxPooledArenaCap {
+		*d.late = (*d.late)[:0]
+		lateCache.Store(d.late)
+	}
+	d.late = nil
 }
 
 // coalesce merges every pair that meets within Gap.
