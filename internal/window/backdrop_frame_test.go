@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/chinmay-sawant/ownframe/internal/page"
@@ -65,7 +66,9 @@ func (g *glassGame) Update() error {
 	}
 	g.ran = true
 	g.suite()
-	g.random()
+	g.random(glassPage, surfaceBackdrop)
+	// A frosted bar that sticks to the top while the page scrolls below it.
+	g.random(strings.Replace(glassPage, `<body>`, `<body><div class="pane" style="position:sticky;top:0;z-index:5">bar</div>`, 1), surfaceSticky)
 	return nil
 }
 
@@ -87,7 +90,7 @@ func (g *glassGame) suite() {
 				return
 			}
 			g.shell.renderer.ResetBackdropStats()
-			if !g.compare(dst, s.name) {
+			if !g.compare(dst, s.name, surfaceBackdrop) {
 				return
 			}
 		}
@@ -115,8 +118,8 @@ const glassPage = `<html><head><style>body{margin:0;color:#fff;background:#20204
 <div class="pane"><b id="title">{{.Title}}</b></div>{{if .Second}}<div class="pane"><div class="c" id="c1">one</div><div class="c" id="c2">two</div></div>{{end}}
 <p id="over">{{.Over}}</p></div><div class="fix">fixed</div></body></html>`
 
-func (g *glassGame) random() {
-	p, err := page.New(page.Config{Width: fpsWidth, Height: fpsHeight, HTML: glassPage})
+func (g *glassGame) random(source string, surface paintSurface) {
+	p, err := page.New(page.Config{Width: fpsWidth, Height: fpsHeight, HTML: source})
 	if err != nil {
 		g.t.Error(err)
 		return
@@ -168,18 +171,18 @@ func (g *glassGame) random() {
 			g.t.Error(err)
 			return
 		}
-		if !g.compare(dst, fmt.Sprintf("step %d, change %d", step, what)) {
+		if !g.compare(dst, fmt.Sprintf("step %d, change %d", step, what), surface) {
 			return
 		}
 	}
 	stats := g.shell.renderer.BackdropStats()
-	g.t.Logf("random: %+v", stats)
-	if stats.Partial < 10 || stats.Full < 10 {
+	g.t.Logf("random on the %s surface: %+v", fpsSurface(surface), stats)
+	if surface == surfaceBackdrop && stats.Partial < 10 || stats.Full < 10 || stats.Reuses < 10 {
 		g.t.Errorf("random changes gave %+v", stats)
 	}
 }
 
-func (g *glassGame) compare(dst *ebiten.Image, what string) bool {
+func (g *glassGame) compare(dst *ebiten.Image, what string, surface paintSurface) bool {
 	s := g.shell
 	if err := s.syncImage(); err != nil {
 		g.t.Error(err)
@@ -188,7 +191,8 @@ func (g *glassGame) compare(dst *ebiten.Image, what string) bool {
 	s.scrollX, s.scrollY = g.page.ScrollOffset()
 	s.drawContent(dst)
 	s.frameCommit()
-	if s.surface != surfaceBackdrop {
+	// A sticky page at the top of its scroll range needs no projection.
+	if s.surface != surface && (surface != surfaceSticky || s.surface != surfaceBackdrop || s.scrollY != 0) {
 		g.t.Errorf("%s: surface %v", what, s.surface)
 		return false
 	}
@@ -197,7 +201,11 @@ func (g *glassGame) compare(dst *ebiten.Image, what string) bool {
 	want := ebiten.NewImage(fpsWidth, fpsHeight)
 	defer want.Deallocate()
 	want.Fill(s.pageBackground())
-	plain.DrawVisiblePinned(want, s.display, -float64(s.scrollX), -float64(s.scrollY),
+	display := s.display
+	if s.surface == surfaceSticky {
+		display = s.stickyDisplay()
+	}
+	plain.DrawVisiblePinned(want, display, -float64(s.scrollX), -float64(s.scrollY),
 		s.viewportPinZ(), -float64(s.redrawX), -float64(s.redrawY))
 	gotPix, wantPix := make([]byte, 4*fpsWidth*fpsHeight), make([]byte, 4*fpsWidth*fpsHeight)
 	dst.ReadPixels(gotPix)

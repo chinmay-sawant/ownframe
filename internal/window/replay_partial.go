@@ -36,11 +36,7 @@ func (s *shell) drawBackdrop(dst *ebiten.Image, taker dirtyTaker, sameSurface bo
 		for i := range damage {
 			damage[i] = damage[i].Sub(scroll)
 		}
-		s.renderer.DrawBackdropFrame(frame, replay.BackdropFrame{
-			Display: display, Background: s.pageBackground(), Damage: damage,
-			Dx: -float64(s.scrollX), Dy: -float64(s.scrollY),
-			PinZ: s.viewportPinZ(), PinDx: -float64(s.redrawX), PinDy: -float64(s.redrawY),
-		})
+		s.renderer.DrawBackdropFrame(frame, s.backdropFrame(display, damage))
 	}
 	op := &ebiten.DrawImageOptions{Blend: ebiten.BlendCopy}
 	op.GeoM.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
@@ -51,6 +47,15 @@ func (s *shell) drawBackdrop(dst *ebiten.Image, taker dirtyTaker, sameSurface bo
 	s.partial.whole = false
 	s.partial.backdropClean = clean
 	s.partial.backdropDisplay = display
+}
+
+// backdropFrame is directReplay's view of display for DrawBackdropFrame.
+func (s *shell) backdropFrame(display *layout.Display, damage []image.Rectangle) replay.BackdropFrame {
+	return replay.BackdropFrame{
+		Display: display, Background: s.pageBackground(), Damage: damage,
+		Dx: -float64(s.scrollX), Dy: -float64(s.scrollY),
+		PinZ: s.viewportPinZ(), PinDx: -float64(s.redrawX), PinDy: -float64(s.redrawY),
+	}
 }
 
 // drawTileSurface repaints damaged tiles and presents the affected area.
