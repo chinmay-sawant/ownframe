@@ -1,6 +1,8 @@
 package draw
 
 import (
+	"slices"
+
 	"github.com/chinmay-sawant/blinkless/layout"
 )
 
@@ -15,7 +17,8 @@ const hoverPatchShare = 2
 const hoverPatchSides = 2
 
 // HoverScopesFit applies the geometric budget to CSS-selected subtree IDs.
-// Empty scopes mean no selector changed and need no layout.
+// Empty scopes mean no selector changed and need no layout. A table row has no
+// box, and patching it lays its table out again, so the table counts.
 func HoverScopesFit(boxes []layout.Box, ids []string) bool {
 	if len(ids) == 0 {
 		return true
@@ -24,8 +27,16 @@ func HoverScopesFit(boxes []layout.Box, ids []string) bool {
 	for _, id := range ids {
 		found := false
 		for i := range boxes {
-			if id != "" && boxes[i].ID == id {
+			if id == "" {
+				break
+			}
+			if boxes[i].ID == id {
 				roots = append(roots, i)
+				found = true
+				break
+			}
+			if boxes[i].RowID == id && boxes[i].ParentIndex >= 0 {
+				roots = append(roots, boxes[i].ParentIndex)
 				found = true
 				break
 			}
@@ -35,6 +46,22 @@ func HoverScopesFit(boxes []layout.Box, ids []string) bool {
 		}
 	}
 	return hoverPatchFits(boxes, roots)
+}
+
+// HoverRootsCover reports whether every box that scopes names lies in the
+// subtree of a box that roots names.
+func HoverRootsCover(boxes []layout.Box, roots, scopes []string) bool {
+	for _, scope := range scopes {
+		idx := slices.IndexFunc(boxes, func(b layout.Box) bool { return b.ID == scope })
+		for idx >= 0 && idx < len(boxes) && !slices.Contains(roots, boxes[idx].ID) {
+			idx = boxes[idx].ParentIndex
+		}
+		if idx < 0 || idx >= len(boxes) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // HoverPatchRoots returns the ids whose subtrees a hover-only change must

@@ -1,7 +1,6 @@
 package nav
 
 import (
-	"hash/fnv"
 	"strings"
 	"testing"
 )
@@ -10,10 +9,8 @@ func TestSourceRecordsHashAndTemplateMode(t *testing.T) {
 	t.Parallel()
 
 	for _, html := range []string{"", "{", "}}", "{{", "{{{", "a{{b}}c", "<p>plain</p>", "<p>{{.X}}</p>"} {
-		h := fnv.New64a()
-		_, _ = h.Write([]byte(html))
 		template := Source(html, false)
-		if template.HTML != html || template.Hash != h.Sum64() || template.Static ||
+		if template.HTML != html || template.Hash != Hash(html) || template.Static ||
 			template.Execute != strings.Contains(html, "{{") {
 			t.Fatalf("template entry for %q = %+v", html, template)
 		}

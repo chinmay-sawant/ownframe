@@ -584,6 +584,12 @@ func syncForm(p *Page, body string) string {
 	if !sameSourceBytes(body, snap.lastBody.source) {
 		hash = syncHash(p, body)
 	}
+	noControls := len(snap.live) == 0 && len(snap.order) == 0
+	if noControls && p.plain.plain(body) {
+		p.plain.body = body
+
+		return publishForm(p, formMerge{body: body, hash: hash, out: body, outHash: hash, built: true}, snap)
+	}
 	hasControls, spans, anon, hasButtons := form.ScanAllCached(body, hash)
 
 	// Pages without form controls skip the button rewrite, the merge, the
@@ -591,8 +597,14 @@ func syncForm(p *Page, body string) string {
 	// sync is empty and the new body carries no control tags, so every one
 	// of those steps is a no-op; only the focus handoff, the bookkeeping,
 	// and the emoji pass below can change anything.
-	if len(snap.live) == 0 && len(snap.order) == 0 && !hasControls {
-		return publishForm(p, formMerge{body: body, hash: hash}, snap)
+	if noControls && !hasControls {
+		out := publishForm(p, formMerge{body: body, hash: hash}, snap)
+		p.plain.body = ""
+		if sameSourceBytes(out, body) && sameSourceBytes(body, p.plain.checked) {
+			p.plain.body = body
+		}
+
+		return out
 	}
 
 	// The fused scan flags exactly the inputs the button rewrite replaces

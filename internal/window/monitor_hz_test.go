@@ -154,6 +154,47 @@ func TestPaceGameDynamicMultiMonitorMove(t *testing.T) {
 	}
 }
 
+// The window stays hidden until the first present, so the first probe guesses
+// the primary monitor. It must not hold for the whole re-probe interval: a
+// window on a 144 Hz monitor ran its first two seconds at the primary's 165.
+func TestPaceGameReprobesOnceWindowIsFound(t *testing.T) {
+	t.Parallel()
+
+	found, probes := false, 0
+	g := &paceGame{
+		autoMonitorHz: true,
+		maxFPS:        165,
+		monitorHz:     165,
+		sampleMonitor: func() monitorSample { return monitorSample{winW: 1920, winH: 1080, found: found} },
+		probeMonitorHz: func(_, _, _, _ int) int {
+			probes++
+			if found {
+				return 144
+			}
+			return 165
+		},
+		setTPS: func(int) {},
+	}
+
+	t0 := time.Unix(1500, 0)
+	g.refreshMonitorHz(t0)
+	g.refreshMonitorHz(t0.Add(monitorStartInterval))
+	if g.maxFPS != 165 || probes != 1 {
+		t.Fatalf("hidden window: cap %d after %d probes, want the guess from one probe", g.maxFPS, probes)
+	}
+
+	found = true
+	g.refreshMonitorHz(t0.Add(2 * monitorStartInterval))
+	if g.maxFPS != 144 {
+		t.Fatalf("cap = %d once the window is found, want 144", g.maxFPS)
+	}
+	g.refreshMonitorHz(t0.Add(3 * monitorStartInterval))
+	g.refreshMonitorHz(t0.Add(2*monitorStartInterval + monitorCheckInterval))
+	if probes != 2 {
+		t.Fatalf("a found window was probed %d times, want 2", probes)
+	}
+}
+
 func TestPaceGameExplicitCapIgnoresMonitorChanges(t *testing.T) {
 	t.Parallel()
 

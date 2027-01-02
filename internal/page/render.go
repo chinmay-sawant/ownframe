@@ -142,9 +142,10 @@ func execTemplate(p *Page, track bool) (string, error) {
 		hint = len(p.lastSyncBody)
 	}
 
-	body, err := draw.ExecuteReuse(
+	buf := takeExecBuffer(p, hint)
+	body, err := draw.ExecuteBuffer(
 		track,
-		hint,
+		buf,
 		p.lastSyncBody,
 		&p.stats.lastTemplate,
 		func(w *bytes.Buffer) error {
@@ -158,12 +159,13 @@ func execTemplate(p *Page, track bool) (string, error) {
 			return p.tpl.Execute(w, p.data)
 		},
 	)
+	putExecBuffer(p, buf, len(body))
 	if err != nil {
 		return "", err
 	}
 	// New and Load check the template text, but {{range}} and {{template}}
 	// can expand it far past the node and depth limits, so check what ran.
-	if err := checkDOMLimits(body); err != nil {
+	if err := p.plain.checkBody(body); err != nil {
 		return "", err
 	}
 
@@ -328,6 +330,7 @@ func drawStaged(ctx context.Context, p *Page,
 			p.cache.SetSource(plan.source)
 			p.statePseudos = p.cache.StatePseudos()
 			noteCacheSource(p)
+			keepSubtreeRisk(p)
 			p.committedSource = plan.source
 			noteRelayed(p, state)
 			paintOverlays(p, patched)

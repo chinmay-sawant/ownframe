@@ -43,7 +43,7 @@ func (p *Page) CursorImage() (host.CursorBitmap, bool) {
 		return host.CursorBitmap{}, false
 	}
 
-	value := boxByID(p, id).Declared["cursor"]
+	value := hoverBox(p, id).Declared["cursor"]
 	if !strings.Contains(strings.ToLower(value), "url(") {
 		return host.CursorBitmap{}, false
 	}

@@ -505,7 +505,7 @@ func layoutStaged(ctx context.Context, p *Page,
 		// which scope a :has or sibling-after-:hover rule belongs to.
 		if !hoverRiskAny(p) {
 			geoRoots, geoOK := draw.HoverPatchRoots(p.boxes, p.last.Hover, state.Hover)
-			if geoOK && !slices.Equal(geoRoots, scope.roots) {
+			if geoOK && !slices.Equal(geoRoots, scope.roots) && draw.HoverRootsCover(p.boxes, geoRoots, scope.roots) {
 				patched, retryErr := listHoverPatched(ctx, p, styled, state, geoRoots)
 				if retryErr == nil {
 					p.stats.hoverPatches++
@@ -530,7 +530,9 @@ func layoutStaged(ctx context.Context, p *Page,
 	}
 	p.commitRoots = nil
 	p.stats.fullLayouts++
-	display, err := draw.List(ctx, styled, state)
+	// Without a clean copy of the operations there is nothing to copy from.
+	base, _ := spliceBase(p)
+	display, err := draw.List(ctx, styled, state, base)
 	previous := p.draw.Display
 	if err == nil && checkReflow && hoverRootReflowed(previous, display, scope.roots) &&
 		(len(refusedGeoRoots) == 0 || hoverRootReflowed(previous, display, refusedGeoRoots)) {
@@ -744,24 +746,13 @@ func reuseUnchangedHoverStyle(p *Page, state render.State) (*css.Document, bool)
 }
 
 func findHoverScopes(p *Page, styled *css.Document, state render.State) ([]string, bool) {
-	// The cascade knows which selectors changed. Prefer those scopes over
-	// the common ancestor of two controls, which can include a whole toolbar.
-	// The cascade evaluates the full selector per node (including :has and
-	// sibling combinators), so its scopes stay safe when the sheets use those
-	// patterns. The geometric fallback cannot prove which element a risky
-	// selector belongs to, so any escaping selector in the sheets forces a
-	// full layout once the cascade scopes do not fit.
-	if roots, ok := styled.HoverChangedScopes(p.last.Hover); ok {
-		if draw.HoverScopesFit(p.boxes, roots) {
-			return roots, true
-		}
-		if hoverRiskAny(p) {
-			return nil, false
-		}
-	} else if hoverRiskAny(p) {
-		return nil, false
-	}
-	return draw.HoverPatchRoots(p.boxes, p.last.Hover, state.Hover)
+	// The cascade evaluates the full selector per node, including :has,
+	// sibling combinators and the ancestors of the hovered element, so its
+	// scopes hold every element that changed. When they have no box or are too
+	// wide, a patch of anything narrower would leave one of them stale.
+	roots, ok := styled.HoverChangedScopes(p.last.Hover)
+
+	return roots, ok && draw.HoverScopesFit(p.boxes, roots)
 }
 
 // hoverRiskAny reports whether the sheets contain any selector that can style
@@ -942,7 +933,7 @@ func listHoverPatched(ctx context.Context, p *Page,
 			p.commitRoots = nil
 			return nil, errHoverPatchEmpty
 		}
-		p.commitRoots = append([]string{}, roots...)
+		p.commitRoots = hoverCommitRoots(p, roots)
 		return patched, nil
 	}
 
@@ -970,9 +961,21 @@ func listHoverPatched(ctx context.Context, p *Page,
 		current = patch.Display
 	}
 
-	p.commitRoots = append([]string{}, roots...)
+	p.commitRoots = hoverCommitRoots(p, roots)
 
 	return current, nil
+}
+
+// hoverCommitRoots scopes the commit to the patched roots. A table row has no
+// box to scope by, so it leaves the whole page.
+func hoverCommitRoots(p *Page, roots []string) []string {
+	for _, root := range roots {
+		if !hasBox(p, root) {
+			return nil
+		}
+	}
+
+	return append([]string{}, roots...)
 }
 
 // A subtree splice can replace every operation named by its root. When

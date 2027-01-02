@@ -34,6 +34,9 @@ type recordedSubtreePatch struct {
 	openStart int
 	edits     []ElementEdit
 	ancestors []string
+	// nextStart and nextEnd bound the replaced content in the newer source.
+	// Both are zero for an attribute patch.
+	nextStart, nextEnd int
 }
 
 // tryPrepareSubtreeReuse checks whether a Redraw whose synced HTML changed can
@@ -51,7 +54,7 @@ func tryPrepareSubtreeReuse(
 	}
 
 	ds := draw.Clock(track)
-	recorded, ok := diffIDSubtrees(p.committedSource, source)
+	recorded, ok := p.labels.diff(p.committedSource, source)
 	if !ok || len(recorded) == 0 {
 		return nil, nil, false
 	}
@@ -175,6 +178,19 @@ func subtreeCSSRisky(p *Page) bool {
 		p.subtreeRisky = risky
 	}
 	return risky
+}
+
+// keepSubtreeRisk carries a clean verdict over to the source a subtree patch
+// just committed. A patch runs only on a page whose sheets are clean, and it
+// never adds, removes, or edits a style element: diffIDSubtrees refuses a
+// change inside one and a fragment that holds one.
+func keepSubtreeRisk(p *Page) {
+	if p.subtreeRiskRev == 0 || p.subtreeRisky {
+		return
+	}
+	p.subtreeRiskRev = p.cacheRev
+	p.subtreeRiskHash = p.cacheHash
+	p.subtreeRiskLen = p.cacheLen
 }
 
 func hasEscapingHTMLStyleCSS(src string) bool {
@@ -617,7 +633,7 @@ func diffIDSubtrees(prev, next string) ([]recordedSubtreePatch, bool) {
 
 		prevInner := prev[anc.openEnd:pCloseStart]
 		nextInner := next[anc.nOpenEnd:nCloseStart]
-		if len(next) > minLargeDocForRatioCap && len(nextInner) > len(next)/2 {
+		if tooLargeForReuse(next, nextInner) {
 			return nil, false
 		}
 		if containsDisallowedFragmentTag(prevInner) || containsDisallowedFragmentTag(nextInner) {
@@ -637,19 +653,13 @@ func diffIDSubtrees(prev, next string) ([]recordedSubtreePatch, bool) {
 			return nil, false
 		}
 
-		var contentEdit ElementEdit
-		if nextInner == "" || !strings.ContainsAny(nextInner, "<&\r") {
-			txt := nextInner
-			contentEdit = ElementEdit{Text: &txt}
-		} else {
-			frag := nextInner
-			contentEdit = ElementEdit{InnerHTML: &frag}
-		}
 		patches = append(patches, recordedSubtreePatch{
 			id:        anc.id,
 			openStart: anc.openEnd,
-			edits:     []ElementEdit{contentEdit},
+			edits:     []ElementEdit{contentEdit(nextInner)},
 			ancestors: sc.ancestorIDs(ancIdx),
+			nextStart: anc.nOpenEnd,
+			nextEnd:   nCloseStart,
 		})
 
 		sc.stack = sc.stack[:ancIdx]

@@ -56,13 +56,18 @@ func UnknownPseudos() render.StatePseudos {
 	return render.StatePseudos{Hover: true, Active: true, Focus: true}
 }
 
-// List lays a styled document out with the state's image resolver.
-func List(ctx context.Context, styled *css.Document, state render.State) (*layout.Display, error) {
+// List lays a styled document out with the state's image resolver. previous is
+// the display the page shows now, without anything painted over it, or nil. The
+// layout copies the parts of it that did not change.
+func List(
+	ctx context.Context, styled *css.Document, state render.State, previous *layout.Display,
+) (*layout.Display, error) {
 	return render.DisplayListDocumentOptions(ctx, styled, layout.Options{
 		Images:                 state.Images,
 		RetainState:            state.RetainState,
 		CullWindow:             state.CullWindow,
 		HostRoundedBackgrounds: true,
+		Previous:               previous,
 	})
 }
 

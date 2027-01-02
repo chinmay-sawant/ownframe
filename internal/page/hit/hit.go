@@ -5,11 +5,22 @@ package hit
 import "github.com/chinmay-sawant/blinkless/layout"
 
 // Spot is one point query: the innermost box under the point and the
-// innermost id-bearing box under it.
+// innermost id-bearing box under it. Hover is the id the pointer hovers there.
 type Spot struct {
-	Box layout.Box
-	OK  bool
-	ID  string
+	Box   layout.Box
+	OK    bool
+	ID    string
+	Hover string
+}
+
+// HoverID returns the id a pointer over the box hovers, which is the id of the
+// table row for a cell without one. The row has no box that could be hit.
+func HoverID(b *layout.Box) string {
+	if b.ID != "" {
+		return b.ID
+	}
+
+	return b.RowID
 }
 
 // contains reports whether the point lies in the box, far edges included.
@@ -52,6 +63,9 @@ func Scan(boxes []layout.Box, x, y float64) Spot {
 		if b.ID != "" {
 			spot.ID = b.ID
 		}
+		if id := HoverID(&b); id != "" {
+			spot.Hover = id
+		}
 	}
 
 	return spot
@@ -78,23 +92,26 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 	content := Spot{}
 	pinned := Spot{}
 
-	for i, item := range items {
+	for _, item := range items {
 		px, py := x, y
 		spot := &content
 		if item.Fixed {
 			px, py = vx, vy
-			if !unpainted(items, i) {
+			if !item.Bare {
 				spot = &pinned
 			}
 		}
-		if !contains(item.Box, px, py) {
+		if !contains(*item.Box, px, py) {
 			continue
 		}
 
-		spot.Box = item.Box
+		spot.Box = *item.Box
 		spot.OK = true
 		if item.Box.ID != "" {
 			spot.ID = item.Box.ID
+		}
+		if id := HoverID(item.Box); id != "" {
+			spot.Hover = id
 		}
 	}
 	if pinned.OK {
@@ -105,18 +122,17 @@ func ScanList(items []Item, x, y float64, scrollX, scrollY int) Spot {
 }
 
 // unpainted reports whether neither the fixed box at index nor any fixed
-// ancestor of it paints anything. items are in box order, so ParentIndex
-// indexes them.
-func unpainted(items []Item, index int) bool {
-	if !items[index].Box.Fixed {
+// ancestor of it paints anything.
+func unpainted(boxes []layout.Box, index int) bool {
+	if !boxes[index].Fixed {
 		return false
 	}
 
-	for i := index; items[i].Box.Fixed; {
-		if len(items[i].Box.OperationIDs) > 0 {
+	for i := index; boxes[i].Fixed; {
+		if len(boxes[i].OperationIDs) > 0 {
 			return false
 		}
-		next := items[i].Box.ParentIndex
+		next := boxes[i].ParentIndex
 		if next < 0 || next >= i {
 			break
 		}

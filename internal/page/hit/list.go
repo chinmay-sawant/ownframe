@@ -5,9 +5,15 @@ import "github.com/chinmay-sawant/blinkless/layout"
 // Item is one box in the hit list, with the space its rectangle lives in.
 // A box the window pins to the viewport is tested in viewport coordinates,
 // because the window paints it there while the content below scrolls under it.
+//
+// Box points into the box list the item was built from, so a list of items is
+// only good for as long as that box list is.
 type Item struct {
-	Box   layout.Box
+	Box   *layout.Box
 	Fixed bool
+	// Bare marks a fixed box that paints nothing, and has no painted fixed box
+	// around it: it covers nothing, so it ranks with the content.
+	Bare bool
 }
 
 // maxLinearFixed caps the indexed fixed-root path below. At most that many
@@ -30,7 +36,7 @@ func List(out []Item, boxes, fixed []layout.Box) []Item {
 	}
 	if len(fixed) == 0 {
 		for i := range boxes {
-			out[i] = Item{Box: boxes[i]}
+			out[i] = Item{Box: &boxes[i]}
 		}
 
 		return out
@@ -41,10 +47,14 @@ func List(out []Item, boxes, fixed []layout.Box) []Item {
 
 	roots := fixedRootSet(boxes, fixed)
 	for i := range boxes {
-		out[i] = Item{Box: boxes[i], Fixed: inFixedSet(boxes, i, roots)}
+		out[i] = fixedItem(boxes, i, inFixedSet(boxes, i, roots))
 	}
 
 	return out
+}
+
+func fixedItem(boxes []layout.Box, index int, fixed bool) Item {
+	return Item{Box: &boxes[index], Fixed: fixed, Bare: fixed && unpainted(boxes, index)}
 }
 
 // fixedRootSet resolves the pinned boxes to their indices in boxes. A fixed
@@ -110,7 +120,7 @@ func listKeyed(out []Item, boxes, fixed []layout.Box) []Item {
 		roots[keyOf(b)] = true
 	}
 	for i := range boxes {
-		out[i] = Item{Box: boxes[i], Fixed: inFixed(boxes, i, roots)}
+		out[i] = fixedItem(boxes, i, inFixed(boxes, i, roots))
 	}
 
 	return out

@@ -7,6 +7,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 	"image"
+	"runtime"
 )
 
 type imeState struct {
@@ -25,6 +26,9 @@ func (s *shell) imeInit() {
 	s.ime.composer.OnComposition = s.imeComposition
 	s.ime.composer.OnCommit = s.imeCommit
 	s.ime.composer.OnEndByUser = s.imeEndByUser
+	if runtime.GOOS == "windows" {
+		s.imeMove.settle = imeMoveSettle
+	}
 }
 
 func (s *shell) imeHandled() bool { return s.ime.handled }

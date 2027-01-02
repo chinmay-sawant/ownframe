@@ -2,6 +2,7 @@
 package page
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"github.com/chinmay-sawant/blinkless/css"
@@ -11,6 +12,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/motion"
 	"github.com/chinmay-sawant/ownframe/internal/page/dirty"
 	"github.com/chinmay-sawant/ownframe/internal/page/draw"
+	"github.com/chinmay-sawant/ownframe/internal/page/hit"
 	"github.com/chinmay-sawant/ownframe/internal/page/nav"
 	"github.com/chinmay-sawant/ownframe/internal/page/scroll"
 	"github.com/chinmay-sawant/ownframe/internal/page/source"
@@ -89,6 +91,13 @@ type Page struct {
 	// path use markFormDirty to set the flag.
 	lastSyncBody string
 	formDirty    bool
+	// plain and execBuf serve the redraws that change a little text
+	// (plain_change.go). lock: page loop
+	plain   plainBody
+	execBuf *bytes.Buffer
+	// labels finds the element a redraw changed last (label_diff.go). lock:
+	// page loop
+	labels labelDiff
 	// files reads the watched template and theme files; nil means the OS.
 	files source.Reader
 	// syncCalls counts hashes and button rewrites on the sync path, so tests
@@ -163,8 +172,10 @@ type Page struct {
 	stickyViewFrom    *layout.Display
 	stickyViewGen     uint64
 	stickyViewAt      scrollViewport
-	stickyOrder       []int
-	stickyOrderFrom   *layout.Display
+	paintHits         hit.PaintList
+	// paintOrdered marks hits that follow the paint order, not the box order.
+	paintOrdered    bool
+	stickyOrderFrom *layout.Display
 	// commitRoots scopes the current commit to the patched element ids: the
 	// hover patch roots, one PatchElement id, or a PatchElements id list. A
 	// nil slice means a full layout, whose change can reach any box.

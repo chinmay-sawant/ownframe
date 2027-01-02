@@ -120,7 +120,7 @@ func TestListRebuildReusesStorage(t *testing.T) {
 		t.Fatal("shortened list did not update its fixed root")
 	}
 	for _, item := range items[:cap(items)][1:] {
-		if item.Box.ID != "" || item.Fixed {
+		if item.Box != nil || item.Fixed {
 			t.Fatal("shortened list retained a removed box")
 		}
 	}
@@ -143,7 +143,7 @@ func TestListPinsFixedSubtree(t *testing.T) {
 	if len(items) != 3 || !items[0].Fixed || !items[1].Fixed || items[2].Fixed {
 		t.Fatalf("fixed flags = %v %v %v, want head and its child", items[0].Fixed, items[1].Fixed, items[2].Fixed)
 	}
-	if !IsFixed(items, items[1].Box) || IsFixed(items, items[2].Box) || IsFixed(items, layout.Box{}) {
+	if !IsFixed(items, *items[1].Box) || IsFixed(items, *items[2].Box) || IsFixed(items, layout.Box{}) {
 		t.Fatal("IsFixed disagreed with the list")
 	}
 }

@@ -325,13 +325,14 @@ type hitItem = hit.Item
 // boxSpot is one point query against the box index: the innermost box under
 // the point and the innermost id-bearing box under it.
 type boxSpot struct {
-	box Box
-	ok  bool
-	id  string
+	box   Box
+	ok    bool
+	id    string
+	hover string
 }
 
 func spotFrom(s hit.Spot) boxSpot {
-	return boxSpot{box: s.Box, ok: s.OK, id: s.ID}
+	return boxSpot{box: s.Box, ok: s.OK, id: s.ID, hover: s.Hover}
 }
 
 // boxAt answers the point query against the page's boxes. Click, Press,

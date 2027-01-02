@@ -5,6 +5,8 @@ import (
 	"io"
 	"sync"
 	"time"
+
+	"github.com/chinmay-sawant/ownframe/internal/page/source"
 )
 
 // bufferPool reuses template execution scratch buffers across frames so a
@@ -82,31 +84,39 @@ func ExecuteReuse(
 	last *time.Duration,
 	run func(*bytes.Buffer) error,
 ) (string, error) {
+	buf := acquireBuffer(hint)
+	defer releaseBuffer(buf)
+
+	return ExecuteBuffer(track, buf, prev, last, run)
+}
+
+// ExecuteBuffer is ExecuteReuse with a caller-owned scratch buffer, for a page
+// that renders a body above the pool's size cap on every changed frame. It
+// resets buf first and never hands its bytes out: the result is prev or a copy.
+func ExecuteBuffer(
+	track bool,
+	buf *bytes.Buffer,
+	prev string,
+	last *time.Duration,
+	run func(*bytes.Buffer) error,
+) (string, error) {
 	start := Clock(track)
 
-	buf := acquireBuffer(hint)
+	buf.Reset()
 
 	err := run(buf)
 	if last != nil {
 		Note(track, last, start)
 	}
 	if err != nil {
-		releaseBuffer(buf)
-
 		return "", err
 	}
 
-	raw := buf.Bytes()
-	if prev != "" && len(raw) == len(prev) && string(raw) == prev {
-		releaseBuffer(buf)
-
+	if raw := buf.Bytes(); prev != "" && string(raw) == prev {
 		return prev, nil
 	}
 
-	out := buf.String()
-	releaseBuffer(buf)
-
-	return out, nil
+	return buf.String(), nil
 }
 
 // ExecuteWriter runs run into a pooled buffer grown to hint bytes when
@@ -135,20 +145,6 @@ func ExecuteWriter(track bool, hint int, last *time.Duration, run func(io.Writer
 	return out, nil
 }
 
-// HashString hashes s with FNV-1a without converting it to a byte slice.
-// Keys and the page loop use it to compare sources by u64 first, so an
-// unchanged frame skips the full-source memcmp.
-func HashString(s string) uint64 {
-	const (
-		offset64 = 14695981039346656037
-		prime64  = 1099511628211
-	)
-
-	hash := uint64(offset64)
-	for i := 0; i < len(s); i++ {
-		hash ^= uint64(s[i])
-		hash *= prime64
-	}
-
-	return hash
-}
+// HashString is the source hash the draw keys and the page loop compare first,
+// so an unchanged frame skips the full-source memcmp.
+func HashString(s string) uint64 { return source.Hash(s) }

@@ -6,6 +6,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 	"image"
+	"time"
 )
 
 func (s *shell) imeCancelSession() error {
@@ -68,6 +69,7 @@ func (s *shell) imeNewSession() *textinput.SessionOptions {
 // imeResize restarts the session when the field box moves because Ebiten
 // keeps the caret bounds from the session start.
 func (s *shell) imeResize() {
+	s.imeMove.wake = time.Time{}
 	target, ok := s.app.(host.IME)
 	if !ok || s.ime.field == "" {
 		return
@@ -81,12 +83,36 @@ func (s *shell) imeResize() {
 	}
 
 	box, _, _, _, ok := target.IMEContext()
-	if !ok || imeNear(s.imeCaretScreenRect(box), s.ime.caret) {
+	if !ok {
+		return
+	}
+	caret := s.imeCaretScreenRect(box)
+	if imeNear(caret, s.ime.caret) {
+		s.imeMove.at = time.Time{}
+		return
+	}
+	if s.imeMove.waits(caret, time.Now()) {
 		return
 	}
 
 	s.ime.composer.Confirm()
 	s.ime.last = ""
+}
+
+// waits records where the caret is and reports whether it moved too recently
+// to restart the session for it.
+func (m *imeMove) waits(caret image.Rectangle, now time.Time) bool {
+	if m.at.IsZero() || !imeNear(caret, m.to) {
+		m.to, m.at = caret, now
+	}
+	due := m.at.Add(m.settle)
+	if now.Before(due) {
+		m.wake = due
+		return true
+	}
+	m.at = time.Time{}
+
+	return false
 }
 
 // imeNear reports whether two caret boxes are close enough that the

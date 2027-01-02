@@ -8,6 +8,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/chinmay-sawant/ownframe/internal/page/form"
 	"github.com/chinmay-sawant/ownframe/internal/page/gesture"
+	"github.com/chinmay-sawant/ownframe/internal/page/hit"
 )
 
 // pageDrag is the claimed pointer capture stored on the page.
@@ -566,6 +567,7 @@ func (p *Page) Drop(ctx context.Context, files []Drop) error {
 // The innermost box with an id under the point wins; an empty point clears it.
 // The id scan runs innermost-first and stops at the first id-bearing box,
 // so a hover over a deep leaf skips the prefix Press and Click still walk.
+// A table row has no box, so a cell without an id hovers the row it is in.
 func (p *Page) Hover(ctx context.Context, x, y float64) error {
 	if err := useContext(ctx); err != nil {
 		return err
@@ -669,7 +671,7 @@ func paintHover(ctx context.Context, p *Page, prev, id string) (bool, error) {
 		return false, nil
 	}
 
-	handled, err := p.handlers.Hover(ctx, boxByID(p, prev), boxByID(p, id))
+	handled, err := p.handlers.Hover(ctx, hoverBox(p, prev), hoverBox(p, id))
 	if err != nil {
 		return false, err
 	}
@@ -702,22 +704,52 @@ func boxIDAt(p *Page, x, y float64) string {
 func hoverIDAt(p *Page, x, y float64) string {
 	ensureStickyBoxes(p)
 	if len(p.hits) != 0 {
-		return boxIDAt(p, x, y)
+		return boxAt(p, x, y).hover
 	}
 
 	for i := len(p.boxes) - 1; i >= 0; i-- {
 		b := &p.boxes[i]
-		if b.ID == "" {
+		id := hit.HoverID(b)
+		if id == "" {
 			continue
 		}
 		if x < b.X || y < b.Y || x > b.X+b.W || y > b.Y+b.H {
 			continue
 		}
 
-		return b.ID
+		return id
 	}
 
 	return ""
+}
+
+// hoverBox returns the box of a hovered id. A table row has none, so the cells
+// that name it stand in: their union, with what the first one inherits.
+func hoverBox(p *Page, id string) Box {
+	box := boxByID(p, id)
+	if id == "" || hasBox(p, id) {
+		return box
+	}
+
+	for i := range p.boxes {
+		cell := &p.boxes[i]
+		if cell.RowID != id {
+			continue
+		}
+		if box.Declared == nil && box.W == 0 {
+			box = Box{
+				ID: id, ParentIndex: cell.ParentIndex, Declared: cell.Declared, Fixed: cell.Fixed,
+				X: cell.X, Y: cell.Y, W: cell.W, H: cell.H,
+			}
+
+			continue
+		}
+		right, bottom := max(box.X+box.W, cell.X+cell.W), max(box.Y+box.H, cell.Y+cell.H)
+		box.X, box.Y = min(box.X, cell.X), min(box.Y, cell.Y)
+		box.W, box.H = right-box.X, bottom-box.Y
+	}
+
+	return box
 }
 
 // PressedID is the control held by the current pointer gesture.
@@ -789,7 +821,7 @@ func (p *Page) CursorShape() host.Shape {
 
 	in := gesture.Cursor{}
 	if id := p.HoverID(); id != "" {
-		if shape, ok := gesture.DeclaredCursor(boxByID(p, id).Declared["cursor"]); ok {
+		if shape, ok := gesture.DeclaredCursor(hoverBox(p, id).Declared["cursor"]); ok {
 			return shape
 		}
 

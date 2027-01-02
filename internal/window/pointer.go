@@ -5,6 +5,7 @@ import (
 	"github.com/chinmay-sawant/ownframe/internal/host"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"image"
 	"math"
 	"runtime"
 	"time"
@@ -19,6 +20,7 @@ func (s *shell) pointer() error {
 	}
 	x, y := s.cursorPosition()
 	s.cursorX, s.cursorY = x, y
+	s.scrollHover.urgent = justPressedMouse() || inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft)
 	if s.titlebarInset() > 0 && y < 0 && s.mouseDown {
 		_, err := s.pointerMouse(x, y, -1, -1, ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft), inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft), true)
 		return err
@@ -57,8 +59,10 @@ func (s *shell) pointer() error {
 		return s.devTouch(frameW, frameH)
 	}
 
-	if !s.gesture.active && !s.textSel.dragging && !s.scrollActive() {
-		if err := s.hoverCursor(x, y, px, py); err != nil {
+	if !s.gesture.active && !s.textSel.dragging {
+		if s.scrollHoldsHover(x, y) {
+			s.scrollHover.live = true
+		} else if err := s.hoverCursor(x, y, px, py); err != nil {
 			return err
 		}
 	}
@@ -81,15 +85,84 @@ func (s *shell) pointer() error {
 	return s.touch(clicked, frameW, frameH)
 }
 
-// scrollActive reports whether wheel, smooth, or touch-momentum scrolling is
-// currently moving the viewport. Skipping hover updates during active scroll
-// avoids churning sticky hit boxes and hover redraws on every scroll tick.
-func (s *shell) scrollActive() bool {
-	if s.scrollMotion.dragging || s.scrollMotion.vx != 0 || s.scrollMotion.vy != 0 || s.smoothScroll.active {
+// scrollHoldsHover reports whether scrolling in progress keeps hover away from
+// the page this frame. Touch scrolling and its momentum always do. Wheel and
+// smooth scrolling do only while the pointer rests: a move or a press needs
+// the element under the pointer now.
+func (s *shell) scrollHoldsHover(x, y int) bool {
+	if s.scrollMotion.dragging || s.scrollMotion.vx != 0 || s.scrollMotion.vy != 0 {
 		return true
 	}
 	wx, wy := ebiten.Wheel()
-	return wx != 0 || wy != 0
+
+	return (s.smoothScroll.active || wx != 0 || wy != 0) && s.scrollHover.rests(x, y)
+}
+
+const (
+	// scrollHoverSettle is how long the page must stay still before the element
+	// that slid under a resting pointer takes the hover.
+	scrollHoverSettle = 80 * time.Millisecond
+	// scrollHoverLimit bounds how stale the hover gets while scrolling goes on.
+	scrollHoverLimit = 250 * time.Millisecond
+)
+
+// scrollHover delays the hover update for content that scrolls under a
+// resting pointer. Resolving it restyles and lays out the element that slid
+// under the pointer, which is too much to pay on every scrolled frame, so
+// browsers defer it too. wake is when the pending update is due; the pacer
+// reads it, so a parked window wakes up to deliver the last one.
+type scrollHover struct {
+	// x, y, and offset are the window point and scroll offset the page last
+	// resolved hover for.
+	known  bool
+	x, y   int
+	offset image.Point
+	// seen is the newest offset, movedAt when it arrived, and since when the
+	// pending update started to wait.
+	seen           image.Point
+	movedAt, since time.Time
+	wake           time.Time
+	// live marks a frame whose pointer stage could hover the page. urgent
+	// marks a press or release, which must see the current element.
+	live, urgent bool
+}
+
+// rests reports a pointer still at the resolved window point, with no button
+// edge this frame.
+func (h *scrollHover) rests(x, y int) bool {
+	return h.known && !h.urgent && h.x == x && h.y == y
+}
+
+// waits reports whether a pending update should keep waiting at now.
+func (h *scrollHover) waits(x, y int, now time.Time) bool {
+	return !h.wake.IsZero() && now.Before(h.wake) && h.rests(x, y)
+}
+
+// resolved records that the page's hover is current for this point and offset.
+func (h *scrollHover) resolved(x, y int, offset image.Point) {
+	h.known, h.x, h.y = true, x, y
+	h.offset, h.seen, h.wake = offset, offset, time.Time{}
+}
+
+// scrolled runs once per Update, after every stage that can scroll, and
+// schedules the update a new offset makes necessary.
+func (h *scrollHover) scrolled(offset image.Point, now time.Time) {
+	live := h.live
+	h.live = false
+	if !live || !h.known || offset == h.offset {
+		h.wake = time.Time{}
+		return
+	}
+	if h.wake.IsZero() {
+		h.since = now
+	}
+	if h.wake.IsZero() || offset != h.seen {
+		h.seen, h.movedAt = offset, now
+	}
+	h.wake = h.movedAt.Add(scrollHoverSettle)
+	if limit := h.since.Add(scrollHoverLimit); limit.Before(h.wake) {
+		h.wake = limit
+	}
 }
 
 // middleClick asks a screen that opens links in new tabs to open the one here.
@@ -450,11 +523,17 @@ func (s *shell) hoverPushed(px, py float64) hoverState {
 // with the same page hover keeps the applied page cursor: re-resolving it
 // would walk the boxes and the link operations for the shape the window
 // already shows. A thumb or drag path clears that record, so leaving the
-// thumb re-applies the page shape.
+// thumb re-applies the page shape. While the page scrolls under a resting
+// pointer the push and the page cursor wait, as scrollHover describes.
 func (s *shell) hoverCursor(x, y int, px, py float64) error {
 	pageHover, reports := s.pageHover()
 	pushed := false
-	if s.hover.due(px, py, s.seq, pageHover, reports) && s.frameSeen() {
+	s.scrollHover.live = true
+	waits := s.scrollHover.waits(x, y, time.Now())
+	if !waits && s.frameSeen() {
+		s.scrollHover.resolved(x, y, image.Pt(s.scrollX, s.scrollY))
+	}
+	if !waits && s.hover.due(px, py, s.seq, pageHover, reports) && s.frameSeen() {
 		if err := s.ptr().Hover(s.ctx, px, py); err != nil {
 			return err
 		}
@@ -473,6 +552,9 @@ func (s *shell) hoverCursor(x, y int, px, py float64) error {
 	if axis, _, ok := s.scrollbarGrab(x, y); ok {
 		s.hover.cok = false
 		s.applyThumbCursor(axis)
+		return nil
+	}
+	if waits {
 		return nil
 	}
 	if !pushed && s.hover.cok && s.hover.cx == px && s.hover.cy == py &&

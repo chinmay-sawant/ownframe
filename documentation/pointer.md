@@ -39,4 +39,4 @@ A touch that lifts without moving sends press, click, and release as a tap. A mo
 
 ## CSS states
 
-The hovered and pressed ids become the host states `:hover` and `:active`. `:focus` comes from clicks and from Tab, and the focus ring draws at each keyboard stop ([interaction.md](interaction.md)). [forms.md](forms.md) lists the state attributes and the focus rules.
+The hovered and pressed ids become the host states `:hover` and `:active`. `:hover` also matches the ancestors of the hovered element, so a card stays hovered while the pointer is over a child with an id. A table row has no box: a cell without an id hovers the row it is in, so `tr:hover` works when the row or one of its cells has an id. `:focus` comes from clicks and from Tab, and the focus ring draws at each keyboard stop ([interaction.md](interaction.md)). [forms.md](forms.md) lists the state attributes and the focus rules.
